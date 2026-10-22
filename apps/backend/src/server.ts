@@ -9,14 +9,15 @@ const runtimeProcess = (globalThis as unknown as {
   };
 }).process;
 
-let port: number;
-try {
-  port = getPort();
-}
-catch (error) {
-  console.error("Failed to get the port", error);
-  runtimeProcess.exit(0);
-}
+const port = (() => {
+  try {
+    return getPort();
+  }
+  catch (error) {
+    console.error("Failed to get the port", error);
+    runtimeProcess.exit(0);
+  }
+})();
 const server = app.listen(port, "0.0.0.0", () => {
   console.info(`Backend listening on port ${port}`);
 });
@@ -35,7 +36,7 @@ server.on("error", (err: Error & { code?: string }) => {
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   runtimeProcess.on(signal, () => {
-    server.close((error) => {
+    server.close((error?: Error) => {
       if (error) {
         console.error("Failed to close the backend server cleanly.", error);
         runtimeProcess.exitCode = 1;
