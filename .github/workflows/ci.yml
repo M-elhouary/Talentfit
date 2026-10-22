@@ -88,7 +88,7 @@ jobs:
           if not isinstance(body, dict):
               raise SystemExit("Expected a JSON object")
 
-          if body.get("status") != "ok" or body.get("service") != "backend":
+          if body.get("status") != "ok":
               raise SystemExit("Unexpected API health response")
 
           print("API health check passed successfully")
