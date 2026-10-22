@@ -1,0 +1,31 @@
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.brand-logo-symbol {
+  display: block;
+  width: 33px;
+  height: 41px;
+  flex-shrink: 0;
+}
+
+.brand-logo-name {
+  font-family: "DM Sans", sans-serif;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.brand-logo-name > span {
+  color: #b8f332;
+}
+
+@media (max-width: 700px) {
+  .brand-logo-symbol { width: 27px; height: 34px; }
+  .brand-logo-name { font-size: 23px; }
+}

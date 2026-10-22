@@ -1,0 +1,119 @@
+name: ft_transcendence CI
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate --workspace=apps/backend
+
+      - name: Check API types
+        run: npm run typecheck --workspace=apps/backend
+
+      - name: Check frontend types
+        run: npm run typecheck --workspace=apps/frontend
+
+      - name: Build API
+        run: npm run build --workspace=apps/backend
+
+      - name: Build frontend
+        run: npm run build --workspace=apps/frontend
+
+      - name: Create environment file
+        run: cp .env.example .env
+
+      - name: Docker build images
+        run: docker compose -p ft_transcendence-ci -f compose.yaml build
+
+      - name: Docker up containers and wait for health
+        run: |
+          docker compose -p ft_transcendence-ci -f compose.yaml \
+            up -d --wait --wait-timeout 120
+
+      - name: Test API backend container
+        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T backend wget -qO- http://127.0.0.1:3000/api/health | grep -q '"status":"ok"'
+
+      - name: Test frontend container
+        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T frontend wget -qO- http://127.0.0.1:80/ | grep -q '<div id="root">'
+
+      - name: Test database container
+        run: |
+          docker compose -p ft_transcendence-ci -f compose.yaml exec -T db \
+            sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+      - name: Test frontend through Nginx
+        shell: bash
+        run: |
+          mkdir -p tmp
+          curl --fail --silent --show-error http://localhost:8080/ \
+            -o tmp/frontend.response.html
+
+          grep -q '<div id="root">' tmp/frontend.response.html
+
+      - name: Test backend through Nginx
+        shell: bash
+        run: |
+          mkdir -p tmp
+          curl --fail --silent --show-error --max-time 10 \
+            http://localhost:8080/api/health \
+            -o tmp/backend.response.json
+
+          python3 - <<'PY'
+          import json
+
+          with open("tmp/backend.response.json", encoding="utf-8") as response:
+              body = json.load(response)
+
+          if not isinstance(body, dict):
+              raise SystemExit("Expected a JSON object")
+
+          if body.get("status") != "ok":
+              raise SystemExit("Unexpected API health response")
+
+          print("API health check passed successfully")
+          PY
+      - name: Test Redis container
+        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T redis redis-cli ping | grep -q PONG
+
+      - name: Check database readiness
+        run: |
+          docker compose -p ft_transcendence-ci -f compose.yaml exec -T db \
+            sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+      - name: Show container status and logs on failure
+        if: failure()
+        run: |
+          docker compose -p ft_transcendence-ci -f compose.yaml ps -a
+          docker compose -p ft_transcendence-ci -f compose.yaml \
+            logs --no-color --tail=100
+
+      - name: Remove CI containers and volumes
+        if: always()
+        run: |
+          docker compose -p ft_transcendence-ci -f compose.yaml \
+            down --volumes --remove-orphans
+
+
+
+            
