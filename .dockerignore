@@ -1,0 +1,47 @@
+# Dependencies and package-manager caches
+node_modules/
+.pnpm-store/
+.npm/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Build output and runtime data
+dist/
+build/
+*.tsbuildinfo
+*.sqlite
+*.sqlite3
+*.db
+backups/
+workspaces/
+submissions/
+evidence/
+
+# Logs and local tooling
+logs/
+*.log
+npm-debug.log*
+.vscode/
+.docker/
+
+# Version control and CI metadata
+.git/
+.github/
+
+# Documentation and local project data
+docs/
+README.md
+docker-data/
+elasticsearch-data/
+prometheus-data/
+grafana-data/
+
+# Temporary and OS files
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
