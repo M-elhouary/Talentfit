@@ -904,7 +904,3 @@ Keep these options in commands so you target the correct environment.
 
 The current Compose environment runs `frontend`, `backend`, `nginx`, and `db`.
 The workspace service and AI services are not yet connected
-
-
-
-test 
