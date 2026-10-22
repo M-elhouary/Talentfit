@@ -1,0 +1,30 @@
+// ============================================================================
+// SCAFFOLD / TEST ONLY — placeholder Prisma schema.
+//
+// This file exists only so the Docker pipeline (prisma generate + build) can be
+// verified end to end. It is NOT the real data model.
+//
+// OWNER: backend/database module team(s).
+// Replace this model with the real schema, then create and commit a migration:
+//   npx prisma migrate dev --name <name>
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Placeholder table — delete or rename when the real schema is designed.
+model ScaffoldUser {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  fullName  String   @map("full_name")
+  role      String   @default("student")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("scaffold_users")
+}

@@ -11,7 +11,6 @@ COPY --chown=node:node package.json package-lock.json ./
 
 COPY --chown=node:node apps/frontend/package.json ./apps/frontend/package.json
 COPY --chown=node:node apps/backend/package.json ./apps/backend/package.json
-COPY --chown=node:node apps/workspace-service/package.json ./apps/workspace-service/package.json
 COPY --chown=node:node packages/contracts/package.json ./packages/contracts/package.json
 
 
