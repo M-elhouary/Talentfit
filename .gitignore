@@ -1,1 +1,53 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment - never commit secrets
 .env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+
+
+# Runtime / private data
+*.sqlite
+*.sqlite3
+*.db
+backups/
+workspaces/
+submissions/
+evidence/
+
+# Editor
+.vscode/
+Thumbs.db
+
+# Local infra volumes
+docker-data/
+elasticsearch-data/
+prometheus-data/
+grafana-data/
+
+# IDE / temp
+*.swp
+*.swo
+*~
+# Docker
+.docker/
+
+# Misc
+*.local
+
+# Keep devops docs but don't commit infra/devops_docs per existing rule
+/infra/devops_docs
+.venv/

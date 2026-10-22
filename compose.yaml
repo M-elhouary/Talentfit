@@ -1,0 +1,102 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: infra/docker/frontend/dockerfile
+    container_name: frontend
+
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    networks:
+      - ft_transcendence_network
+
+  backend:
+    build:
+      context: .
+      dockerfile: infra/docker/backend/dockerfile
+    container_name: backend
+
+    init: true
+
+    environment:
+       PGHOST: db
+       PGPORT: "5432"
+       PGUSER: ${APP_DB_USER}
+       PGPASSWORD: ${APP_DB_PASSWORD}
+       DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB}
+       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/api/health').then(res => { if (!res.ok) process.exit(1) }).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+    networks:
+      - ft_transcendence_network
+
+  db:
+    image: postgres:18-alpine
+    container_name: data_base
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_DB_USER: ${APP_DB_USER:?Set APP_DB_USER in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./infra/postgress/init:/docker-entrypoint-initdb.d:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+    networks:
+      - ft_transcendence_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - ft_transcendence_network
+
+networks:
+  ft_transcendence_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
