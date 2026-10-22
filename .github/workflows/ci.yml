@@ -140,7 +140,7 @@ jobs:
               body = json.load(response)
 
           if not isinstance(body, dict):
-              raise SystemExit("Expected a JSON object")3
+              raise SystemExit("Expected a JSON object")
 
           if  body.get("database") != "ok" or body.get("redis") != "ok":
               raise SystemExit("Unexpected API health response")
