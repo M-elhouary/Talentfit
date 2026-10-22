@@ -86,9 +86,9 @@ jobs:
               body = json.load(response)
 
           if not isinstance(body, dict):
-              raise SystemExit("Expected a JSON object")
+              raise SystemExit("Expected a JSON object")3
 
-          if body.get("status") != "ok":
+          if body.get("status") != "ok" or body.get("service") != "ok":
               raise SystemExit("Unexpected API health response")
 
           print("API health check passed successfully")
@@ -100,6 +100,53 @@ jobs:
         run: |
           docker compose -p ft_transcendence-ci -f compose.yaml exec -T db \
             sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+      - name: Liveness check for backend container
+        shell: bash
+        run: |
+          mkdir -p tmp
+          curl --fail --silent --show-error --max-time 10 \
+            http://localhost:8080/api/health/live/ \
+            -o tmp/backend.response.json
+
+          python3 - <<'PY'
+          import json
+
+          with open("tmp/backend.response.json", encoding="utf-8") as response:
+              body = json.load(response)
+
+          if not isinstance(body, dict):
+              raise SystemExit("Expected a JSON object")3
+
+          if body.get("status") != "ok" or body.get("service") != "ok":
+              raise SystemExit("Unexpected API health response")
+
+          print("API health check passed successfully")
+          PY
+
+
+      - name: Readiness check for backend container
+        shell: bash
+        run: |
+          mkdir -p tmp
+          curl --fail --silent --show-error --max-time 10 \
+            http://localhost:8080/api/health/ready/ \
+            -o tmp/backend.response.json
+
+          python3 - <<'PY'
+          import json
+
+          with open("tmp/backend.response.json", encoding="utf-8") as response:
+              body = json.load(response)
+
+          if not isinstance(body, dict):
+              raise SystemExit("Expected a JSON object")3
+
+          if  body.get("database") != "ok" or body.get("redis") != "ok":
+              raise SystemExit("Unexpected API health response")
+
+          print("API health check passed successfully")
+          PY
 
       - name: Show container status and logs on failure
         if: failure()
