@@ -467,7 +467,7 @@ h3 {
   flex: 0 0 50%;
   align-items: center;
   overflow: hidden;
-  padding: 100px 6.5%;
+  padding: clamp(48px, 8svh, 100px) clamp(24px, 6.5vw, 124px);
   isolation: isolate;
   color: white;
 }
@@ -511,7 +511,7 @@ h3 {
 .pathway-content {
   position: relative;
   z-index: 1;
-  width: min(900px, 100%);
+  width: min(760px, 100%);
   opacity: 0;
   transform: translateY(24px);
   transition: opacity 500ms ease, transform 650ms ease;
@@ -523,7 +523,10 @@ h3 {
 }
 
 .pathway .eyebrow {
-  margin-bottom: 24px;
+  margin: 0 0 20px;
+  font-size: clamp(12px, 0.8vw, 14px);
+  line-height: 1.5;
+  letter-spacing: 0.12em;
 }
 
 .talent-path .eyebrow {
@@ -535,34 +538,37 @@ h3 {
 }
 
 .pathway h2 {
-  margin: 0 0 22px;
-  font-size: 58px;
+  margin: 0 0 24px;
+  font-size: clamp(36px, 4.2vw, 76px);
   font-weight: 600;
-  line-height: 1.08;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
 }
 
 .pathway-content > p:not(.eyebrow) {
-  max-width: 620px;
-  margin-bottom: 0;
-  color: rgb(255 255 255 / 75%);
-  font-size: 15px;
-  line-height: 1.75;
+  max-width: 52ch;
+  margin: 0;
+  color: rgb(255 255 255 / 85%);
+  font-size: clamp(16px, 1.1vw, 20px);
+  line-height: 1.7;
 }
 
 .pathway-points {
   display: grid;
-  gap: 12px;
-  margin: 30px 0 0;
+  gap: 14px;
+  margin: 32px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .pathway-points li {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 11px;
   color: rgb(255 255 255 / 88%);
-  font-size: 13px;
+  font-size: clamp(14px, 0.95vw, 17px);
+  line-height: 1.6;
 }
 
 .pathway-points li::before {
@@ -899,11 +905,11 @@ h3 {
   .pathway {
     min-height: 100vh;
     min-height: 100svh;
-    padding: 55px 8%;
+    padding: 48px 6%;
   }
 
   .pathway h2 {
-    font-size: 34px;
+    font-size: clamp(32px, 7vw, 44px);
   }
 
   .pathway-mark {
