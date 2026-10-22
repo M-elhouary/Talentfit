@@ -1,6 +1,6 @@
 import { app } from "./app.js";
 import { getPort } from "./config/env.js";
-import { closeHealthCheckRedisClient } from "./modules/health/health.routes.js";
+import { closeHealthCheckClients } from "./modules/health/health.checks.js";
 
 const runtimeProcess = (globalThis as unknown as {
   process: {
@@ -46,8 +46,8 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
         runtimeProcess.exitCode = 1;
       }
 
-      void closeHealthCheckRedisClient().catch((closeError: unknown) => {
-        console.error("Failed to close the Redis health-check client.", closeError);
+      void closeHealthCheckClients().catch((closeError: unknown) => {
+        console.error("Failed to close health-check clients.", closeError);
         runtimeProcess.exitCode = 1;
       });
     });
