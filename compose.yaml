@@ -7,6 +7,18 @@ services:
 
     ports:
       - "127.0.0.1:${HTTP_PORT:-8080}:80"
+      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -qO-
+        - http://127.0.0.1/health/live
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
     depends_on:
       backend:
@@ -14,6 +26,9 @@ services:
 
     networks:
       - ft_transcendence_network
+
+    volumes:
+      - nginx_certs:/etc/nginx/certs
 
   backend:
     build:
@@ -100,3 +115,4 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  nginx_certs:
