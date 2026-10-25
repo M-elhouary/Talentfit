@@ -55,7 +55,7 @@ jobs:
         run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T backend wget -qO- http://127.0.0.1:3000/api/health | grep -q '"status":"ok"'
 
       - name: Test frontend container
-        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T frontend wget -qO- http://127.0.0.1:80/ | grep -q '<div id="root">'
+        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T frontend wget -qO- https://127.0.0.1/ | grep -q '<div id="root">'
 
       - name: Test database container
         run: |
@@ -66,7 +66,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p tmp
-          curl --fail --silent --show-error http://localhost:8080/ \
+          curl --fail --silent --show-error --insecure https://localhost:8443/ \
             -o tmp/frontend.response.html
 
           grep -q '<div id="root">' tmp/frontend.response.html
@@ -75,8 +75,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p tmp
-          curl --fail --silent --show-error --max-time 10 \
-            http://localhost:8080/api/health \
+          curl --fail --silent --show-error --insecure --max-time 10 \
+            https://localhost:8443/api/health \
             -o tmp/backend.response.json
 
           python3 - <<'PY'
@@ -105,8 +105,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p tmp
-          curl --fail --silent --show-error --max-time 10 \
-            http://localhost:8080/api/health/live/ \
+          curl --fail --silent --show-error --insecure --max-time 10 \
+            https://localhost:8443/api/health/live/ \
             -o tmp/backend.response.json
 
           python3 - <<'PY'
@@ -129,8 +129,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p tmp
-          curl --fail --silent --show-error --max-time 10 \
-            http://localhost:8080/api/health/ready/ \
+          curl --fail --silent --show-error --insecure --max-time 10 \
+            https://localhost:8443/api/health/ready/ \
             -o tmp/backend.response.json
 
           python3 - <<'PY'
