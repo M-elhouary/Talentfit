@@ -1,12 +1,11 @@
 FROM python:3.12-slim
 
-WORKDIR /app
+WORKDIR /apps
 
-COPY requirements.txt .
+COPY /apps/ai-service/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app ./app
-COPY documents ./documents
+COPY /apps/ai-service/ ./app
 
 EXPOSE 8000
 
