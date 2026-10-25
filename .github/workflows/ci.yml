@@ -55,7 +55,7 @@ jobs:
         run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T backend wget -qO- http://127.0.0.1:3000/api/health | grep -q '"status":"ok"'
 
       - name: Test frontend container
-        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T frontend wget -qO- https://127.0.0.1/ | grep -q '<div id="root">'
+        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T frontend wget --no-check-certificate -qO- https://127.0.0.1/ | grep -q '<div id="root">'
 
       - name: Test database container
         run: |
