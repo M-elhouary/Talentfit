@@ -40,6 +40,18 @@ jobs:
       - name: Build frontend
         run: npm run build --workspace=apps/frontend
 
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install AI service test dependencies
+        run: python -m pip install -r apps/ai-service/requirements.txt pytest==8.3.4
+
+      - name: Test AI service
+        working-directory: apps/ai-service
+        run: python -m pytest tests -q
+
       - name: Create environment file
         run: cp .env.example .env
 
@@ -56,6 +68,11 @@ jobs:
 
       - name: Test frontend container
         run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T frontend wget --no-check-certificate -qO- https://127.0.0.1/ | grep -q '<div id="root">'
+
+      - name: Test AI service container
+        run: |
+          docker compose -p ft_transcendence-ci -f compose.yaml exec -T ai-service \
+            python -c "import urllib.request; response = urllib.request.urlopen('http://127.0.0.1:8000/health'); assert response.status == 200"
 
       - name: Test database container
         run: |

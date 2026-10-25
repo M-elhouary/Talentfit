@@ -12,7 +12,7 @@ services:
       backend:
         condition: service_healthy
     networks:
-      - ft-transcendence-network
+      - ft_transcendence-network
 
   ai-service:
     build:
@@ -21,7 +21,7 @@ services:
     container_name: ai_service_dev
     init: true
     environment:
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY in .env}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
       OPENROUTER_SITE_URL: ${OPENROUTER_SITE_URL:-http://localhost:8081}
       OPENROUTER_APP_NAME: ${OPENROUTER_APP_NAME:-talentfit}
@@ -29,8 +29,8 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
-      - ./apps/ai-service/app:/app/app:ro
-      - ./apps/ai-service/documents:/app/documents:ro
+      - ./apps/ai-service/app:/apps/app:ro
+      - ./apps/ai-service/documents:/apps/documents:ro
     healthcheck:
       test:
         - CMD
