@@ -109,6 +109,7 @@ a:focus-visible {
   color: white;
   cursor: pointer;
   transition: background 160ms ease;
+  border-radius: 12px;
 }
 
 .nav-sign-in:hover {
@@ -206,7 +207,9 @@ a:focus-visible {
   font-size: 13px;
   font-weight: 700;
   transition: background 160ms ease;
+  border-radius: 12px;
 }
+
 
 .sign-in-submit:hover {
   background: #31574b;
@@ -233,6 +236,7 @@ a:focus-visible {
   background: var(--ink);
   color: white;
   transition: background 160ms ease;
+  border-radius: 12px;
 }
 
 .nav-cta:hover {
@@ -649,6 +653,7 @@ h3 {
 .closing-cta-talent {
   background: var(--green);
   color: var(--ink);
+  border-radius: 12px;
 }
 
 .closing-cta-talent:hover {
@@ -658,6 +663,7 @@ h3 {
 .closing-cta-company {
   background: #ff9a7e;
   color: black;
+  border-radius: 12px;
 }
 
 .closing-cta-company:hover {
@@ -665,13 +671,16 @@ h3 {
 }
 
 .site-footer {
+  background: var(--deep-green);
+  color: #f5f7f4;
+  --muted: #a7b8b1;
   display: grid;
   min-height: 100px;
   grid-template-columns: 1fr 1.2fr auto;
   align-items: center;
   gap: 35px;
   padding: 22px 6.5%;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid rgb(255 255 255 / 12%);
 }
 
 .footer-wordmark {
