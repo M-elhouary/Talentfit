@@ -8,6 +8,10 @@ node_modules/
 .env.*
 !.env.example
 
+# Local TLS certificates and private keys
+infra/nginx/certs/*.crt
+infra/nginx/certs/*.key
+
 # Build output and runtime data
 dist/
 build/

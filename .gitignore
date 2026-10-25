@@ -53,3 +53,7 @@ grafana-data/
 
 
 .venv/
+
+# Local TLS certificates (generated, never commit private keys)
+/infra/nginx/certs/*.crt
+/infra/nginx/certs/*.key
