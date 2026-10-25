@@ -2,6 +2,9 @@
 node_modules/
 .pnpm-store/
 .npm/
+.venv/
+**/__pycache__/
+*.pyc
 
 # Environment files and secrets
 .env
