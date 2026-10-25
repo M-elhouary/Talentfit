@@ -2,11 +2,18 @@
 node_modules/
 .pnpm-store/
 .npm/
+.venv/
+**/__pycache__/
+*.pyc
 
 # Environment files and secrets
 .env
 .env.*
 !.env.example
+
+# Local TLS certificates and private keys
+infra/nginx/certs/*.crt
+infra/nginx/certs/*.key
 
 # Build output and runtime data
 dist/
