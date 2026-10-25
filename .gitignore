@@ -50,7 +50,7 @@ grafana-data/
 
 # Keep devops docs but don't commit infra/devops_docs per existing rule
 /infra/devops_docs
-/apps/ai-services/ 
+
 
 .venv/
 
