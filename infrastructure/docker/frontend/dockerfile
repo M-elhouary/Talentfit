@@ -4,6 +4,7 @@ WORKDIR /app
 
 RUN chown node:node /app
 
+#this is needed to avoid permission issues when running npm install as non-root user
 USER node
 
 COPY --chown=node:node package.json package-lock.json ./
@@ -12,8 +13,11 @@ COPY --chown=node:node apps/frontend/package.json ./apps/frontend/package.json
 COPY --chown=node:node apps/backend/package.json ./apps/backend/package.json
 COPY --chown=node:node packages/contracts/package.json ./packages/contracts/package.json
 
+# Install dependencies for the frontend only, including dev dependencies
 RUN npm ci --workspace=apps/frontend --include-workspace-root=false --include=dev
 
+
+# Copy the frontend source code and build it
 COPY --chown=node:node apps/frontend/ ./apps/frontend/
 
 RUN npm run build --workspace=apps/frontend
@@ -24,16 +28,18 @@ FROM nginx:stable-alpine AS production
 
 
 RUN apk add --no-cache openssl
-
-COPY infra/scripts/generate-local-certs.sh  /docker-entrypoint.d/generate-local-certs.sh
+# Generate self-signed TLS certificates for local development
+COPY infrastructure/scripts/generate-local-certs.sh  /docker-entrypoint.d/generate-local-certs.sh
 
 
 RUN chmod +x /docker-entrypoint.d/generate-local-certs.sh
 
-COPY infra/nginx/nginx.conf /etc/nginx/conf.d/default.conf
+COPY infrastructure/reverse-proxy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY infrastructure/reverse-proxy/reverse-proxy_params.conf /etc/nginx/conf.d/reverse-proxy_params.conf
 
 COPY --from=build /app/apps/frontend/dist/ /usr/share/nginx/html/
 
+# Expose ports for HTTP and HTTPS
 EXPOSE 80 443
 
 CMD ["nginx", "-g", "daemon off;"]
