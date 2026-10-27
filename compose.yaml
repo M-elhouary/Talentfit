@@ -2,7 +2,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: infra/docker/frontend/dockerfile
+      dockerfile: infrastructure/docker/frontend/dockerfile
     container_name: frontend
 
     ports:
@@ -30,7 +30,7 @@ services:
   ai-service:
     build:
       context: .
-      dockerfile: apps/ai-service/Dockerfile
+      dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service
     init: true
     environment:
@@ -57,7 +57,7 @@ services:
   backend:
     build:
       context: .
-      dockerfile: infra/docker/backend/dockerfile
+      dockerfile: infrastructure/docker/backend/dockerfile
     container_name: backend
 
     init: true
@@ -103,7 +103,10 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./infra/postgress/init:/docker-entrypoint-initdb.d:ro
+      - ./infrastructure/postgres/entrypoint.sh:/entrypoint.sh:ro
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+
+    entrypoint: ['/entrypoint.sh']
 
     healthcheck:
       test:
