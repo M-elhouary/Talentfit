@@ -1,15 +1,10 @@
-import "../styles/home.css";
-import LandingPage from "./features/public/LandingPage";
-import AuthPage from "./features/auth/SignUpPage";
+import { lazy, Suspense } from "react";
+
+const isAdmin = window.location.pathname === "/admin" || window.location.pathname.startsWith("/admin/");
+const Page = isAdmin
+  ? lazy(() => import("./features/admin/AdminApp"))
+  : lazy(() => import("./PublicApp"));
 
 export default function App() {
-  if (window.location.pathname === "/sign-up") {
-    return <AuthPage mode="sign-up" />;
-  }
-
-  if (window.location.pathname === "/sign-in") {
-    return <AuthPage mode="sign-in" />;
-  }
-
-  return <LandingPage />;
+  return <Suspense fallback={<p role="status">Loading…</p>}><Page /></Suspense>;
 }
