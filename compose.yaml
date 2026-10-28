@@ -5,9 +5,11 @@ services:
       dockerfile: infrastructure/docker/frontend/dockerfile
     container_name: frontend
 
+
+# HOST_IP : HOST_PORT : CONTAINER_PORT
     ports:
-      - "127.0.0.1:${HTTP_PORT:-8080}:80"
-      - "127.0.0.1:${HTTPS_PORT:-8443}:443"
+      - "127.0.0.1:${HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
+      - "127.0.0.1:${HTTPS_HOST_PORT}:${RV_PRX_HTTPS_PORT}"
 
     healthcheck:
       test:
@@ -36,21 +38,21 @@ services:
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
-      OPENROUTER_SITE_URL: ${OPENROUTER_SITE_URL:-http://localhost:8080}
+      OPENROUTER_SITE_URL: ${OPENROUTER_SITE_URL:-http://localhost:${HTTP_HOST_PORT}}
       OPENROUTER_APP_NAME: ${OPENROUTER_APP_NAME:-talentfit}
-      AI_SERVICE_PORT: "8000"
+      AI_SERVICE_PORT: ${AI_SERVICE_PORT}
     healthcheck:
       test:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${AI_SERVICE_PORT}/health')"
       interval: 5s
       timeout: 3s
       retries: 5
       start_period: 10s
     expose:
-      - "8000"
+      - ${AI_SERVICE_PORT}
     networks:
       - ft_transcendence_network
 
@@ -64,11 +66,11 @@ services:
 
     environment:
        PGHOST: db
-       PGPORT: "5432"
+       PGPORT: ${POSTGRES_PORT}
        PGUSER: ${APP_DB_USER}
        PGPASSWORD: ${APP_DB_PASSWORD}
-       DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB}
-       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+       DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
+       REDIS_URL: ${REDIS_URL:-redis://redis:${REDIS_SERVER_PORT}}
 
     depends_on:
       db:
@@ -81,7 +83,7 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://localhost:3000/api/health').then(res => { if (!res.ok) process.exit(1) }).catch(() => process.exit(1))"
+        - "fetch('http://localhost:${BACKEND_PORT}/api/health').then(res => { if (!res.ok) process.exit(1) }).catch(() => process.exit(1))"
       interval: 5s
       timeout: 3s
       retries: 5
@@ -110,7 +112,7 @@ services:
       
     # compose.yml dosent expose port 5432 to host , only expose it inside docker network 
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT}:${POSTGRES_PORT}"
 
     healthcheck:
       test:
