@@ -2,6 +2,14 @@ services:
   reverse-proxy:
     image: nginx:stable-alpine
     container_name: nginx
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 128m
+    cpus: "0.5"
     ports:
       - "127.0.0.1:${RV_PRX_HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
     volumes:
@@ -21,6 +29,14 @@ services:
       dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service_dev
     init: true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 512m
+    cpus: "1"
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
@@ -50,6 +66,14 @@ services:
       dockerfile: infrastructure/docker/frontend/dockerfile.dev
     container_name: frontend_dev
     init: true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 256m
+    cpus: "0.5"
     volumes:
       - ./apps/frontend/src:/app/apps/frontend/src:ro
       - ./apps/frontend/index.html:/app/apps/frontend/index.html:ro
@@ -74,6 +98,14 @@ services:
       dockerfile: infrastructure/docker/backend/dockerfile.dev
     container_name: backend_dev
     init: true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 512m
+    cpus: "1"
     environment:
       NODE_ENV: development
       PORT: ${BACKEND_PORT}
@@ -107,6 +139,14 @@ services:
   db:
     image: postgres:18-alpine
     container_name: data_base_dev
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 2g
+    cpus: "1"
     ports:
       - "${POSTGRES_PORT}:${POSTGRES_PORT}"
     environment:
@@ -132,6 +172,17 @@ services:
   redis:
     image: redis:7-alpine
     container_name: redis_dev
+# restart the container unless it is stopped manually or by the system
+    restart: unless-stopped
+# this for logging size and type 10m per file and 3 files max and 
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+# this is for memory limit and cpu limit for the redis container
+    mem_limit: 256m
+    cpus: "0.5"
     ports:
       - "127.0.0.1:${REDIS_SERVER_PORT}:${REDIS_SERVER_PORT}"
     command: ["redis-server", "--appendonly", "yes"]

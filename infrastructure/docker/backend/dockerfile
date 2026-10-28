@@ -13,19 +13,20 @@ COPY --chown=node:node apps/frontend/package.json ./apps/frontend/package.json
 COPY --chown=node:node apps/backend/package.json ./apps/backend/package.json
 COPY --chown=node:node packages/contracts/package.json ./packages/contracts/package.json
 
-RUN mkdir -p /home/node/.cache/prisma && chown -R node:node /home/node/.cache
-
 
 # Compile TypeScript
 FROM base AS build
 
-RUN npm ci --workspace=apps/backend --include=dev --include-workspace-root=false
+RUN  --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
+	npm ci --workspace=apps/backend --include=dev --include-workspace-root=false
 
 COPY --chown=node:node apps/backend/ ./apps/backend/
 
-RUN npx prisma generate --schema=apps/backend/prisma/schema.prisma
+RUN  --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
+	npx prisma generate --schema=apps/backend/prisma/schema.prisma
 
-RUN npm run build --workspace=apps/backend
+RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
+	npm run build --workspace=apps/backend
 
 
 # Run compiled JavaScript
@@ -33,7 +34,8 @@ FROM base AS production
 
 ENV NODE_ENV=production
 
-RUN npm ci  --omit=dev --include-workspace-root=false
+RUN  --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
+	npm ci  --omit=dev --include-workspace-root=false --ignore-scripts
 
 COPY --from=build --chown=node:node /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build --chown=node:node /app/apps/backend/dist/ ./apps/backend/dist/

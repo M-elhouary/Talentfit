@@ -4,8 +4,6 @@ services:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile
     container_name: frontend
-
-
 # HOST_IP : HOST_PORT : CONTAINER_PORT
     ports:
       - "127.0.0.1:${HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
@@ -25,9 +23,11 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-
+# restart the container unless it is stopped manually or by the system
+    restart: unless-stopped
+    
     networks:
-      - ft_transcendence_network
+      - ft_transcendence-network
 
   ai-service:
     build:
@@ -53,8 +53,9 @@ services:
       start_period: 10s
     expose:
       - ${AI_SERVICE_PORT}
+    restart: unless-stopped
     networks:
-      - ft_transcendence_network
+      - ft_transcendence-network
 
   backend:
     build:
@@ -88,9 +89,9 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
-
+    restart: unless-stopped
     networks:
-      - ft_transcendence_network
+      - ft_transcendence-network
 
   db:
     image: postgres:18-alpine
@@ -122,9 +123,10 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
-
+# restart the container unless it is stopped manually or by the system
+    restart: unless-stopped
     networks:
-      - ft_transcendence_network
+      - ft_transcendence-network
 
   redis:
     image: redis:7-alpine
@@ -138,11 +140,12 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
+    restart: unless-stopped
     networks:
-      - ft_transcendence_network
+      - ft_transcendence-network
 
 networks:
-  ft_transcendence_network:
+  ft_transcendence-network:
     driver: bridge
 
 volumes:
