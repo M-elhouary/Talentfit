@@ -70,9 +70,9 @@ jobs:
         
 
       - name: Docker build images 
-        run: | 
-          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \ 
-           build --cache-from type=gha --cache-to type=gha,mode=max 
+        run: |
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
+            build --cache-from type=gha --cache-to type=gha,mode=max
 
       - name: Docker up containers and wait for health
         run: |
