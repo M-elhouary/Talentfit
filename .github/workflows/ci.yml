@@ -63,7 +63,6 @@ jobs:
           echo "BACKEND_PORT=$BACKEND_PORT" >> $GITHUB_ENV
           echo "AI_SERVICE_PORT=$AI_SERVICE_PORT" >> $GITHUB_ENV
           echo "HTTPS_HOST_PORT=$HTTPS_HOST_PORT" >> $GITHUB_ENV
-          echo "COMPOSE_ENV_FILE=.env" >> $GITHUB_ENV
 
 
       - name: Set up docker buildx
@@ -72,28 +71,28 @@ jobs:
 
       - name: Docker build images 
         run: | 
-          docker compose -p ft_transcendence-ci -f compose.yaml \ 
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \ 
            build --cache-from type=gha --cache-to type=gha,mode=max 
 
       - name: Docker up containers and wait for health
         run: |
-          docker compose -p ft_transcendence-ci -f compose.yaml \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
             up -d --wait --wait-timeout 120
 
       - name: Test API backend container
-        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T backend wget -qO- http://127.0.0.1:${{ env.BACKEND_PORT }}/api/health | grep -q '"status":"ok"'
+        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T backend wget -qO- http://127.0.0.1:${{ env.BACKEND_PORT }}/api/health | grep -q '"status":"ok"'
 
       - name: Test frontend container
-        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T frontend wget --no-check-certificate -qO- https://127.0.0.1/ | grep -q '<div id="root">'
+        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T frontend wget --no-check-certificate -qO- https://127.0.0.1/ | grep -q '<div id="root">'
 
       - name: Test AI service container
         run: |
-          docker compose -p ft_transcendence-ci -f compose.yaml exec -T ai-service \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T ai-service \
             python -c "import urllib.request; response = urllib.request.urlopen('http://127.0.0.1:${{ env.AI_SERVICE_PORT }}/health'); assert response.status == 200"
 
       - name: Test database container
         run: |
-          docker compose -p ft_transcendence-ci -f compose.yaml exec -T db \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T db \
             sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
       - name: Test frontend through Nginx
@@ -128,11 +127,11 @@ jobs:
           print("API health check passed successfully")
           PY
       - name: Test Redis container
-        run: docker compose -p ft_transcendence-ci -f compose.yaml exec -T redis redis-cli ping | grep -q PONG
+        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T redis redis-cli ping | grep -q PONG
 
       - name: Check database readiness
         run: |
-          docker compose -p ft_transcendence-ci -f compose.yaml exec -T db \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T db \
             sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
       - name: Liveness check for backend container
@@ -185,14 +184,14 @@ jobs:
       - name: Show container status and logs on failure
         if: failure()
         run: |
-          docker compose -p ft_transcendence-ci -f compose.yaml ps -a
-          docker compose -p ft_transcendence-ci -f compose.yaml \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml ps -a
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
             logs --no-color --tail=100
 
       - name: Remove CI containers and volumes
         if: always()
         run: |
-          docker compose -p ft_transcendence-ci -f compose.yaml \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
             down --volumes --remove-orphans
 
 
