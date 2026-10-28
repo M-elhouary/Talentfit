@@ -62,8 +62,7 @@ model Session {
       expiresAt DateTime @map("expires_at")                                   
       createdAt DateTime @default(now()) @map("created_at")                   
                                                                               
-      user User @relation(fields: [userId], references: [id], onDelete:       
-  Cascade)                                                                    
+      user User @relation(fields: [userId], references: [id], onDelete: Cascade)                                                                    
       // map to sessions table                                                     
       @@map("sessions")                                                       
     }                                                                         
@@ -87,8 +86,7 @@ model Session {
       // relation to user who owns this profile 
 	// userId refrences User.id
 	// deleting the user also deletes the associated student profile                                      
-      user User @relation(fields: [userId], references: [id], onDelete:       
-  Cascade)                                                                    
+      user User @relation(fields: [userId], references: [id], onDelete: Cascade)                                                                    
    	// maps model to student profiles                                                                           
       @@map("student_profiles")                                               
     }  
