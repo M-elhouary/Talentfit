@@ -162,4 +162,13 @@ model File {
       createdAt   DateTime @default(now()) @map("created_at")                 
       // maps model to files table                                                            
       @@map("files")                                                          
-    }             
+    }
+
+// add lab model for describing the full lab infos
+model Lab {
+    id  String @id @default(uuid()) @db.Uuid
+    name  String 
+    // maps to lab table
+    @@map("Lab")
+ 
+}

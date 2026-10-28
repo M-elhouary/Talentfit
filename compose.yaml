@@ -109,8 +109,8 @@ services:
     entrypoint: ['/entrypoint.sh']
       
     # compose.yml dosent expose port 5432 to host , only expose it inside docker network 
-    # ports:
-    #   - "127.0.0.1:5432:5432"
+    ports:
+      - "127.0.0.1:5432:5432"
 
     healthcheck:
       test:
