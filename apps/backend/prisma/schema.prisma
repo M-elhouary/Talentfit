@@ -132,7 +132,7 @@ model Organization {
                                                                               
       @@map("organizations")                                                  
     }                                                                         
-      // Connects users to organizations through a membership record
+      // Connects users to organizations through a membership recordd
                                                                  
     model OrganizationMember {                                                
       id             String   @id @default(uuid()) @db.Uuid                   
@@ -146,3 +146,20 @@ model Organization {
       @@unique([organizationId, userId])                                      
       @@map("organization_members")                                           
     }                                             
+
+
+// model file  represents a file uploaded by a user and stores its metadata in the databas 
+// it keeps track of who uploaded the file  its original filename, where it is stored, its type, its size 
+//  and when it was uploaded
+
+model File {                                                           
+      id          String   @id @default(uuid()) @db.Uuid                      
+      uploadedBy  String   @map("uploaded_by") @db.Uuid                       
+      filename    String                                                      
+      storagePath String   @map("storage_path")                               
+      mimeType    String   @map("mime_type")                                  
+      size        Int                                                         
+      createdAt   DateTime @default(now()) @map("created_at")                 
+      // maps model to files table                                                            
+      @@map("files")                                                          
+    }             
