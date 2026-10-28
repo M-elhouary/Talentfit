@@ -12,11 +12,12 @@ COPY --chown=node:node apps/frontend/package.json ./apps/frontend/package.json
 COPY --chown=node:node apps/backend/package.json ./apps/backend/package.json
 COPY --chown=node:node packages/contracts/package.json ./packages/contracts/package.json
 
-RUN npm ci --workspace=apps/backend --include=dev --include-workspace-root=false
+
+RUN npm ci  --workspace=apps/backend --include=dev --include-workspace-root=false
 
 COPY --chown=node:node apps/backend/ ./apps/backend/
 
-RUN npm run prisma:generate --workspace=apps/backend -- --schema=prisma/schema.prisma
+RUN npx prisma generate --schema=apps/backend/prisma/schema.prisma
 
 EXPOSE 3000
 
