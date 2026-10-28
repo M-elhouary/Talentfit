@@ -28,7 +28,7 @@ enum CareerPath {
 
 //enum for status of verification
 enum verifyStatus {
-	PENDING                                                                 
+	      PENDING                                                                 
       	VERIFIED                                                                
       	REJECTED 
 }
@@ -49,6 +49,9 @@ model User {
       sessions       Session[]                          
      // rev relation : a user can have zero or one student profile                   
       studentProfile StudentProfile?                                       
+    //
+      companyProfile          CompanyProfile?                                 
+      organizationMemberships OrganizationMember[]        
     // map prisma mmodel to users table exactly in posrgresQL      
       @@map("users")                                                          
     } 
@@ -89,4 +92,57 @@ model Session {
       user User @relation(fields: [userId], references: [id], onDelete: Cascade)                                                                    
    	// maps model to student profiles                                                                           
       @@map("student_profiles")                                               
-    }  
+    } 
+
+// relationships
+// user -> studentprofile  -> one to one    // user can have a student profile
+// user -> companyprofile -> one to one // user can have a company profile
+// companyprofile  ->  organization --> one to one  // company can own one organization
+// organization -> organizationmember --> one to many  // organization can have multi members
+// User -> organizationmember  -> one to many  // user can belong to multi organizations
+
+
+
+// // Stores additional information about a company account
+model CompanyProfile {                                                    
+      id                 String             @id @default(uuid()) @db.Uuid     
+      userId             String             @unique @map("user_id") @db.Uuid  
+      companyName        String             @map("company_name")              
+      contactName        String             @map("contact_name")              
+      verificationStatus verifyStatus @default(PENDING) @map("verification_status")                                                 
+      createdAt          DateTime           @default(now()) @map("created_at")
+      updatedAt          DateTime           @updatedAt @map("updated_at")     
+                                                                              
+      user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)                                                          
+      organization Organization?                                              
+      // maps this model to the "company_profiles" table                                                       
+      @@map("company_profiles")                                               
+    }                                                                         
+                 // // Represents an organization created by a company
+                                                             
+model Organization {                                                      
+      id        String   @id @default(uuid()) @db.Uuid                        
+      companyId String   @unique @map("company_id") @db.Uuid                  
+      name      String                                                        
+      createdAt DateTime @default(now()) @map("created_at")                   
+      updatedAt DateTime @updatedAt @map("updated_at")                        
+                                                                              
+      company CompanyProfile       @relation(fields: [companyId], references:  [id], onDelete: Cascade)                                                    
+      members OrganizationMember[]                                            
+                                                                              
+      @@map("organizations")                                                  
+    }                                                                         
+      // Connects users to organizations through a membership record
+                                                                 
+    model OrganizationMember {                                                
+      id             String   @id @default(uuid()) @db.Uuid                   
+      organizationId String   @map("organization_id") @db.Uuid                
+      userId         String   @map("user_id") @db.Uuid                        
+      createdAt      DateTime @default(now()) @map("created_at")              
+                                                                              
+      organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)                                        
+      user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)                                                          
+                                                                              
+      @@unique([organizationId, userId])                                      
+      @@map("organization_members")                                           
+    }                                             
