@@ -6,7 +6,6 @@ import { healthRouter } from "./modules/health/health.routes.js";
 import { apiRouter } from "./routes/index.js";
 
 const app = express();
-
 app.use(requestIdMiddleware);
 app.use(express.json({ limit: "1mb" }));
 
