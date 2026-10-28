@@ -64,8 +64,16 @@ jobs:
           echo "AI_SERVICE_PORT=$AI_SERVICE_PORT"
           echo "HTTPS_HOST_PORT=$HTTPS_HOST_PORT" >> $GITHUB_ENV
 
-      - name: Docker build images
-        run: docker compose -p ft_transcendence-ci -f compose.yaml build
+
+      - name: Set up docker buildx
+        uses: docker/setup-buildx-action@v3
+        
+
+
+      - name: Docker build images 
+        run: | 
+          docker compose -p ft_transcendence-ci -f compose.yaml \ 
+           build --cache-from type=gha --cache-to type=gha,mode=max 
 
       - name: Docker up containers and wait for health
         run: |
