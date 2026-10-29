@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
     "start": "node dist/server.js"
   },
   "dependencies": {

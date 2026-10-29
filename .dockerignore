@@ -12,8 +12,8 @@ node_modules/
 !.env.example
 
 # Local TLS certificates and private keys
-infra/nginx/certs/*.crt
-infra/nginx/certs/*.key
+infrastructure/reverse-proxy/certs/*.crt
+infrastructure/reverse-proxy/certs/*.key
 
 # Build output and runtime data
 dist/
@@ -37,9 +37,9 @@ npm-debug.log*
 # Version control and CI metadata
 .git/
 .github/
-
+tmp/
 # Documentation and local project data
-docs/
+documents/
 README.md
 docker-data/
 elasticsearch-data/
@@ -52,3 +52,38 @@ grafana-data/
 *~
 .DS_Store
 Thumbs.db
+
+
+ # Coverage
+ coverage/
+ *.lcov
+ .nyc_output/
+ lib-cov
+
+ # Lint & format caches
+ .eslintcache
+ .stylelintcache
+
+ # Vite
+ .vite/
+ vite.config.js.timestamp-*
+ vite.config.ts.timestamp-*
+
+ # Turbo
+ .turbo/
+
+ # Runtime
+ pids/
+ *.pid
+ *.seed
+ *.pid.lock
+
+ # Build artifacts
+ *.tgz
+ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+ build/Release
+
+ # General cache
+ .cache/
+ .parcel-cache/
+ .node_repl_history
