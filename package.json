@@ -6,12 +6,16 @@
         "apps/*",
         "packages/*"
     ],
-
+    "workspacesnohoist": ["prisma", "@prisma/*"],
+    "devDependencies": {
+        "prisma": "^6.19.3"
+    },
     "scripts": {
         "dev:frontend": "npm run dev --workspace=apps/frontend",
         "dev:backend": "npm run dev --workspace=apps/backend",
         "build:frontend": "npm run build --workspace=apps/frontend",
-        "build:backend": "npm run build --workspace=apps/backend"
+        "build:backend": "npm run build --workspace=apps/backend",
+        "prisma:generate": "prisma generate --schema=apps/backend/prisma/schema.prisma"
     }
 
 }
