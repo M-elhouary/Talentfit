@@ -2,6 +2,7 @@
 generator client {
   provider = "prisma-client-js"
 }
+
 // define posgres as db provider
 datasource db {
   provider = "postgresql"
@@ -10,89 +11,92 @@ datasource db {
 
 // define diff roles a user can have in platform
 enum UserRole {
-	TALENT // students
-	COMPANY // company  
-	HEAD_OF_HEADS // managment	
+  TALENT // students
+  COMPANY // company  
+  HEAD_OF_HEADS // managment	
 }
 
 enum CareerPath {
-	FULLSTACK //
-	BACKEND //
-	FRONTEND // 
-	SECURITY // 
-	DEVOPS //
-	AI // 
-	// and there is a lot of additional career paths soon "" TBD "" by team  
+  FULLSTACK //
+  BACKEND //
+  FRONTEND // 
+  SECURITY // 
+  DEVOPS //
+  AI // 
+  // and there is a lot of additional career paths soon "" TBD "" by team  
 }
-
 
 //enum for status of verification
 enum verifyStatus {
-	      PENDING                                                                 
-      	VERIFIED                                                                
-      	REJECTED 
+  PENDING
+  VERIFIED
+  REJECTED
 }
 
 // represents a registered user account on platform 
 // stores auth infos , account status , role , timestamps
 // user can have multy sessions and optionally one student profile
-model User {                                                              
-      id           String   @id @default(uuid()) @db.Uuid                     
-      email        String   @unique                                           
-      passwordHash String   @map("password_hash")                             
-      role         UserRole @default(TALENT)                                 
-      isActive     Boolean  @default(true) @map("is_active")                  
-      createdAt    DateTime @default(now()) @map("created_at")                
-      updatedAt    DateTime @updatedAt @map("updated_at")                     
-      // Reverse relations           
-     // rev relation : a user can have multy login session                                          
-      sessions       Session[]                          
-     // rev relation : a user can have zero or one student profile                   
-      studentProfile StudentProfile?                                       
-    //
-      companyProfile          CompanyProfile?                                 
-      organizationMemberships OrganizationMember[]        
-    // map prisma mmodel to users table exactly in posrgresQL      
-      @@map("users")                                                          
-    } 
+model User {
+  id                      String               @id @default(uuid()) @db.Uuid
+  email                   String               @unique
+  passwordHash            String               @map("password_hash")
+  role                    UserRole             @default(TALENT)
+  isActive                Boolean              @default(true) @map("is_active")
+  createdAt               DateTime             @default(now()) @map("created_at")
+  updatedAt               DateTime             @updatedAt @map("updated_at")
+  // Reverse relations           
+  // rev relation : a user can have multy login session                                          
+  sessions                Session[]
+  // rev relation : a user can have zero or one student profile                   
+  studentProfile          StudentProfile?
+  //
+  companyProfile          CompanyProfile?
+  organizationMemberships OrganizationMember[]
+
+  // map prisma mmodel to users table exactly in posrgresQL      
+  @@map("users")
+}
+
 // represents an authenticated session belonging to a user 
 // sessions can be user to manage login state , token expireation 
 // logout or session invalidation
-model Session {                                                           
-      id        String   @id @default(uuid()) @db.Uuid                        
-      userId    String   @map("user_id") @db.Uuid                             
-      token     String   @unique                                              
-      expiresAt DateTime @map("expires_at")                                   
-      createdAt DateTime @default(now()) @map("created_at")                   
-                                                                              
-      user User @relation(fields: [userId], references: [id], onDelete: Cascade)                                                                    
-      // map to sessions table                                                     
-      @@map("sessions")                                                       
-    }                                                                         
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // map to sessions table                                                     
+  @@map("sessions")
+}
 
 // lets represents the pro and educational profile of a student 
 // stores personal infos , career interests , skills , biography
 // each user can have at most 1 student profile , and each profile belongs to exactly 1 user
-                                        
- model StudentProfile {                                                    
-      id         String     @id @default(uuid()) @db.Uuid                     
-      userId     String     @unique @map("user_id") @db.Uuid                  
-      firstName  String     @map("first_name")                                
-      lastName   String     @map("last_name")                                 
-      careerPath CareerPath @map("career_path")                               
-      skills     String[]   @default([])                                      
-      education  String?                                                      
-      bio        String?                                                      
-      isComplete Boolean    @default(false) @map("is_complete")               
-      createdAt  DateTime   @default(now()) @map("created_at")                
-      updatedAt  DateTime   @updatedAt @map("updated_at")                     
-      // relation to user who owns this profile 
-	// userId refrences User.id
-	// deleting the user also deletes the associated student profile                                      
-      user User @relation(fields: [userId], references: [id], onDelete: Cascade)                                                                    
-   	// maps model to student profiles                                                                           
-      @@map("student_profiles")                                               
-    } 
+
+model StudentProfile {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String     @unique @map("user_id") @db.Uuid
+  firstName  String     @map("first_name")
+  lastName   String     @map("last_name")
+  careerPath CareerPath @map("career_path")
+  skills     String[]   @default([])
+  education  String?
+  bio        String?
+  isComplete Boolean    @default(false) @map("is_complete")
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+  // relation to user who owns this profile 
+  // userId refrences User.id
+  // deleting the user also deletes the associated student profile                                      
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // maps model to student profiles                                                                           
+  @@map("student_profiles")
+}
 
 // relationships
 // user -> studentprofile  -> one to one    // user can have a student profile
@@ -101,74 +105,98 @@ model Session {
 // organization -> organizationmember --> one to many  // organization can have multi members
 // User -> organizationmember  -> one to many  // user can belong to multi organizations
 
-
-
 // // Stores additional information about a company account
-model CompanyProfile {                                                    
-      id                 String             @id @default(uuid()) @db.Uuid     
-      userId             String             @unique @map("user_id") @db.Uuid  
-      companyName        String             @map("company_name")              
-      contactName        String             @map("contact_name")              
-      verificationStatus verifyStatus @default(PENDING) @map("verification_status")                                                 
-      createdAt          DateTime           @default(now()) @map("created_at")
-      updatedAt          DateTime           @updatedAt @map("updated_at")     
-                                                                              
-      user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)                                                          
-      organization Organization?                                              
-      // maps this model to the "company_profiles" table                                                       
-      @@map("company_profiles")                                               
-    }                                                                         
-                 // // Represents an organization created by a company
-                                                             
-model Organization {                                                      
-      id        String   @id @default(uuid()) @db.Uuid                        
-      companyId String   @unique @map("company_id") @db.Uuid                  
-      name      String                                                        
-      createdAt DateTime @default(now()) @map("created_at")                   
-      updatedAt DateTime @updatedAt @map("updated_at")                        
-                                                                              
-      company CompanyProfile       @relation(fields: [companyId], references:  [id], onDelete: Cascade)                                                    
-      members OrganizationMember[]                                            
-                                                                              
-      @@map("organizations")                                                  
-    }                                                                         
-      // Connects users to organizations through a membership recordd
-                                                                 
-    model OrganizationMember {                                                
-      id             String   @id @default(uuid()) @db.Uuid                   
-      organizationId String   @map("organization_id") @db.Uuid                
-      userId         String   @map("user_id") @db.Uuid                        
-      createdAt      DateTime @default(now()) @map("created_at")              
-                                                                              
-      organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)                                        
-      user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)                                                          
-                                                                              
-      @@unique([organizationId, userId])                                      
-      @@map("organization_members")                                           
-    }                                             
+model CompanyProfile {
+  id                 String       @id @default(uuid()) @db.Uuid
+  userId             String       @unique @map("user_id") @db.Uuid
+  companyName        String       @map("company_name")
+  contactName        String       @map("contact_name")
+  verificationStatus verifyStatus @default(PENDING) @map("verification_status")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
 
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization?
+
+  // maps this model to the "company_profiles" table                                                       
+  @@map("company_profiles")
+}
+
+// // Represents an organization created by a company
+
+model Organization {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @unique @map("company_id") @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  company CompanyProfile       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  members OrganizationMember[]
+
+  @@map("organizations")
+}
+
+// Connects users to organizations through a membership recordd
+
+model OrganizationMember {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
 
 // model file  represents a file uploaded by a user and stores its metadata in the databas 
 // it keeps track of who uploaded the file  its original filename, where it is stored, its type, its size 
 //  and when it was uploaded
 
-model File {                                                           
-      id          String   @id @default(uuid()) @db.Uuid                      
-      uploadedBy  String   @map("uploaded_by") @db.Uuid                       
-      filename    String                                                      
-      storagePath String   @map("storage_path")                               
-      mimeType    String   @map("mime_type")                                  
-      size        Int                                                         
-      createdAt   DateTime @default(now()) @map("created_at")                 
-      // maps model to files table                                                            
-      @@map("files")                                                          
-    }
+model File {
+  id          String   @id @default(uuid()) @db.Uuid
+  uploadedBy  String   @map("uploaded_by") @db.Uuid
+  filename    String
+  storagePath String   @map("storage_path")
+  mimeType    String   @map("mime_type")
+  size        Int
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // versions LabVersion[]                                                   
+  // maps model to files table                                                            
+  @@map("files")
+}
 
 // add lab model for describing the full lab infos
+// stores the main information for each lab associated with an opportunity
+
 model Lab {
-    id  String @id @default(uuid()) @db.Uuid
-    name  String 
-    // maps to lab table
-    @@map("Lab")
- 
+  id            String       @id @default(uuid()) @db.Uuid
+  opportunityId String       @unique @map("opportunity_id") @db.Uuid
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  labVersions   LabVersion[]
+
+  // maps model to labs table 
+  @@map("labs")
+}
+
+// Stores versioned lab content, including instructions, deliverables, and grading criteria
+
+model LabVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  labId         String   @map("lab_id") @db.Uuid
+  versionNumber Int      @map("version_number")
+  instructions  String
+  deliverables  String
+  rubric        Json
+  createdAt     DateTime @default(now()) @map("created_at")
+  lab           Lab      @relation(fields: [labId], references: [id], onDelete: Cascade)
+
+  @@unique([labId, versionNumber])
+  //                         
+  @@map("lab_versions")
 }
