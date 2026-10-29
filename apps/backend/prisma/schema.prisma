@@ -52,6 +52,8 @@ model User {
   //
   companyProfile          CompanyProfile?
   organizationMemberships OrganizationMember[]
+  // rev relation : a user can have workspace 
+  workspaces            Workspace[] 
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
@@ -197,6 +199,34 @@ model LabVersion {
   lab           Lab      @relation(fields: [labId], references: [id], onDelete: Cascade)
 
   @@unique([labId, versionNumber])
-  //                         
+  workspaces Workspace[] 
+  //  maps to lab versions table            
   @@map("lab_versions")
 }
+
+// Defines reusable workspace configurations and student workspaces created from lab versions.
+
+  model WorkspaceTemplate {                                                 
+      id        String   @id @default(uuid()) @db.Uuid                        
+      name      String   @unique                                              
+      runtime   String                                                        
+      isActive  Boolean  @default(true) @map("is_active")                     
+      createdAt DateTime @default(now()) @map("created_at")                   
+      updatedAt DateTime @updatedAt @map("updated_at")                        
+                                                                              
+      @@map("workspace_templates")                                            
+    }                                                                         
+    // Stores individual workspaces assigned to students, linking each workspace to its student and the lab version it uses                                                                      
+    model Workspace {                                                         
+      id           String   @id @default(uuid()) @db.Uuid                     
+      studentId    String   @map("student_id") @db.Uuid                       
+      labVersionId String   @map("lab_version_id") @db.Uuid                   
+      status       String   @default("CREATING")                              
+      createdAt    DateTime @default(now()) @map("created_at")                
+      updatedAt    DateTime @updatedAt @map("updated_at")                     
+                                                                              
+      student    User       @relation(fields: [studentId], references: [id], onDelete: Cascade)                                                          
+      labVersion LabVersion @relation(fields: [labVersionId], references: [id], onDelete: Cascade)                                                          
+                                                                              
+      @@map("workspaces")                                                     
+    }   
