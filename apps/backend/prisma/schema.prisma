@@ -196,6 +196,8 @@ model Lab {
   opportunityId String       @unique @map("opportunity_id") @db.Uuid
   createdAt     DateTime     @default(now()) @map("created_at")
   updatedAt     DateTime     @updatedAt @map("updated_at")
+  // relation to the opportunity that this lab is associated with
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Restrict)
   labVersions   LabVersion[]
 
   // maps model to labs table 
@@ -255,3 +257,15 @@ model LabVersion {
       
       @@map("workspaces")                                                     
   }
+// Represents a job opportunity posted by a company, including its title and associated lab
+model Opportunity {
+  id        String   @id @default(uuid()) @db.Uuid
+  companyId String   @map("company_id") @db.Uuid
+  title     String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lab Lab?
+
+  @@map("opportunities")
+}
