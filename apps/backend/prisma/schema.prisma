@@ -32,6 +32,15 @@ enum verifyStatus {
   VERIFIED
   REJECTED
 }
+// replace worspace status with enum to have a more structured approach to workspace state management
+enum WorkspaceStatus {
+  CREATING
+  RUNNING
+  STOPPED
+  FAILED
+  DELETING
+  DELETED
+}
 
 // represents a registered user account on platform 
 // stores auth infos , account status , role , timestamps
@@ -228,8 +237,9 @@ model LabVersion {
       id           String   @id @default(uuid()) @db.Uuid                     
       studentId    String   @map("student_id") @db.Uuid                       
       labVersionId String   @map("lab_version_id") @db.Uuid    
-      templateId   String   @map("template_id") @db.Uuid               
-      status       String   @default("CREATING")                              
+      templateId   String   @map("template_id") @db.Uuid
+      // status of the workspace , can be CREATING , RUNNING , STOPPED , FAILED , DELETING , DELETED               
+      status       WorkspaceStatus   @default(CREATING)                            
       createdAt    DateTime @default(now()) @map("created_at")         
       updatedAt    DateTime @updatedAt @map("updated_at")                     
                                                                               
