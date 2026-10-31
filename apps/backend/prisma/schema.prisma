@@ -54,6 +54,8 @@ model User {
   organizationMemberships OrganizationMember[]
   // rev relation : a user can have workspace 
   workspaces            Workspace[] 
+  // rev relation : a user can upload multy files
+  files                   File[]
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
@@ -167,8 +169,13 @@ model File {
   size        Int
   createdAt   DateTime @default(now()) @map("created_at")
 
-  // versions LabVersion[]                                                   
-  // maps model to files table                                                            
+  // relation to the user who uploaded the file
+  // uploadedBy references User.id
+  // deleting the user also deletes the associated files
+  uploader    User       @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+  // index on uploadedBy to optimize queries filtering by uploader  
+  @@index([uploadedBy])                                               
+  // maps model to files table                                                      
   @@map("files")
 }
 
@@ -229,8 +236,11 @@ model LabVersion {
       student    User       @relation(fields: [studentId], references: [id], onDelete: Cascade)                                                          
       labVersion LabVersion @relation(fields: [labVersionId], references: [id], onDelete: Cascade)                                                          
       template   WorkspaceTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)                                                             
+      // maps to workspaces table
       @@index([studentId])
+      // index for labVersionId and templateId to optimize queries filtering by these fields
       @@index([labVersionId])
+      // index for templateId to optimize queries filtering by this field
       @@index([templateId]) 
       
       @@map("workspaces")                                                     
