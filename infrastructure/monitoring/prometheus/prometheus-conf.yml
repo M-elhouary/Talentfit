@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s # Prometheus will pull data every 15 seconds
+
+scrape_configs:
+  # Job 1: Prometheus monitoring its own health
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Job 2: Our Docker hardware sensor
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
