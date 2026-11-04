@@ -21,7 +21,7 @@ services:
       backend:
         condition: service_healthy
     networks:
-      - ft_transcendence-network
+      - talentfit-network
 
   ai-service:
     build:
@@ -58,7 +58,7 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
 
   frontend:
     build:
@@ -90,7 +90,7 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
 
   backend:
     build:
@@ -134,7 +134,7 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
 
   db:
     image: postgres:18-alpine
@@ -167,7 +167,7 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
 
   redis:
     image: redis:7-alpine
@@ -195,10 +195,31 @@ services:
       retries: 5
       start_period: 5s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
+
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infrastructure/monitoring/prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - talentfit-network
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:rw
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - talentfit-network
+
 
 networks:
-  ft_transcendence-network:
+  talentfit-network:
     driver: bridge
 
 volumes:
