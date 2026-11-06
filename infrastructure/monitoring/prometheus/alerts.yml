@@ -1,0 +1,24 @@
+groups:
+  - name: ft_transcendence_alerts
+    rules:
+      # Alert 1: Did a container crash?
+      - alert: ContainerDown
+        # We use the 'up' metric we learned earlier
+        expr: up == 0 
+        # Wait 1 minute before firing to ensure it wasn't just a quick restart
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Container {{ $labels.job }} is down!"
+          description: "Prometheus cannot reach the {{ $labels.job }} exporter."
+
+      # Alert 2: Is the API out of control? (High CPU)
+      - alert: HighCpuUsage
+        expr: rate(container_cpu_usage_seconds_total{name="api"}[5m]) * 100 > 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API CPU is above 90%"
+  
