@@ -144,16 +144,15 @@ services:
     networks:
       - talentfit-network
 
-
-
-
-
   prometheus:
     image: prom/prometheus:latest
     ports:
       - "9090:9090"
     volumes:
       - ./infrastructure/monitoring/prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+
     networks:
       - talentfit-network
 
@@ -173,5 +172,6 @@ networks:
 
 volumes:
   postgres_data:
-  redis_data:ft_transcendence
+  redis_data:
   nginx_certs:
+  prometheus_data:
