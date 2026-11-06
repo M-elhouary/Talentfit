@@ -21,7 +21,7 @@ services:
       backend:
         condition: service_healthy
     networks:
-      - ft_transcendence-network
+      - talentfit-network
 
   ai-service:
     build:
@@ -58,7 +58,7 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
 
   frontend:
     build:
@@ -78,6 +78,7 @@ services:
       - ./apps/frontend/src:/app/apps/frontend/src:ro
       - ./apps/frontend/index.html:/app/apps/frontend/index.html:ro
       - ./apps/frontend/vite.config.ts:/app/apps/frontend/vite.config.ts:ro
+      - ./apps/frontend/vite.config.ts:/app/apps/frontend/vite.config.ts:ro
 
     healthcheck:
       test:
@@ -90,7 +91,7 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
 
   backend:
     build:
@@ -134,7 +135,7 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
 
   db:
     image: postgres:18-alpine
@@ -157,7 +158,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./infrastructure/postgress/init:/docker-entrypoint-initdb.d:ro
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test:
         - CMD-SHELL
@@ -167,20 +168,25 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
+
+  postgress-exporter:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: postgres-exporter
+    environment:
+      - DATA_SOURCE_NAME=postgresql://db_user:db_password@data_base:5432/talentfit_db?sslmode=disable
+    networks:
+      - talentfit-network
 
   redis:
     image: redis:7-alpine
     container_name: redis_dev
-# restart the container unless it is stopped manually or by the system
     restart: unless-stopped
-# this for logging size and type 10m per file and 3 files max and 
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
-# this is for memory limit and cpu limit for the redis container
     mem_limit: 256m
     cpus: "0.5"
     ports:
@@ -195,10 +201,38 @@ services:
       retries: 5
       start_period: 5s
     networks:
-      - ft_transcendence-network
+      - talentfit-network
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    container_name: redis-exporter
+    environment:
+      - REDIS_ADDR=redis:6379
+    networks:
+      - talentfit-network
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infrastructure/monitoring/prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - talentfit-network
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:rw
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - talentfit-network
+
 
 networks:
-  ft_transcendence-network:
+  talentfit-network:
     driver: bridge
 
 volumes:
