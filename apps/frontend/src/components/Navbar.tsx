@@ -1,0 +1,38 @@
+import logo from "../assets/TF_Navbar.png";
+import arrow_icon from "../assets/arrow_icon.svg"
+
+const Navbar = () => {
+  return (
+    <nav
+      className="sticky top-0 z-20 flex items-center justify-between
+                 bg-white/50 px-4 py-4 font-medium backdrop-blur-xl
+                 sm:px-12 lg:px-24 xl:px-40
+                 dark:bg-gray-900/70"
+    >
+      <img
+        src={logo}
+        alt="TalentFit Logo"
+        className="w-32 sm:w-40"
+      />
+      <div className="text-gray-700 dark:text-white sm:text-sm max-sm:w-60
+      max-sm:pl-10 max-sm:fixed top-0 bottom-0 right-0 max-sm:min-h-screen
+      max-sm:h-full max-sm:flex-col max-sm:bg-primary max-sm:text-white
+      max-sm:pt-20 flex sm:items-center gap-5 transition-all">
+
+        <a href="#" className="sm:hover:border-b" >Home</a>
+        <a href="#for-talents" className="sm:hover:border-b" >For Talents</a>
+        <a href="#for-companies" className="sm:hover:border-b" >For Companies</a>
+        <a href="#contact-us" className="sm:hover:border-b" >Contact Us</a>
+      </div>
+      <div>
+        <a href="#login" className="text-sm max-sm:hidden flex
+        items-center gap-2 bg-primary text-white px-6 py-2 rounded-full
+        cursor-pointer hover:scale-103 transition-all">
+                Connect <img src={arrow_icon} width={14} alt=""/>
+        </a>
+      </div>
+    </nav>
+  );
+};
+
+export default Navbar;
