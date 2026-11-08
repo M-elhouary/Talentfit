@@ -27,7 +27,7 @@ services:
     restart: unless-stopped
     
     networks:
-      - talentfit-network
+      - talentfit-app-network
 
   ai-service:
     build:
@@ -55,7 +55,8 @@ services:
       - ${AI_SERVICE_PORT}
     restart: unless-stopped
     networks:
-      - talentfit-network
+      - talentfit-app-network
+      - talentfit-monitoring-network
 
   backend:
     build:
@@ -91,7 +92,8 @@ services:
       start_period: 10s
     restart: unless-stopped
     networks:
-      - talentfit-network
+      - talentfit-app-network
+      - talentfit-monitoring-network
 
   db:
     image: postgres:18-alpine
@@ -126,7 +128,8 @@ services:
 # restart the container unless it is stopped manually or by the system
     restart: unless-stopped
     networks:
-      - talentfit-network
+      - talentfit-app-network
+      - talentfit-monitoring-network
 
   redis:
     image: redis:7-alpine
@@ -142,32 +145,14 @@ services:
       start_period: 5s
     restart: unless-stopped
     networks:
-      - talentfit-network
-
-  prometheus:
-    image: prom/prometheus:latest
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./infrastructure/monitoring/prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
-      - ./infrastructure/monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
-      - prometheus_data:/prometheus
-
-    networks:
-      - talentfit-network
-
-  cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
-    volumes:
-      - /:/rootfs:ro
-      - /var/run:/var/run:rw
-      - /sys:/sys:ro
-      - /var/lib/docker/:/var/lib/docker:ro
-    networks:
-      - talentfit-network
+      - talentfit-app-network
+      - talentfit-monitoring-network
 
 networks:
-  talentfit-network:
+  talentfit-app-network:
+    driver: bridge
+  talentfit-monitoring-network:
+    name: talentfit-monitoring-network
     driver: bridge
 
 volumes:
@@ -175,3 +160,10 @@ volumes:
   redis_data:
   nginx_certs:
   prometheus_data:
+
+
+
+
+  - make the compose-app responsible for creating the monitoring network if it doesn't exist
+  - make the monitoring network external so that it can be shared with other compose files
+  - separate network for monitoring services to avoid exposing them to the public

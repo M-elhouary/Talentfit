@@ -170,14 +170,6 @@ services:
     networks:
       - talentfit-network
 
-  postgress-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
-    container_name: postgres-exporter
-    environment:
-      - DATA_SOURCE_NAME=postgresql://db_user:db_password@data_base:5432/talentfit_db?sslmode=disable
-    networks:
-      - talentfit-network
-
   redis:
     image: redis:7-alpine
     container_name: redis_dev
@@ -203,33 +195,6 @@ services:
     networks:
       - talentfit-network
 
-  redis-exporter:
-    image: oliver006/redis_exporter:latest
-    container_name: redis-exporter
-    environment:
-      - REDIS_ADDR=redis:6379
-    networks:
-      - talentfit-network
-
-  prometheus:
-    image: prom/prometheus:latest
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./infrastructure/monitoring/prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
-    networks:
-      - talentfit-network
-
-  cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
-    volumes:
-      - /:/rootfs:ro
-      - /var/run:/var/run:rw
-      - /sys:/sys:ro
-      - /var/lib/docker/:/var/lib/docker:ro
-    networks:
-      - talentfit-network
-
 
 networks:
   talentfit-network:
@@ -238,3 +203,4 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  prometheus_data:
