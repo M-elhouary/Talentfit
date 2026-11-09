@@ -94,6 +94,7 @@ services:
       start_period: 10s
     networks:
       - talentfit-app-net 
+      - talentfit-edge-net
 
   backend:
     build:
@@ -213,6 +214,9 @@ networks:
 
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
+
+  talentfit-edge-net:
+    driver: bridge
 
 volumes:
   postgres_data:

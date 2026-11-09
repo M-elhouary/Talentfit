@@ -12,7 +12,7 @@ services:
       - prometheus_data:/prometheus
 
     networks:
-      - talentfit-monitoring-net
+      - talentfit-app-net
       - talentfit-prometheus-net
 
 
@@ -26,7 +26,8 @@ services:
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
     networks:
-      - talentfit-monitoring-net
+      - talentfit-app-net
+      - talentfit-prometheus-net
 
   node-exporter:
     image: prom/node-exporter:latest
@@ -43,7 +44,8 @@ services:
       - /:/host:ro,rslave
 
     networks:
-      - talentfit-monitoring-net
+      - talentfit-app-net
+      - talentfit-prometheus-net
 
   postgress-exporter:
     image: prometheuscommunity/postgres-exporter:latest
@@ -51,7 +53,8 @@ services:
     environment:
       - DATA_SOURCE_NAME=postgresql://db_user:db_password@data_base:5432/talentfit_db?sslmode=disable
     networks:
-      - talentfit-monitoring-net
+      - talentfit-app-net
+      - talentfit-prometheus-net
       - talentfit-shared-net
 
   redis-exporter:
@@ -60,17 +63,18 @@ services:
     environment:
       - REDIS_ADDR=redis:6379
     networks:
-      - talentfit-monitoring-net
+      - talentfit-app-net
+      - talentfit-prometheus-net
       - talentfit-shared-net
 
 
 networks:
-  talentfit-monitoring-net:
-    name: talentfit-monitoring-net
-    internal: true
-  
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
+    external: true
+
+  talentfit-edge-net:
+    name: talentfit-edge-net
     external: true
 
   talentfit-shared-net:
