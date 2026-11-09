@@ -1,7 +1,14 @@
-import logo from "../assets/TF_Navbar.png";
-import arrow_icon from "../assets/arrow_icon.svg"
+import LightLogo from "../assets/logo_light.png";
+import DarkLogo from "../assets/logo_dark.png";
+import arrow_icon from "../assets/arrow_icon.svg";
+import ThemeToggelBtn from "./ThemeToggelBtn";
 
-const Navbar = () => {
+type NavbarProps = {
+  theme: "light" | "dark";
+  setTheme: (theme: "light" | "dark") => void;
+};
+
+const Navbar = ({theme, setTheme} : NavbarProps) => {
   return (
     <nav
       className="sticky top-0 z-20 flex items-center justify-between
@@ -9,10 +16,7 @@ const Navbar = () => {
                  sm:px-12 lg:px-24 xl:px-40
                  dark:bg-gray-900/70"
     >
-      <img
-        src={logo}
-        alt="TalentFit Logo"
-        className="w-32 sm:w-40"
+      <img src={theme == 'dark' ? DarkLogo : LightLogo} alt="" className="w-32 sm:w-40"
       />
       <div className="text-gray-700 dark:text-white sm:text-sm max-sm:w-60
       max-sm:pl-10 max-sm:fixed top-0 bottom-0 right-0 max-sm:min-h-screen
@@ -24,7 +28,10 @@ const Navbar = () => {
         <a href="#for-companies" className="sm:hover:border-b" >For Companies</a>
         <a href="#contact-us" className="sm:hover:border-b" >Contact Us</a>
       </div>
-      <div>
+      <div className="flex items-center gap-2 sm:gap-4">
+        
+        <ThemeToggelBtn theme={theme} setTheme={setTheme}/>
+
         <a href="#login" className="text-sm max-sm:hidden flex
         items-center gap-2 bg-primary text-white px-6 py-2 rounded-full
         cursor-pointer hover:scale-103 transition-all">
