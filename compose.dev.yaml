@@ -23,6 +23,7 @@ services:
     networks:
       - talentfit-app-net 
       - talentfit-shared-net
+      - talentfit-front-net
 
   ai-service:
     build:
@@ -94,7 +95,7 @@ services:
       start_period: 10s
     networks:
       - talentfit-app-net 
-      - talentfit-edge-net
+      - talentfit-front-net
 
   backend:
     build:
@@ -209,13 +210,17 @@ networks:
   talentfit-shared-net:
     name: talentfit-shared-net
     driver: bridge
-    internal: true
+    external: true
+
 
 
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
+    external: true
 
-  talentfit-edge-net:
+
+  talentfit-front-net:
+    name: talentfit-front-net
     driver: bridge
 
 volumes:
