@@ -21,7 +21,8 @@ services:
       backend:
         condition: service_healthy
     networks:
-      - talentfit-network
+      - talentfit-app-net 
+      - talentfit-shared-net
 
   ai-service:
     build:
@@ -58,7 +59,8 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - talentfit-network
+      - talentfit-app-net 
+      - talentfit-prometheus-net
 
   frontend:
     build:
@@ -91,7 +93,8 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - talentfit-network
+      - talentfit-app-net 
+      - talentfit-edge-net
 
   backend:
     build:
@@ -135,7 +138,8 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - talentfit-network
+      - talentfit-app-net 
+      - talentfit-prometheus-net
 
   db:
     image: postgres:18-alpine
@@ -168,15 +172,8 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - talentfit-network
-
-  postgress-exporter:
-    image: prometheuscommunity/postgres-exporter:latest
-    container_name: postgres-exporter
-    environment:
-      - DATA_SOURCE_NAME=postgresql://db_user:db_password@data_base:5432/talentfit_db?sslmode=disable
-    networks:
-      - talentfit-network
+      - talentfit-app-net 
+      - talentfit-shared-net
 
   redis:
     image: redis:7-alpine
@@ -201,40 +198,27 @@ services:
       retries: 5
       start_period: 5s
     networks:
-      - talentfit-network
-
-  redis-exporter:
-    image: oliver006/redis_exporter:latest
-    container_name: redis-exporter
-    environment:
-      - REDIS_ADDR=redis:6379
-    networks:
-      - talentfit-network
-
-  prometheus:
-    image: prom/prometheus:latest
-    ports:
-      - "9090:9090"
-    volumes:
-      - ./infrastructure/monitoring/prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
-    networks:
-      - talentfit-network
-
-  cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
-    volumes:
-      - /:/rootfs:ro
-      - /var/run:/var/run:rw
-      - /sys:/sys:ro
-      - /var/lib/docker/:/var/lib/docker:ro
-    networks:
-      - talentfit-network
-
+      - talentfit-app-net 
+      - talentfit-shared-net
 
 networks:
-  talentfit-network:
+  talentfit-app-net :
+    driver: bridge
+    internal: true
+
+  talentfit-shared-net:
+    name: talentfit-shared-net
+    driver: bridge
+    internal: true
+
+
+  talentfit-prometheus-net:
+    name: talentfit-prometheus-net
+
+  talentfit-edge-net:
     driver: bridge
 
 volumes:
   postgres_data:
   redis_data:
+  prometheus_data:
