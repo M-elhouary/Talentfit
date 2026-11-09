@@ -220,6 +220,7 @@ networks:
 
 
   talentfit-front-net:
+    name: talentfit-front-net
     driver: bridge
 
 volumes:
