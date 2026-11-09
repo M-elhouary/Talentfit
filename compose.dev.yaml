@@ -198,7 +198,7 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
-networks:
+    networks:
       - talentfit-app-net 
       - talentfit-shared-net
 
@@ -220,6 +220,7 @@ networks:
 
 
   talentfit-front-net:
+    name: talentfit-front-net
     driver: bridge
 
 volumes:
