@@ -79,7 +79,9 @@ jobs:
       - name: Docker up containers and wait for health
         run: |
           docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
-            up -d --wait --wait-timeout 120
+            up -d --force-recreate --remove-orphans --wait --wait-timeout 120
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
+            port frontend 443
 
       - name: Test API backend container
         run: docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T backend wget -qO- http://127.0.0.1:${{ env.BACKEND_PORT }}/api/health | grep -q '"status":"ok"'
@@ -101,8 +103,19 @@ jobs:
         shell: bash
         run: |
           mkdir -p tmp
-          curl --fail --silent --show-error --insecure https://127.0.0.1:${{ env.HTTPS_HOST_PORT }}/ \
-            -o tmp/frontend.response.html
+          for attempt in {1..10}; do
+            if curl --fail --silent --show-error --insecure \
+              https://127.0.0.1:${{ env.HTTPS_HOST_PORT }}/ \
+              -o tmp/frontend.response.html; then
+              break
+            fi
+            if [ "$attempt" -eq 10 ]; then
+              docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml ps -a
+              docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml logs --no-color frontend
+              exit 1
+            fi
+            sleep 2
+          done
 
           grep -q '<div id="root">' tmp/frontend.response.html
 
@@ -195,5 +208,3 @@ jobs:
         run: |
           docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
             down --volumes --remove-orphans
-
-

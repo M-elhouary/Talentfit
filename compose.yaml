@@ -28,6 +28,7 @@ services:
     
     networks:
       - talentfit-app-net 
+      - talentfit-edge-net
 
   ai-service:
     build:
@@ -92,7 +93,7 @@ services:
       start_period: 10s
     restart: unless-stopped
     networks:
-      - talentfit-app-net 
+      - talentfit-app-net
       - talentfit-prometheus-net
 
   db:
@@ -160,6 +161,9 @@ networks:
 
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
+
+  talentfit-edge-net:
+    driver: bridge
 
 
 volumes:
