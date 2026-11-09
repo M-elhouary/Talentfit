@@ -27,7 +27,7 @@ services:
     restart: unless-stopped
     
     networks:
-      - talentfit-app-network
+      - talentfit-app-net 
 
   ai-service:
     build:
@@ -55,8 +55,8 @@ services:
       - ${AI_SERVICE_PORT}
     restart: unless-stopped
     networks:
-      - talentfit-app-network
-      - talentfit-monitoring-network
+      - talentfit-app-net 
+      - talentfit-prometheus-net
 
   backend:
     build:
@@ -92,8 +92,8 @@ services:
       start_period: 10s
     restart: unless-stopped
     networks:
-      - talentfit-app-network
-      - talentfit-monitoring-network
+      - talentfit-app-net 
+      - talentfit-prometheus-net
 
   db:
     image: postgres:18-alpine
@@ -113,7 +113,7 @@ services:
 
     entrypoint: ['/entrypoint.sh']
       
-    # compose.yml dosent expose port 5432 to host , only expose it inside docker network 
+    # compose.yml dosent expose port 5432 to host , only expose it inside docker net  
     ports:
       - "127.0.0.1:${POSTGRES_PORT}:${POSTGRES_PORT}"
 
@@ -128,8 +128,8 @@ services:
 # restart the container unless it is stopped manually or by the system
     restart: unless-stopped
     networks:
-      - talentfit-app-network
-      - talentfit-monitoring-network
+      - talentfit-app-net 
+      - talentfit-shared-net
 
   redis:
     image: redis:7-alpine
@@ -145,15 +145,22 @@ services:
       start_period: 5s
     restart: unless-stopped
     networks:
-      - talentfit-app-network
-      - talentfit-monitoring-network
+      - talentfit-app-net 
+      - talentfit-shared-net
 
 networks:
-  talentfit-app-network:
+  talentfit-app-net :
     driver: bridge
-  talentfit-monitoring-network:
-    name: talentfit-monitoring-network
+    internal: true
+
+  talentfit-shared-net:
+    name: talentfit-shared-net
     driver: bridge
+    
+
+  talentfit-prometheus-net:
+    name: talentfit-prometheus-net
+
 
 volumes:
   postgres_data:
@@ -162,8 +169,3 @@ volumes:
   prometheus_data:
 
 
-
-
-  - make the compose-app responsible for creating the monitoring network if it doesn't exist
-  - make the monitoring network external so that it can be shared with other compose files
-  - separate network for monitoring services to avoid exposing them to the public
