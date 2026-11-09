@@ -27,7 +27,8 @@ services:
     restart: unless-stopped
     
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-front-net
 
   ai-service:
     build:
@@ -55,7 +56,8 @@ services:
       - ${AI_SERVICE_PORT}
     restart: unless-stopped
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-prometheus-net
 
   backend:
     build:
@@ -91,7 +93,8 @@ services:
       start_period: 10s
     restart: unless-stopped
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net
+      - talentfit-prometheus-net
 
   db:
     image: postgres:18-alpine
@@ -111,7 +114,7 @@ services:
 
     entrypoint: ['/entrypoint.sh']
       
-    # compose.yml dosent expose port 5432 to host , only expose it inside docker network 
+    # compose.yml dosent expose port 5432 to host , only expose it inside docker net  
     ports:
       - "127.0.0.1:${POSTGRES_PORT}:${POSTGRES_PORT}"
 
@@ -126,7 +129,8 @@ services:
 # restart the container unless it is stopped manually or by the system
     restart: unless-stopped
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-shared-net
 
   redis:
     image: redis:7-alpine
@@ -142,13 +146,32 @@ services:
       start_period: 5s
     restart: unless-stopped
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-shared-net
 
 networks:
-  ft_transcendence-network:
+  talentfit-app-net :
     driver: bridge
+    internal: true
+
+  talentfit-shared-net:
+    name: talentfit-shared-net
+    driver: bridge
+
+    
+
+  talentfit-prometheus-net:
+    name: talentfit-prometheus-net
+
+
+  talentfit-front-net:
+    driver: bridge
+
 
 volumes:
   postgres_data:
   redis_data:
   nginx_certs:
+  prometheus_data:
+
+

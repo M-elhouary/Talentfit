@@ -21,7 +21,9 @@ services:
       backend:
         condition: service_healthy
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-shared-net
+      - talentfit-front-net
 
   ai-service:
     build:
@@ -58,7 +60,8 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-prometheus-net
 
   frontend:
     build:
@@ -78,6 +81,7 @@ services:
       - ./apps/frontend/src:/app/apps/frontend/src:ro
       - ./apps/frontend/index.html:/app/apps/frontend/index.html:ro
       - ./apps/frontend/vite.config.ts:/app/apps/frontend/vite.config.ts:ro
+      - ./apps/frontend/vite.config.ts:/app/apps/frontend/vite.config.ts:ro
 
     healthcheck:
       test:
@@ -90,7 +94,8 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-front-net
 
   backend:
     build:
@@ -134,7 +139,8 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-prometheus-net
 
   db:
     image: postgres:18-alpine
@@ -157,7 +163,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./infrastructure/postgress/init:/docker-entrypoint-initdb.d:ro
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test:
         - CMD-SHELL
@@ -167,20 +173,18 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-shared-net
 
   redis:
     image: redis:7-alpine
     container_name: redis_dev
-# restart the container unless it is stopped manually or by the system
     restart: unless-stopped
-# this for logging size and type 10m per file and 3 files max and 
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
-# this is for memory limit and cpu limit for the redis container
     mem_limit: 256m
     cpus: "0.5"
     ports:
@@ -195,12 +199,30 @@ services:
       retries: 5
       start_period: 5s
     networks:
-      - ft_transcendence-network
+      - talentfit-app-net 
+      - talentfit-shared-net
 
 networks:
-  ft_transcendence-network:
+  talentfit-app-net :
+    driver: bridge
+    internal: true
+
+  talentfit-shared-net:
+    name: talentfit-shared-net
+    driver: bridge
+    external: true
+
+
+
+  talentfit-prometheus-net:
+    name: talentfit-prometheus-net
+    external: true
+
+
+  talentfit-front-net:
     driver: bridge
 
 volumes:
   postgres_data:
   redis_data:
+  prometheus_data:
