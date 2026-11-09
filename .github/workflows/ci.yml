@@ -76,6 +76,15 @@ jobs:
             --set '*.cache-from=type=gha' \
             --set '*.cache-to=type=gha,mode=max'
 
+      - name: Docker compose dev  config check 
+        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.dev.yaml config
+        
+      - name: Docker compose prod config check 
+        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml config
+
+      - name: Docker compose monitoring config check 
+        run: docker compose --env-file .env -p ft_transcendence-ci -f infrastructure/monitoring/compose.monitoring.yml config
+
       - name: Docker up containers and wait for health
         run: |
           docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \

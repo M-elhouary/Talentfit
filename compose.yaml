@@ -28,7 +28,7 @@ services:
     
     networks:
       - talentfit-app-net 
-      - talentfit-edge-net
+      - talentfit-front-net
 
   ai-service:
     build:
@@ -157,12 +157,14 @@ networks:
   talentfit-shared-net:
     name: talentfit-shared-net
     driver: bridge
+
     
 
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
 
-  talentfit-edge-net:
+
+  talentfit-front-net:
     driver: bridge
 
 
