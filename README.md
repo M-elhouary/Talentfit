@@ -576,15 +576,16 @@ The API handles database access.
 | File or directory | Purpose |
 |---|---|
 | compose.dev.yaml | Complete local development environment |
-| compose.yaml | Existing production-style environment |
-| infra/docker/frontend/Dockerfile.dev | Frontend development image |
-| infra/docker/frontend/Dockerfile | Frontend production build and Nginx image |
-| infra/docker/backend/Dockerfile.dev | API development image |
-| | infra/docker/backend/Dockerfile.dev | API development image |
-/Dockerfile | API production image |
-| infra/nginx/nginx.conf | Production Nginx configuration |
-| infra/nginx/nginx.dev.conf | Development Nginx configuration |
-| infra/postgres/init/ | First-start database initialization scripts |
+| compose.yaml | Production-style environment |
+| infrastructure/docker/frontend/dockerfile.dev | Frontend development image |
+| infrastructure/docker/frontend/dockerfile | Frontend production build and Nginx image |
+| infrastructure/docker/backend/dockerfile.dev | API development image |
+| infrastructure/docker/backend/dockerfile | API production image |
+| infrastructure/reverse-proxy/nginx.conf | Production Nginx configuration |
+| infrastructure/reverse-proxy/nginx.dev.conf | Development Nginx configuration |
+| infrastructure/postgres/entrypoint.sh | Postgres bootstrap (runs init scripts on every startup) |
+| infrastructure/postgres/init/ | Database user, role, permissions, and extensions init scripts |
+| documents/development/database-init.md | Complete database initialization and startup execution guide |
 | .env.example | Shared environment-variable template |
 | .env | Local configuration; never commit |
 | .dockerignore | Files excluded from Docker build context |
@@ -750,42 +751,61 @@ Do not hardcode credentials.
 Inside the API container, `localhost` refers to that API container.
 Use `db` as the PostgreSQL hostname.
 
-### 7. Database development
+### 7. Database development and startup execution
 
-PostgreSQL data is stored in a named Docker volume.
+PostgreSQL data is stored in a named Docker volume (`postgres_data`).
+Stopping or recreating containers does not erase this data.
 
-Stopping or recreating containers does not normally erase this data.
+#### Database initialization at startup
 
-Open a database session using the application account:
+Database startup is executed in **two sequential phases**:
 
+1. **Phase 1 — Postgres role, permissions, and extensions (`infrastructure/postgres/`):**
+   - Controlled by `infrastructure/postgres/entrypoint.sh` (custom container bootstrap).
+   - Automatically executes `infrastructure/postgres/init/00-init.sh` and `00-init.sql`.
+   - Creates the application user (`APP_DB_USER`) with least-privilege grants (`NOSUPERUSER NOCREATEDB NOCREATEROLE`).
+   - Grants `CONNECT, CREATE, TEMPORARY` on the database and `USAGE, CREATE` on schema `public`.
+   - Configures `ALTER DEFAULT PRIVILEGES` so future tables created by admin or app roles remain accessible.
+   - Installs `pgcrypto` extension and revokes public schema creation from `PUBLIC`.
+   - **Runs on every container startup** (idempotently), ensuring rotated passwords in `.env` take effect without needing to wipe the volume.
+
+2. **Phase 2 — Application tables and schema migrations (Prisma):**
+   - Tables are defined in `apps/backend/prisma/schema.prisma` and versioned in `apps/backend/prisma/migrations/`.
+   - Must be executed once the database container reports healthy.
+
+#### Executing database initialization and migrations
+
+**During local development:**
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml exec db \
-  psql -U transcendence_api -d transcendence
+# 1. Start all containers (db runs Phase 1 automatically)
+docker compose -p transcendence-dev -f compose.dev.yaml up -d --build --wait
+
+# 2. Run Phase 2 (Prisma migrations to create/update tables)
+docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 ```
 
-Adjust the username and database if your `.env` uses different values.
+**In production:**
+```bash
+docker compose -f compose.yaml up -d --build --wait
+docker compose -f compose.yaml exec backend \
+  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
+```
 
-Exit psql with:
+**Verifying the database:**
+```bash
+# Connect with the application role
+docker compose -p transcendence-dev -f compose.dev.yaml exec db \
+  psql -U transcendence_api -d transcendence
 
-```text
+# List all tables inside psql
+\dt
+
+# Exit psql
 \q
 ```
 
-The initialization script creates the application account on the
-first startup of an empty database directory.
-
-It does not run again each time containers start.
-
-Changing a password in `.env` does not update an existing
-PostgreSQL account automatically.
-
-The initial application role has database connection and schema
-usage permissions. Table permissions and migrations must be
-configured as the backend schema is implemented.
-
-Do not use the initialization directory as the ongoing migration
-system. The team still needs to agree on its migration tool and
-how migrations will run.
+> For full details, command-by-command explanations, and CI/CD automation patterns, see **[`documents/development/database-init.md`](documents/development/database-init.md)**.
 
 ### 8. Dependencies and package files
 
