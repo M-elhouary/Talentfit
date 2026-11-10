@@ -23,7 +23,18 @@ const registerCompany: RequestHandler = (_req, res) => {
   });
 };
 
+const login: RequestHandler = (_req, res) => {
+  res.status(501).json({
+    error: {
+      code: "NOT_IMPLEMENTED",
+      message: "Sign-in is not implemented yet.",
+      requestId: res.locals.requestId,
+    },
+  });
+};
+
 authRouter.post("/register/talent", registerTalent);
 authRouter.post("/register/company", registerCompany);
+authRouter.post("/login", login);
 
 export { authRouter };
