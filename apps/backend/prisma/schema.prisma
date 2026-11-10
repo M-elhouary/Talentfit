@@ -73,6 +73,11 @@ enum NotificationType {
   SYSTEM
 }
 
+enum AIDraftStatus {
+  DRAFT
+  APPROVED
+}
+
 // represents a registered user account on platform 
 // stores auth infos , account status , role , timestamps
 // user can have multy sessions and optionally one student profile
@@ -102,6 +107,8 @@ model User {
   projects                StudentProject[]
   // user can submit 
   submissions             Submission[]
+  // ai drafts
+  aiDrafts                AIDraft[]
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
@@ -120,7 +127,8 @@ model Session {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // map to sessions table / index                                                    @@index([userId])
+  // map to sessions table / index                                                    
+  @@index([userId])
   @@map("sessions")
 }
 
@@ -316,7 +324,7 @@ model Opportunity {
   updatedAt   DateTime       @updatedAt @map("updated_at")
   company     CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
   //conversations	Conversation[]
-  //aiDrafts	AIDraft[]
+  aiDrafts    AIDraft[]
   lab         Lab?
 
   @@index([companyId])
@@ -386,4 +394,42 @@ model AIReport {
   // maps this model to the ai_reports
 
   @@map("ai_reports")
+}
+
+// represents an AI-generated lab draft created by a company user
+// stores the lab content, instructions, deliverables, grading rubric, and requirements
+// A draft can optionally be associated with a published opportunity
+// Company users can create multiple drafts before publishing them as labs
+
+model AIDraft {
+  id              String        @id @default(uuid()) @db.Uuid
+  companyUserId   String        @map("company_user_id") @db.Uuid
+  opportunityId   String?       @map("opportunity_id") @db.Uuid
+  status          AIDraftStatus @default(DRAFT)
+  title           String
+  scenario        String        @default("") @db.Text
+  instructions    String        @db.Text
+  deliverables    String        @db.Text
+  rubric          Json
+  requirements    Json?
+  templateId      String        @map("template_id")
+  targetRole      String?       @map("target_role")
+  level           String?
+  durationMinutes Int?          @map("duration_minutes")
+  model           String?
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  // relation to the company user who created the draft
+  // relation to the opportunity associated with this draft, if any
+  // deleting the company user also deletes their drafts
+  // deleting an opportunity keeps the draft but sets opportunityId to null
+  companyUser User         @relation(fields: [companyUserId], references: [id], onDelete: Cascade)
+  opportunity Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+
+  // indexes optimize queries filtering drafts by company user or opportunity
+  // maps this model to the ai_drafts table
+  @@index([companyUserId])
+  @@index([opportunityId])
+  @@map("ai_drafts")
 }
