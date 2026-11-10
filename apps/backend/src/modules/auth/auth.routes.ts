@@ -13,6 +13,17 @@ const registerTalent: RequestHandler = (_req, res) => {
   });
 };
 
+const registerCompany: RequestHandler = (_req, res) => {
+  res.status(501).json({
+    error: {
+      code: "NOT_IMPLEMENTED",
+      message: "Company registration is not implemented yet.",
+      requestId: res.locals.requestId,
+    },
+  });
+};
+
 authRouter.post("/register/talent", registerTalent);
+authRouter.post("/register/company", registerCompany);
 
 export { authRouter };
