@@ -99,7 +99,7 @@ model StudentProfile {
   userId     String     @unique @map("user_id") @db.Uuid
   firstName  String     @map("first_name")
   lastName   String     @map("last_name")
-  careerPath CareerPath @map("career_path")
+  careerPath CareerPath?  @map("career_path")
   skills     String[]   @default([])
   education  String?
   bio        String?
