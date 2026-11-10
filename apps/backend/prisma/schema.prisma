@@ -43,6 +43,36 @@ enum WorkspaceStatus {
   DELETED
 }
 
+enum OpportunityStuatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum SubmissionAIStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum CompanyReviewStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  REVIEWED
+}
+
+enum NotificationType {
+  LAB_PUBLISHED
+  SUBMISSION_RECEIVED
+  AI_REVIEW_COMPLETED
+  AI_REVIEW_FAILED
+  COMPANY_REVIEW_UPDATED
+  INTERVIEW_INVITATION
+  CHAT_MESSAGE
+  SYSTEM
+}
+
 // represents a registered user account on platform 
 // stores auth infos , account status , role , timestamps
 // user can have multy sessions and optionally one student profile
@@ -95,21 +125,21 @@ model Session {
 // each user can have at most 1 student profile , and each profile belongs to exactly 1 user
 
 model StudentProfile {
-  id         String     @id @default(uuid()) @db.Uuid
-  userId     String     @unique @map("user_id") @db.Uuid
-  firstName  String     @map("first_name")
-  lastName   String     @map("last_name")
-  careerPath CareerPath?  @map("career_path")
-  skills     String[]   @default([])
+  id         String      @id @default(uuid()) @db.Uuid
+  userId     String      @unique @map("user_id") @db.Uuid
+  firstName  String      @map("first_name")
+  lastName   String      @map("last_name")
+  careerPath CareerPath? @map("career_path")
+  skills     String[]    @default([])
   education  String?
   bio        String?
-  isComplete Boolean    @default(false) @map("is_complete")
-  createdAt  DateTime   @default(now()) @map("created_at")
-  updatedAt  DateTime   @updatedAt @map("updated_at")
+  isComplete Boolean     @default(false) @map("is_complete")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
   // relation to user who owns this profile 
   // userId refrences User.id
   // deleting the user also deletes the associated student profile                                      
-  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // maps model to student profiles                                                                           
   @@map("student_profiles")
@@ -132,8 +162,10 @@ model CompanyProfile {
   createdAt          DateTime     @default(now()) @map("created_at")
   updatedAt          DateTime     @updatedAt @map("updated_at")
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization?
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization  Organization?
+  // added reverse relation to Opportunities
+  opportunities Opportunity[]
 
   // maps this model to the "company_profiles" table                                                       
   @@map("company_profiles")
@@ -267,13 +299,21 @@ model Workspace {
 
 // Represents a job opportunity posted by a company, including its title and associated lab
 model Opportunity {
-  id        String   @id @default(uuid()) @db.Uuid
-  companyId String   @map("company_id") @db.Uuid
-  title     String
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id          String         @id @default(uuid()) @db.Uuid
+  companyId   String         @map("company_id") @db.Uuid
+  title       String
+  description String         @default("") @db.Text
+  careerPath  CareerPath?    @map("career_path")
+  location    String?
+  isRemote    Boolean        @default(false) @map("is_remote")
+  //status	OpportunityStatus	@default(DRAFT)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  company     CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  //conversations	Conversation[]
+  //aiDrafts	AIDraft[]
+  lab         Lab?
 
-  lab Lab?
-
+  @@index([companyId])
   @@map("opportunities")
 }
