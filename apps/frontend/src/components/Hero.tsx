@@ -28,11 +28,11 @@ const Hero = () => {
                     <img src={Picture} alt="" className="w-full max-w-6xl 
                     [mask-image:linear-gradient(to_bottom,black_70%,transparent_100%)]"/>
 
-                    <img src={BgImage} alt="" className="absolute -top-0 -right-40 -z-1 dark:hidden"/>
+                    <img src={BgImage} alt="" className="absolute -top-0 -right-40 -z-1 "/>
                  </div>
 
         </div>
     )
-}
+};
 
 export default Hero;

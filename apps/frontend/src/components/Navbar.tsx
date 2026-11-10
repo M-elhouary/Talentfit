@@ -4,11 +4,12 @@ import arrow_icon from "../assets/arrow_icon.svg";
 import ThemeToggelBtn from "./ThemeToggelBtn";
 
 type NavbarProps = {
+  setFlipped: (flipped: boolean) => void;
   theme: "light" | "dark";
   setTheme: (theme: "light" | "dark") => void;
 };
 
-const Navbar = ({theme, setTheme} : NavbarProps) => {
+const Navbar = ({theme, setTheme, setFlipped} : NavbarProps) => {
   return (
     <nav
       className="sticky top-0 z-20 flex items-center justify-between
@@ -24,8 +25,9 @@ const Navbar = ({theme, setTheme} : NavbarProps) => {
       max-sm:pt-20 flex sm:items-center gap-5 transition-all">
 
         <a href="#" className="sm:hover:border-b" >Home</a>
-        <a href="#for-talents" className="sm:hover:border-b" >For Talents</a>
-        <a href="#for-companies" className="sm:hover:border-b" >For Companies</a>
+        <a href="#services" className="sm:hover:border-b" >Services</a>
+        <a href="#features" onClick={() => setFlipped(false)} className="sm:hover:border-b" >For Talents</a>
+        <a href="#features" onClick={() => setFlipped(true)} className="sm:hover:border-b" >For Companies</a>
         <a href="#contact-us" className="sm:hover:border-b" >Contact Us</a>
       </div>
       <div className="flex items-center gap-2 sm:gap-4">
