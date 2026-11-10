@@ -98,6 +98,8 @@ model User {
   workspaces              Workspace[]
   // rev relation : a user can upload multy files
   files                   File[]
+  //a user can have a project
+  projects                StudentProject[]
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
@@ -316,4 +318,19 @@ model Opportunity {
 
   @@index([companyId])
   @@map("opportunities")
+}
+
+model StudentProject {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  title       String
+  description String   @default("") @db.Text
+  url         String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("student_projects")
 }
