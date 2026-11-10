@@ -20,7 +20,8 @@
 9. [Key Files & Where to Find Them](#9-key-files--where-to-find-them)
 10. [How to Use the Database in Your Code](#10-how-to-use-the-database-in-your-code)
 11. [Troubleshooting & Lessons Learned](#11-troubleshooting--lessons-learned)
-12. [What's Next](#12-whats-next)
+12. [Roles & Security (Postgres Init)](#12-roles--security-postgres-init)
+13. [What's Next](#13-whats-next)
 
 ---
 
@@ -439,7 +440,61 @@ These types are automatically regenerated every time you run `npx prisma@6 migra
 
 ---
 
-## 12. What's Next
+## 12. Roles & Security (Postgres Init)
+
+**Owner of the *logic*: Database / ORM / Security.**
+**Owner of the *execution* (container, volumes): Infra.**
+
+| File | Who owns it | What it owns |
+|------|-------------|--------------|
+| `infrastructure/postgres/init/00-init.sh` | DB / Security | Creates the app role, sets its password, least-privilege GRANTs. |
+| `infrastructure/postgres/init/00-init.sql` | DB / Security | Extensions (`pgcrypto`), revoking `PUBLIC CREATE` on `public` schema. |
+| `infrastructure/postgres/entrypoint.sh` | Infra | Starts Postgres, waits for readiness, runs `.sh` then `.sql` every boot. |
+| `compose.yaml` / `compose.dev.yaml` db service | Infra | Volumes, env vars, localhost-only port bind, healthcheck. |
+
+### Database roles
+
+* **`POSTGRES_USER` (`postgres`)** — admin/superuser. Used **only** by init scripts
+  and container healthchecks. Never used by the backend at runtime.
+* **`APP_DB_USER` (`transcendence_api`)** — runtime role used by Prisma via
+  `DATABASE_URL`. Created by `00-init.sh` as
+  `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION`.
+
+### Password handling
+
+* Passwords come from `.env` (`APP_DB_PASSWORD`, `POSTGRES_PASSWORD`).
+  They are passed to SQL as psql variables (`:'var'`) and quoted with
+  `format(%L)` / `%I` — never shell-interpolated into SQL strings.
+* The init script runs **every container start**, so a rotated password
+  takes effect without wiping the volume.
+* `00-init.sh` fails fast if any required env var is missing, instead of
+  creating a role with an empty password.
+
+### Least-privilege GRANTs (from 00-init.sh)
+
+* Database: `CONNECT, CREATE, TEMPORARY` (no `ALL PRIVILEGES`).
+* Schema `public`: `USAGE, CREATE` (needed for Prisma migrations + runtime).
+* `ALTER DEFAULT PRIVILEGES` for both the admin and app roles, so tables created
+  in the future (including `_prisma_migrations`) are reachable by the app role.
+* `00-init.sql` revokes `CREATE ON SCHEMA public FROM PUBLIC`.
+
+### Network
+
+* Postgres is bound to `127.0.0.1:${POSTGRES_PORT}` in both
+  `compose.yaml` and `compose.dev.yaml`. It is **not** exposed on `0.0.0.0`.
+
+### Review process
+
+Fixes to init *contents* are reviewed by DB/Security; fixes to *how they run*
+(entrypoint, compose) are reviewed by Infra. Both must approve a change that
+crosses the boundary.
+
+> **Detailed Startup & Command Guide:**  
+> For the complete command-by-command explanation, line-by-line breakdown, and startup execution steps for DevOps, see **[`documents/development/database-init.md`](../development/database-init.md)**.
+
+---
+
+## 13. What's Next
 
 The remaining work on this branch includes:
 
