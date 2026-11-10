@@ -162,6 +162,7 @@ networks:
 
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
+    driver: bridge
 
 
   talentfit-front-net:
