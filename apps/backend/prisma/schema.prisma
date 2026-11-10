@@ -100,6 +100,8 @@ model User {
   files                   File[]
   //a user can have a project
   projects                StudentProject[]
+  // user can submit 
+  submissions             Submission[]
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
@@ -246,15 +248,16 @@ model Lab {
 // Stores versioned lab content, including instructions, deliverables, and grading criteria
 
 model LabVersion {
-  id            String      @id @default(uuid()) @db.Uuid
-  labId         String      @map("lab_id") @db.Uuid
-  versionNumber Int         @map("version_number")
+  id            String       @id @default(uuid()) @db.Uuid
+  labId         String       @map("lab_id") @db.Uuid
+  versionNumber Int          @map("version_number")
   instructions  String
   deliverables  String
   rubric        Json
-  createdAt     DateTime    @default(now()) @map("created_at")
-  lab           Lab         @relation(fields: [labId], references: [id], onDelete: Cascade)
+  createdAt     DateTime     @default(now()) @map("created_at")
+  lab           Lab          @relation(fields: [labId], references: [id], onDelete: Cascade)
   workspaces    Workspace[]
+  submissions   Submission[]
 
   @@unique([labId, versionNumber])
   //  maps to lab versions table            
@@ -333,4 +336,54 @@ model StudentProject {
 
   @@index([userId])
   @@map("student_projects")
+}
+
+// Represents a student's submission for a specific lab version
+// Stores the submitted work, the student's explanation, and review information
+// Each submission belongs to one student and one lab version
+// A student can submit multiple versions of their work for the same lab
+model Submission {
+  id                  String              @id @default(uuid()) @db.Uuid
+  studentId           String              @map("student_id") @db.Uuid
+  labVersionId        String              @map("lab_version_id") @db.Uuid
+  version             Int
+  snapshot            String              @db.Text
+  explanation         String?             @db.Text
+  approach            String?             @db.Text
+  difficulty          String?             @db.Text
+  limitations         String?             @db.Text
+  idempotencyKey      String?             @map("idempotency_key")
+  aiReviewStatus      SubmissionAIStatus  @default(QUEUED) @map("ai_review_status")
+  companyReviewStatus CompanyReviewStatus @default(SUBMITTED) @map("company_review_status")
+  humanFeedback       String?             @map("human_feedback") @db.Text
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  student    User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  labVersion LabVersion @relation(fields: [labVersionId], references: [id], onDelete: Cascade)
+  aiReport   AIReport?
+
+  @@unique([studentId, labVersionId, version])
+  @@index([studentId])
+  @@index([labVersionId])
+  @@map("submissions")
+}
+
+// represents an AI-generated review report for a student submission
+// stores  AI review summary, detailed report, and the model used to generate it
+// each AI report belongs to exactly one submission
+// a submission can have at most one AI report
+model AIReport {
+  id           String     @id @default(uuid()) @db.Uuid
+  submissionId String     @unique @map("submission_id") @db.Uuid
+  summary      String     @db.Text
+  report       Json
+  model        String?
+  createdAt    DateTime   @default(now()) @map("created_at")
+  //   relation to the submission reviewed by AI
+  // deleting the submission also deletes its associated AI report
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  // maps this model to the ai_reports
+
+  @@map("ai_reports")
 }
