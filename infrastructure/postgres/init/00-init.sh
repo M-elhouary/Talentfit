@@ -1,34 +1,63 @@
+
 #!/bin/sh
-# Initialize database user and permissions
-# This script runs every time the container starts
 
-echo "Creating database user if not exists..."
+set -e
 
-# Create or update the application user with the correct password
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "
+# Required environment validation
+if [ -z "${APP_DB_USER:-}" ]; then
+    echo "ERROR: APP_DB_USER is required" >&2
+    exit 1
+fi
+
+if [ -z "${APP_DB_PASSWORD:-}" ]; then
+    echo "ERROR: APP_DB_PASSWORD is required" >&2
+    exit 1
+fi
+
+if [ -z "${POSTGRES_DB:-}" ]; then
+    echo "ERROR: POSTGRES_DB is required" >&2
+    exit 1
+fi
+
+if [ -z "${POSTGRES_USER:-}" ]; then
+    echo "ERROR: POSTGRES_USER is required" >&2
+    exit 1
+fi
+
+echo "Creating database role ${APP_DB_USER} if not exists..."
+
+psql -v ON_ERROR_STOP=1 \
+    --username "$POSTGRES_USER" \
+    --dbname "$POSTGRES_DB" <<EOF
 DO \$\$
 BEGIN
-    -- Create or update the application user
-    IF EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'transcendence_api') THEN
-        ALTER USER transcendence_api WITH PASSWORD '${APP_DB_PASSWORD}';
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${APP_DB_USER}') THEN
+        ALTER USER "${APP_DB_USER}" WITH PASSWORD '${APP_DB_PASSWORD}' LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
     ELSE
-        CREATE USER transcendence_api WITH PASSWORD '${APP_DB_PASSWORD}';
+        CREATE USER "${APP_DB_USER}" WITH PASSWORD '${APP_DB_PASSWORD}' LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
     END IF;
 END
 \$\$;
-"
+EOF
 
 echo "Granting permissions..."
 
-# Grant database-level permissions
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "GRANT ALL PRIVILEGES ON DATABASE transcendence TO transcendence_api;"
+psql -v ON_ERROR_STOP=1 \
+    --username "$POSTGRES_USER" \
+    --dbname "$POSTGRES_DB" <<EOF
+GRANT CONNECT, CREATE, TEMPORARY ON DATABASE "${POSTGRES_DB}" TO "${APP_DB_USER}";
+GRANT USAGE, CREATE ON SCHEMA public TO "${APP_DB_USER}";
 
-# Grant schema-level permissions
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "GRANT ALL ON SCHEMA public TO transcendence_api;"
+-- Default privileges for admin-created objects
+ALTER DEFAULT PRIVILEGES FOR ROLE "${POSTGRES_USER}" IN SCHEMA public GRANT ALL ON TABLES TO "${APP_DB_USER}";
+ALTER DEFAULT PRIVILEGES FOR ROLE "${POSTGRES_USER}" IN SCHEMA public GRANT ALL ON SEQUENCES TO "${APP_DB_USER}";
+ALTER DEFAULT PRIVILEGES FOR ROLE "${POSTGRES_USER}" IN SCHEMA public GRANT ALL ON FUNCTIONS TO "${APP_DB_USER}";
 
-# Grant default privileges for future tables
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO transcendence_api;"
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO transcendence_api;"
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -c "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO transcendence_api;"
+-- Default privileges for app-created objects
+ALTER DEFAULT PRIVILEGES FOR ROLE "${APP_DB_USER}" IN SCHEMA public GRANT ALL ON TABLES TO "${APP_DB_USER}";
+ALTER DEFAULT PRIVILEGES FOR ROLE "${APP_DB_USER}" IN SCHEMA public GRANT ALL ON SEQUENCES TO "${APP_DB_USER}";
+ALTER DEFAULT PRIVILEGES FOR ROLE "${APP_DB_USER}" IN SCHEMA public GRANT ALL ON FUNCTIONS TO "${APP_DB_USER}";
+EOF
 
 echo "Database initialization complete!"
+
