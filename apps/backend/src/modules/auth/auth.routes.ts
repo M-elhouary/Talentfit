@@ -33,8 +33,19 @@ const login: RequestHandler = (_req, res) => {
   });
 };
 
+const logout: RequestHandler = (_req, res) => {
+  res.status(501).json({
+    error: {
+      code: "NOT_IMPLEMENTED",
+      message: "Sign-out is not implemented yet.",
+      requestId: res.locals.requestId,
+    },
+  });
+};
+
 authRouter.post("/register/talent", registerTalent);
 authRouter.post("/register/company", registerCompany);
 authRouter.post("/login", login);
+authRouter.post("/logout", logout);
 
 export { authRouter };
