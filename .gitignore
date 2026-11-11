@@ -49,11 +49,7 @@ grafana-data/
 *.local
 
 # Keep devops docs but don't commit infra/devops_docs per existing rule
-/infra/devops_docs
-
+/infrastructure/docs
 
 .venv/
-
-# Local TLS certificates (generated, never commit private keys)
-/infra/nginx/certs/*.crt
-/infra/nginx/certs/*.key
+/infrastructure/monitoring/prometheus/secrets/discrod_webhook_URL
