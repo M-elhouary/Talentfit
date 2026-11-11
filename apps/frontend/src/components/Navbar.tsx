@@ -2,6 +2,7 @@ import LightLogo from "../assets/logo_light.png";
 import DarkLogo from "../assets/logo_dark.png";
 import arrow_icon from "../assets/arrow_icon.svg";
 import ThemeToggelBtn from "./ThemeToggelBtn";
+import { motion } from "motion/react";
 
 type NavbarProps = {
   setFlipped: (flipped: boolean) => void;
@@ -11,7 +12,10 @@ type NavbarProps = {
 
 const Navbar = ({theme, setTheme, setFlipped} : NavbarProps) => {
   return (
-    <nav
+    <motion.nav
+    initial={{opacity: 0, y: -50}}
+    animate={{opacity: 1, y: 0}}
+    transition={{duration: 0.4, ease: 'easeOut'}}
       className="sticky top-0 z-20 flex items-center justify-between
                  bg-white/50 px-4 py-4 font-medium backdrop-blur-xl
                  sm:px-12 lg:px-24 xl:px-40
@@ -28,7 +32,6 @@ const Navbar = ({theme, setTheme, setFlipped} : NavbarProps) => {
         <a href="#services" className="sm:hover:border-b" >Services</a>
         <a href="#features" onClick={() => setFlipped(false)} className="sm:hover:border-b" >For Talents</a>
         <a href="#features" onClick={() => setFlipped(true)} className="sm:hover:border-b" >For Companies</a>
-        <a href="#contact-us" className="sm:hover:border-b" >Contact Us</a>
       </div>
       <div className="flex items-center gap-2 sm:gap-4">
         
@@ -40,7 +43,7 @@ const Navbar = ({theme, setTheme, setFlipped} : NavbarProps) => {
                 Connect <img src={arrow_icon} width={14} alt=""/>
         </a>
       </div>
-    </nav>
+    </motion.nav>
   );
 };
 

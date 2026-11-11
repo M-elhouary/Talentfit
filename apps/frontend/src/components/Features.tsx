@@ -1,4 +1,5 @@
 import TandC from "./TandC"
+import { motion } from "motion/react";
 
 type FeaturesProps = {
     flipped: boolean;
@@ -7,9 +8,17 @@ type FeaturesProps = {
 
 const Features = ({ flipped, setFlipped }: FeaturesProps) => {
     return (
-        <section id="features" className="scroll-mt-24 px-4 py-16 sm:px-12 lg:px-24 xl:px-40">
+        <motion.section
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
+            variants={{ visible: { transition: { staggerChildren: 0.15 } } }}
+            id="features" className="scroll-mt-24 px-4 py-16 sm:px-12 lg:px-24 xl:px-40">
             <div className="mx-auto w-full max-w-4xl">
-                <div role="tablist" aria-label="Explore TalentFit" className="mx-auto mb-6 flex w-fit rounded-full border border-gray-200 bg-gray-100 p-1 dark:border-gray-700 dark:bg-gray-900">
+                <motion.div
+                    variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}
+                    transition={{ duration: 0.45 }}
+                    role="tablist" aria-label="Explore TalentFit" className="mx-auto mb-6 flex w-fit rounded-full border border-gray-200 bg-gray-100 p-1 dark:border-gray-700 dark:bg-gray-900">
                     {["For Talents", "For Companies"].map((label, index) => {
                         const selected = flipped === (index === 1);
                         return (
@@ -38,8 +47,11 @@ const Features = ({ flipped, setFlipped }: FeaturesProps) => {
                             </button>
                         );
                     })}
-                </div>
-                <div className="relative overflow-hidden rounded-3xl">
+                </motion.div>
+                <motion.div
+                    variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}
+                    transition={{ duration: 0.45 }}
+                    className="relative overflow-hidden rounded-3xl">
                     <div
                         className="grid"
                     >
@@ -99,9 +111,9 @@ const Features = ({ flipped, setFlipped }: FeaturesProps) => {
                             />
                         </div>
                     </div>
-                </div>
+                </motion.div>
             </div>
-        </section>
+        </motion.section>
     );
 };
 
