@@ -110,6 +110,13 @@ model User {
   // ai drafts
   aiDrafts                AIDraft[]
 
+  //
+  sentMessages         Message[]
+  // companyConversations    Conversation[]                                  
+  // @relation("CompanyConversations")                                           
+  studentConversations Conversation[]
+  // @relation("StudentConversations")
+
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
 }
@@ -312,20 +319,21 @@ model Workspace {
 
 // Represents a job opportunity posted by a company, including its title and associated lab
 model Opportunity {
-  id          String         @id @default(uuid()) @db.Uuid
-  companyId   String         @map("company_id") @db.Uuid
-  title       String
-  description String         @default("") @db.Text
-  careerPath  CareerPath?    @map("career_path")
-  location    String?
-  isRemote    Boolean        @default(false) @map("is_remote")
+  id            String         @id @default(uuid()) @db.Uuid
+  companyId     String         @map("company_id") @db.Uuid
+  title         String
+  description   String         @default("") @db.Text
+  careerPath    CareerPath?    @map("career_path")
+  location      String?
+  isRemote      Boolean        @default(false) @map("is_remote")
   //status	OpportunityStatus	@default(DRAFT)
-  createdAt   DateTime       @default(now()) @map("created_at")
-  updatedAt   DateTime       @updatedAt @map("updated_at")
-  company     CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  company       CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
   //conversations	Conversation[]
-  aiDrafts    AIDraft[]
-  lab         Lab?
+  aiDrafts      AIDraft[]
+  lab           Lab?
+  conversations Conversation[]
 
   @@index([companyId])
   @@map("opportunities")
@@ -432,4 +440,41 @@ model AIDraft {
   @@index([companyUserId])
   @@index([opportunityId])
   @@map("ai_drafts")
+}
+
+model Conversation {
+  id            String   @id @default(uuid()) @db.Uuid
+  companyUserId String   @map("company_user_id") @db.Uuid
+  studentUserId String   @map("student_user_id") @db.Uuid
+  opportunityId String?  @map("opportunity_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // companyUser User         @relation("CompanyConversations", fields: [companyUserId], references: [id], onDelete: Cascade)
+  // studentUser User         @relation("StudentConversations", fields: [studentUserId], references: [id], onDelete: Cascade)
+  opportunity Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+
+  messages Message[]
+  user     User?     @relation(fields: [userId], references: [id])
+  userId   String?   @db.Uuid
+  // user     User?     @relation(fields: [userId], references: [id])
+  // userId   String?   @db.Uuid
+
+  @@index([companyUserId])
+  @@index([studentUserId])
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(uuid()) @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  senderId       String   @map("sender_id") @db.Uuid
+  body           String   @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
 }
