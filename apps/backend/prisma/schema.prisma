@@ -116,6 +116,7 @@ model User {
   // @relation("CompanyConversations")                                           
   studentConversations Conversation[]
   // @relation("StudentConversations")
+  notifications        Notification[]
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
@@ -477,4 +478,23 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@map("messages")
+}
+
+// // stores notifications sent to users including their content read status
+// optional structured metadata, and creation date.
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  title     String
+  message   String           @db.Text
+  isRead    Boolean          @default(false) @map("is_read")
+  data      Json?
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
 }
