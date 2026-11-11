@@ -176,3 +176,9 @@ volumes:
   prometheus_data:
 
 
+
+
+setup and config  alertmanager service and add it to the docker-compose file for monitoring and alerting
+add discord webhook secret to docker-compose file for alertmanager
+use discord for receiving alerts from prometheus alertmanager
+fix the networks

@@ -8,7 +8,7 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
-      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./prometheus/rules.yml:/etc/prometheus/rules.yml:ro
       - prometheus_data:/prometheus
 
     networks:
@@ -64,26 +64,42 @@ services:
       - talentfit-shared-net
 
 
+  alertmanager:
+     image: prom/alertmanager:latest
+     container_name: alertmanager
+     restart: unless-stopped
+     ports:
+      - "0.0.0.0:9093:9093"
+     secrets:
+       - discord_webhook_url
+     volumes:
+       - ./prometheus/alertmanager.yml:/etc/prometheus/alertmanager.yml:ro
+     command:
+        - '--config.file=/etc/prometheus/alertmanager.yml'
+     networks:
+        - talentfit-monitoring-net
+
+
+
 networks:
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
-    external: true
 
 
 
   talentfit-shared-net:
       name: talentfit-shared-net
       driver: bridge
-      external: true
 
 
   talentfit-monitoring-net:
     name: talentfit-monitoring-net
     driver: bridge
-    internal: true
 
 volumes:
   prometheus_data:
 
-
+secrets:
+    discord_webhook_url:
+      file: ./prometheus/secrets/discord_webhook_url.txt
 

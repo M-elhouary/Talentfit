@@ -2,8 +2,14 @@ global:
   scrape_interval: 15s # Prometheus will pull data every 15 seconds
 
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - 'alertmanager:9093'
+
 rule_files:
-  - "alerts.yml"
+  - "rules.yml"
 
 scrape_configs:
   # Job 1: Prometheus monitoring its own health
