@@ -27,7 +27,7 @@ enum CareerPath {
 }
 
 //enum for status of verification
-enum verifyStatus {
+enum VerificationStatus {
   PENDING
   VERIFIED
   REJECTED
@@ -43,7 +43,7 @@ enum WorkspaceStatus {
   DELETED
 }
 
-enum OpportunityStuatus {
+enum OpportunityStatus {
   DRAFT
   PUBLISHED
   CLOSED
@@ -84,10 +84,10 @@ enum AIDraftStatus {
 model User {
   id                      String               @id @default(uuid()) @db.Uuid
   email                   String               @unique
-  passwordHash            String               @map("password_hash")
+  password                String               @map("password_hash")
   role                    UserRole             @default(TALENT)
   isActive                Boolean              @default(true) @map("is_active")
-  emailVerified           Boolean              @default(false) @map("enail_verified")
+  emailVerified           Boolean              @default(false) @map("email_verified")
   lastLoginAt             DateTime?            @map("last_login_at")
   createdAt               DateTime             @default(now()) @map("created_at")
   updatedAt               DateTime             @updatedAt @map("updated_at")
@@ -112,10 +112,8 @@ model User {
 
   //
   sentMessages         Message[]
-  // companyConversations    Conversation[]                                  
-  // @relation("CompanyConversations")                                           
-  studentConversations Conversation[]
-  // @relation("StudentConversations")
+  companyConversations Conversation[] @relation("CompanyConversations")
+  studentConversations Conversation[] @relation("StudentConversations")
   notifications        Notification[]
 
   // map prisma mmodel to users table exactly in posrgresQL      
@@ -174,13 +172,13 @@ model StudentProfile {
 
 // // Stores additional information about a company account
 model CompanyProfile {
-  id                 String       @id @default(uuid()) @db.Uuid
-  userId             String       @unique @map("user_id") @db.Uuid
-  companyName        String       @map("company_name")
-  contactName        String       @map("contact_name")
-  verificationStatus verifyStatus @default(PENDING) @map("verification_status")
-  createdAt          DateTime     @default(now()) @map("created_at")
-  updatedAt          DateTime     @updatedAt @map("updated_at")
+  id                 String             @id @default(uuid()) @db.Uuid
+  userId             String             @unique @map("user_id") @db.Uuid
+  companyName        String             @map("company_name")
+  contactName        String             @map("contact_name")
+  verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
 
   user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization  Organization?
@@ -320,18 +318,17 @@ model Workspace {
 
 // Represents a job opportunity posted by a company, including its title and associated lab
 model Opportunity {
-  id            String         @id @default(uuid()) @db.Uuid
-  companyId     String         @map("company_id") @db.Uuid
+  id            String            @id @default(uuid()) @db.Uuid
+  companyId     String            @map("company_id") @db.Uuid
   title         String
-  description   String         @default("") @db.Text
-  careerPath    CareerPath?    @map("career_path")
+  description   String            @default("") @db.Text
+  careerPath    CareerPath?       @map("career_path")
   location      String?
-  isRemote      Boolean        @default(false) @map("is_remote")
-  //status	OpportunityStatus	@default(DRAFT)
-  createdAt     DateTime       @default(now()) @map("created_at")
-  updatedAt     DateTime       @updatedAt @map("updated_at")
-  company       CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  //conversations	Conversation[]
+  isRemote      Boolean           @default(false) @map("is_remote")
+  status        OpportunityStatus @default(DRAFT)
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+  company       CompanyProfile    @relation(fields: [companyId], references: [id], onDelete: Cascade)
   aiDrafts      AIDraft[]
   lab           Lab?
   conversations Conversation[]
@@ -451,13 +448,11 @@ model Conversation {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  // companyUser User         @relation("CompanyConversations", fields: [companyUserId], references: [id], onDelete: Cascade)
-  // studentUser User         @relation("StudentConversations", fields: [studentUserId], references: [id], onDelete: Cascade)
+  companyUser User         @relation("CompanyConversations", fields: [companyUserId], references: [id], onDelete: Cascade)
+  studentUser User         @relation("StudentConversations", fields: [studentUserId], references: [id], onDelete: Cascade)
   opportunity Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
 
   messages Message[]
-  user     User?     @relation(fields: [userId], references: [id])
-  userId   String?   @db.Uuid
   // user     User?     @relation(fields: [userId], references: [id])
   // userId   String?   @db.Uuid
 
