@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "test:auth": "node --import tsx --test tests/auth.integration.test.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "prisma:generate": "prisma generate",
