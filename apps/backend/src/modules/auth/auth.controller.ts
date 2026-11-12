@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import { parseCompanyRegistrationBody, parseLoginBody, parseTalentRegistrationBody } from "./auth.schemas.js";
-import { EmailAlreadyRegisteredError, InvalidCredentialsError, registerCompany, registerTalent, signIn } from "./auth.service.js";
-import { setSessionCookie } from "./session-cookie.js";
+import { EmailAlreadyRegisteredError, InvalidCredentialsError, registerCompany, registerTalent, signIn, signOut } from "./auth.service.js";
+import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
 export const registerTalentController: RequestHandler = async (req, res, next) => {
   const parsedBody = parseTalentRegistrationBody(req.body);
@@ -102,14 +102,14 @@ export const loginController: RequestHandler = async (req, res, next) => {
   }
 };
 
-export const logoutController: RequestHandler = (_req, res) => {
-  res.status(501).json({
-    error: {
-      code: "NOT_IMPLEMENTED",
-      message: "Sign-out is not implemented yet.",
-      requestId: res.locals.requestId,
-    },
-  });
+export const logoutController: RequestHandler = async (req, res, next) => {
+  try {
+    await signOut(getSessionToken(req.get("cookie")));
+    clearSessionCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
 };
 
 export const getSessionController: RequestHandler = (_req, res) => {

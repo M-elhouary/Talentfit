@@ -1,5 +1,11 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { createCompanyAccount, createLoginSession, createTalentAccount, findUserForLogin } from "./auth.repository.js";
+import {
+  createCompanyAccount,
+  createLoginSession,
+  createTalentAccount,
+  findUserForLogin,
+  revokeSessionByTokenHash,
+} from "./auth.repository.js";
 import type { CompanyRegistrationInput, LoginInput, TalentRegistrationInput } from "./auth.schemas.js";
 
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
@@ -136,4 +142,12 @@ export async function signIn(input: LoginInput) {
     },
     sessionToken,
   };
+}
+
+export async function signOut(sessionToken: string | undefined): Promise<void> {
+  if (!sessionToken) {
+    return;
+  }
+
+  await revokeSessionByTokenHash(hashSessionToken(sessionToken));
 }
