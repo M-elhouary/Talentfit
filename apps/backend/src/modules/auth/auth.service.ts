@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt } from "node:crypto";
-import { createTalentAccount } from "./auth.repository.js";
-import type { TalentRegistrationInput } from "./auth.schemas.js";
+import { createCompanyAccount, createTalentAccount } from "./auth.repository.js";
+import type { CompanyRegistrationInput, TalentRegistrationInput } from "./auth.schemas.js";
 
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 const passwordHashBytes = 64;
@@ -46,6 +46,29 @@ export async function registerTalent(input: TalentRegistrationInput) {
     const user = await createTalentAccount({
       firstName: input.firstName,
       lastName: input.lastName,
+      email: input.email,
+      passwordHash,
+      sessionTokenHash: hashSessionToken(sessionToken),
+      sessionExpiresAt: new Date(Date.now() + sessionLifetimeMs),
+    });
+
+    return { user, sessionToken };
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      throw new EmailAlreadyRegisteredError();
+    }
+    throw error;
+  }
+}
+
+export async function registerCompany(input: CompanyRegistrationInput) {
+  const sessionToken = randomBytes(32).toString("base64url");
+  const passwordHash = await hashPassword(input.password);
+
+  try {
+    const user = await createCompanyAccount({
+      companyName: input.companyName,
+      contactName: input.contactName,
       email: input.email,
       passwordHash,
       sessionTokenHash: hashSessionToken(sessionToken),
