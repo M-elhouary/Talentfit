@@ -1,22 +1,133 @@
 import type { RequestHandler } from "express";
+import { parseCompanyRegistrationBody, parseLoginBody, parseTalentRegistrationBody } from "./auth.schemas.js";
+import { EmailAlreadyRegisteredError, getSessionUser, InvalidCredentialsError, registerCompany, registerTalent, signIn, signOut } from "./auth.service.js";
+import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
-export const signUp: RequestHandler = (_req, res) => {
-  res.status(501).json({
-    error: {
-      code: "NOT_IMPLEMENTED",
-      message: "Sign-up is not implemented yet.",
-      requestId: res.locals.requestId,
-    },
-  });
+export const registerTalentController: RequestHandler = async (req, res, next) => {
+  const parsedBody = parseTalentRegistrationBody(req.body);
+  if (!parsedBody.success) {
+    res.status(422).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request body is invalid.",
+        requestId: res.locals.requestId,
+        details: parsedBody.details,
+      },
+    });
+    return;
+  }
+
+  try {
+    const { user, sessionToken } = await registerTalent(parsedBody.data);
+    setSessionCookie(res, sessionToken);
+    res.status(201).json({ user });
+  } catch (error) {
+    if (error instanceof EmailAlreadyRegisteredError) {
+      res.status(409).json({
+        error: {
+          code: "CONFLICT",
+          message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
 };
 
-export const signIn: RequestHandler = (req, res) => {
-  // Authenticate an existing user
-  res.status(501).json({
-    error: {
-      code: "NOT_IMPLEMENTED",
-      message: "Sign-in is not implemented yet.",
-      requestId: res.locals.requestId,
-    },
-  });
+export const registerCompanyController: RequestHandler = async (req, res, next) => {
+  const parsedBody = parseCompanyRegistrationBody(req.body);
+  if (!parsedBody.success) {
+    res.status(422).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request body is invalid.",
+        requestId: res.locals.requestId,
+        details: parsedBody.details,
+      },
+    });
+    return;
+  }
+
+  try {
+    const { user, sessionToken } = await registerCompany(parsedBody.data);
+    setSessionCookie(res, sessionToken);
+    res.status(201).json({ user });
+  } catch (error) {
+    if (error instanceof EmailAlreadyRegisteredError) {
+      res.status(409).json({
+        error: {
+          code: "CONFLICT",
+          message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
+};
+
+export const loginController: RequestHandler = async (req, res, next) => {
+  const parsedBody = parseLoginBody(req.body);
+  if (!parsedBody.success) {
+    res.status(422).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request body is invalid.",
+        requestId: res.locals.requestId,
+        details: parsedBody.details,
+      },
+    });
+    return;
+  }
+
+  try {
+    const { user, sessionToken } = await signIn(parsedBody.data);
+    setSessionCookie(res, sessionToken);
+    res.status(200).json({ user });
+  } catch (error) {
+    if (error instanceof InvalidCredentialsError) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
+};
+
+export const logoutController: RequestHandler = async (req, res, next) => {
+  try {
+    await signOut(getSessionToken(req.get("cookie")));
+    clearSessionCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getSessionController: RequestHandler = async (req, res, next) => {
+  try {
+    const user = await getSessionUser(getSessionToken(req.get("cookie")));
+    if (!user) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "A valid session is required.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+
+    res.status(200).json({ user });
+  } catch (error) {
+    next(error);
+  }
 };
