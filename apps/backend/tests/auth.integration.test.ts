@@ -133,8 +133,8 @@ if (!authTestDatabaseUrl) {
       talent.sessions[0].token,
       createHash("sha256").update(talentResult.sessionToken).digest("hex"),
     );
-    assert.match(talent.passwordHash, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
-    assert.notEqual(talent.passwordHash, "StrongPass123");
+    assert.match(talent.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
+    assert.notEqual(talent.password, "StrongPass123");
 
     const companyResult = await registerCompany(parsedCompany.data);
     const company = await prisma.user.findUniqueOrThrow({
