@@ -110,3 +110,15 @@ export async function createLoginSession(
     return true;
   });
 }
+
+export async function revokeSessionByTokenHash(sessionTokenHash: string): Promise<void> {
+  await prisma.session.updateMany({
+    where: {
+      token: sessionTokenHash,
+      revokedAt: null,
+    },
+    data: {
+      revokedAt: new Date(),
+    },
+  });
+}
