@@ -12,6 +12,11 @@ export type CompanyRegistrationInput = {
   password: string;
 };
 
+export type LoginInput = {
+  email: string;
+  password: string;
+};
+
 export type ValidationIssue = {
   field: string;
   message: string;
@@ -25,8 +30,13 @@ export type CompanyRegistrationParseResult =
   | { success: true; data: CompanyRegistrationInput }
   | { success: false; details: ValidationIssue[] };
 
+export type LoginParseResult =
+  | { success: true; data: LoginInput }
+  | { success: false; details: ValidationIssue[] };
+
 const talentFields = new Set(["firstName", "lastName", "email", "password"]);
 const companyFields = new Set(["companyName", "contactName", "email", "password"]);
+const loginFields = new Set(["email", "password"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function parseRegistrationObject(value: unknown):
@@ -127,5 +137,36 @@ export function parseCompanyRegistrationBody(value: unknown): CompanyRegistratio
   return {
     success: true,
     data: { companyName, contactName, email, password },
+  };
+}
+
+export function parseLoginBody(value: unknown): LoginParseResult {
+  const parsedObject = parseRegistrationObject(value);
+  if (!parsedObject.success) {
+    return {
+      success: false,
+      details: parsedObject.details,
+    };
+  }
+
+  const body = parsedObject.body;
+  const details = validateAllowedFields(body, loginFields);
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (!emailPattern.test(email)) {
+    details.push({ field: "email", message: "must be a valid email address" });
+  }
+  if (password.length === 0) {
+    details.push({ field: "password", message: "is required" });
+  }
+
+  if (details.length > 0) {
+    return { success: false, details };
+  }
+
+  return {
+    success: true,
+    data: { email, password },
   };
 }

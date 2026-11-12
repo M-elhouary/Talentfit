@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
-import { parseCompanyRegistrationBody, parseTalentRegistrationBody } from "./auth.schemas.js";
-import { EmailAlreadyRegisteredError, registerCompany, registerTalent } from "./auth.service.js";
+import { parseCompanyRegistrationBody, parseLoginBody, parseTalentRegistrationBody } from "./auth.schemas.js";
+import { EmailAlreadyRegisteredError, InvalidCredentialsError, registerCompany, registerTalent, signIn } from "./auth.service.js";
 import { setSessionCookie } from "./session-cookie.js";
 
 export const registerTalentController: RequestHandler = async (req, res, next) => {
@@ -69,14 +69,37 @@ export const registerCompanyController: RequestHandler = async (req, res, next) 
   }
 };
 
-export const loginController: RequestHandler = (_req, res) => {
-  res.status(501).json({
-    error: {
-      code: "NOT_IMPLEMENTED",
-      message: "Sign-in is not implemented yet.",
-      requestId: res.locals.requestId,
-    },
-  });
+export const loginController: RequestHandler = async (req, res, next) => {
+  const parsedBody = parseLoginBody(req.body);
+  if (!parsedBody.success) {
+    res.status(422).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request body is invalid.",
+        requestId: res.locals.requestId,
+        details: parsedBody.details,
+      },
+    });
+    return;
+  }
+
+  try {
+    const { user, sessionToken } = await signIn(parsedBody.data);
+    setSessionCookie(res, sessionToken);
+    res.status(200).json({ user });
+  } catch (error) {
+    if (error instanceof InvalidCredentialsError) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
 };
 
 export const logoutController: RequestHandler = (_req, res) => {
