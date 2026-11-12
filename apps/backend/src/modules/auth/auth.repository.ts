@@ -14,7 +14,7 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
   return prisma.user.create({
     data: {
       email: input.email,
-      passwordHash: input.passwordHash,
+      password: input.passwordHash,
       role: "TALENT",
       studentProfile: {
         create: {
@@ -47,7 +47,7 @@ export async function createCompanyAccount(input: CreateCompanyAccountInput) {
   return prisma.user.create({
     data: {
       email: input.email,
-      passwordHash: input.passwordHash,
+      password: input.passwordHash,
       role: "COMPANY",
       companyProfile: {
         create: {
@@ -72,16 +72,25 @@ export async function createCompanyAccount(input: CreateCompanyAccountInput) {
 }
 
 export async function findUserForLogin(email: LoginInput["email"]) {
-  return prisma.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { email },
     select: {
       id: true,
       email: true,
-      passwordHash: true,
+      password: true,
       role: true,
       isActive: true,
     },
   });
+
+  if (!user) {
+    return null;
+  }
+
+  return {
+    ...user,
+    passwordHash: user.password,
+  };
 }
 
 export async function createLoginSession(
