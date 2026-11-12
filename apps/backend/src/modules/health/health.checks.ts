@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma } from "@prisma/client";
 import { createClient } from "redis";
 
 const dependencyTimeoutMs = 1000;
@@ -25,7 +25,7 @@ redisClient.on("error", (error) => {
 
 async function checkPostgres(): Promise<void> {
   await prisma.$transaction(
-    async (transaction) => {
+    async (transaction: Prisma.TransactionClient) => {
       await transaction.$queryRaw`SELECT 1`;
     },
     { maxWait: dependencyTimeoutMs, timeout: dependencyTimeoutMs },
