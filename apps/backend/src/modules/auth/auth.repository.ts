@@ -122,3 +122,25 @@ export async function revokeSessionByTokenHash(sessionTokenHash: string): Promis
     },
   });
 }
+
+export async function findUserForSession(sessionTokenHash: string, now: Date) {
+  const session = await prisma.session.findFirst({
+    where: {
+      token: sessionTokenHash,
+      expiresAt: { gt: now },
+      revokedAt: null,
+    },
+    select: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          isActive: true,
+        },
+      },
+    },
+  });
+
+  return session?.user ?? null;
+}

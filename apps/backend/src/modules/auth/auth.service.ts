@@ -3,6 +3,7 @@ import {
   createCompanyAccount,
   createLoginSession,
   createTalentAccount,
+  findUserForSession,
   findUserForLogin,
   revokeSessionByTokenHash,
 } from "./auth.repository.js";
@@ -150,4 +151,21 @@ export async function signOut(sessionToken: string | undefined): Promise<void> {
   }
 
   await revokeSessionByTokenHash(hashSessionToken(sessionToken));
+}
+
+export async function getSessionUser(sessionToken: string | undefined) {
+  if (!sessionToken) {
+    return null;
+  }
+
+  const user = await findUserForSession(hashSessionToken(sessionToken), new Date());
+  if (!user || !user.isActive) {
+    return null;
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    role: user.role,
+  };
 }
