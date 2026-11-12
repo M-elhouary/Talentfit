@@ -1,5 +1,5 @@
 import { prisma } from "../../database/client.js";
-import type { CompanyRegistrationInput } from "./auth.schemas.js";
+import type { CompanyRegistrationInput, LoginInput } from "./auth.schemas.js";
 
 export type CreateTalentAccountInput = {
   firstName: string;
@@ -68,5 +68,45 @@ export async function createCompanyAccount(input: CreateCompanyAccountInput) {
       email: true,
       role: true,
     },
+  });
+}
+
+export async function findUserForLogin(email: LoginInput["email"]) {
+  return prisma.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+      email: true,
+      passwordHash: true,
+      role: true,
+      isActive: true,
+    },
+  });
+}
+
+export async function createLoginSession(
+  userId: string,
+  sessionTokenHash: string,
+  sessionExpiresAt: Date,
+): Promise<boolean> {
+  return prisma.$transaction(async (transaction) => {
+    const activeUser = await transaction.user.updateMany({
+      where: { id: userId, isActive: true },
+      data: { lastLoginAt: new Date() },
+    });
+
+    if (activeUser.count !== 1) {
+      return false;
+    }
+
+    await transaction.session.create({
+      data: {
+        userId,
+        token: sessionTokenHash,
+        expiresAt: sessionExpiresAt,
+      },
+    });
+
+    return true;
   });
 }
