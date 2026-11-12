@@ -94,7 +94,6 @@ services:
       retries: 10
       start_period: 10s
     networks:
-      - talentfit-app-net 
       - talentfit-front-net
 
   backend:
@@ -140,6 +139,7 @@ services:
       start_period: 10s
     networks:
       - talentfit-app-net 
+      - talentfit-front-net
       - talentfit-prometheus-net
 
   db:
@@ -227,3 +227,7 @@ volumes:
   postgres_data:
   redis_data:
   prometheus_data:
+
+
+
+
