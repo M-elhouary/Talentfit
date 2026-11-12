@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import { parseCompanyRegistrationBody, parseLoginBody, parseTalentRegistrationBody } from "./auth.schemas.js";
-import { EmailAlreadyRegisteredError, InvalidCredentialsError, registerCompany, registerTalent, signIn, signOut } from "./auth.service.js";
+import { EmailAlreadyRegisteredError, getSessionUser, InvalidCredentialsError, registerCompany, registerTalent, signIn, signOut } from "./auth.service.js";
 import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
 export const registerTalentController: RequestHandler = async (req, res, next) => {
@@ -112,12 +112,22 @@ export const logoutController: RequestHandler = async (req, res, next) => {
   }
 };
 
-export const getSessionController: RequestHandler = (_req, res) => {
-  res.status(501).json({
-    error: {
-      code: "NOT_IMPLEMENTED",
-      message: "Session checking is not implemented yet.",
-      requestId: res.locals.requestId,
-    },
-  });
+export const getSessionController: RequestHandler = async (req, res, next) => {
+  try {
+    const user = await getSessionUser(getSessionToken(req.get("cookie")));
+    if (!user) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "A valid session is required.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+
+    res.status(200).json({ user });
+  } catch (error) {
+    next(error);
+  }
 };
