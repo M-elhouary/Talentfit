@@ -152,7 +152,6 @@ services:
 networks:
   talentfit-app-net :
     driver: bridge
-    internal: true
 
   talentfit-shared-net:
     name: talentfit-shared-net
