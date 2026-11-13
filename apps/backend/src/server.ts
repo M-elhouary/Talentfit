@@ -1,5 +1,6 @@
 import { app } from "./app.js";
 import { getPort } from "./config/env.js";
+import { closeAuthRateLimitRedisClient } from "./middleware/auth-rate-limit.js";
 import { closeHealthCheckClients } from "./modules/health/health.checks.js";
 
 const runtimeProcess = (globalThis as unknown as {
@@ -46,8 +47,8 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
         runtimeProcess.exitCode = 1;
       }
 
-      void closeHealthCheckClients().catch((closeError: unknown) => {
-        console.error("Failed to close health-check clients.", closeError);
+      void Promise.all([closeHealthCheckClients(), closeAuthRateLimitRedisClient()]).catch((closeError: unknown) => {
+        console.error("Failed to close backend clients cleanly.", closeError);
         runtimeProcess.exitCode = 1;
       });
     });
