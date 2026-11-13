@@ -24,33 +24,52 @@ function getRuntimePort(): number {
 
 const port = getRuntimePort();
 const server = app.listen(port, "0.0.0.0", () => {
+server.on("error", (err: Error & { code?: string }) => {
+    if (err.code === "EADDRINUSE") {
+      console.error(`Port ${port} is already in use.`);
+    } else {
+      console.error("Server error:", err);
+    }
+  
+    runtimeProcess.exitCode = 1;
+  });
   console.info(`Backend listening on port ${port}`);
 });
 
-server.on("error", (err: Error & { code?: string }) => {
-  if (err.code === "EADDRINUSE") {
-    console.error(`Port ${port} is already in use.`);
-  } else {
-    console.error("Server error:", err);
-  }
-
-  runtimeProcess.exitCode = 1;
-});
 // if (server.getConnections.)
 
 
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  runtimeProcess.on(signal, () => {
-    server.close((error?: Error) => {
-      if (error) {
-        console.error("Failed to close the backend server cleanly.", error);
+let shutdownPromise: Promise<void> | undefined;
+
+function shutdown(): Promise<void> {
+  shutdownPromise ??= (async () => {
+    if (server.listening) {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error?: Error) => error ? reject(error) : resolve());
+      });
+    }
+
+    const cleanupResults = await Promise.allSettled([
+      closeHealthCheckClients(),
+      closeAuthRateLimitRedisClient(),
+    ]);
+
+    for (const result of cleanupResults) {
+      if (result.status === "rejected") {
+        console.error("Failed to close backend clients cleanly.", result.reason);
         runtimeProcess.exitCode = 1;
       }
+    }
+  })();
 
-      void Promise.all([closeHealthCheckClients(), closeAuthRateLimitRedisClient()]).catch((closeError: unknown) => {
-        console.error("Failed to close backend clients cleanly.", closeError);
-        runtimeProcess.exitCode = 1;
-      });
+  return shutdownPromise;
+}
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  runtimeProcess.on(signal, () => {
+    void shutdown().catch((error: unknown) => {
+      console.error("Failed to close the backend server cleanly.", error);
+      runtimeProcess.exitCode = 1;
     });
   });
 }
