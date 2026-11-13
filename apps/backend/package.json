@@ -16,7 +16,9 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.4",
     "pg": "^8.23.1",
+    "rate-limit-redis": "^6.0.2",
     "redis": "^4.7.1"
   },
   "devDependencies": {
