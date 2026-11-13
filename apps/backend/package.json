@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "test:auth": "npm run typecheck:tests && node --import tsx --test tests/auth.integration.test.ts",
-    "typecheck:tests": "tsc --ignoreConfig --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --esModuleInterop --skipLibCheck --types node tests/auth.integration.test.ts",
+    "test:auth": "npm run typecheck:tests && node --import tsx --test tests/auth.integration.test.ts tests/auth-rate-limit.test.ts",
+    "typecheck:tests": "tsc --ignoreConfig --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --esModuleInterop --skipLibCheck --types node tests/auth.integration.test.ts tests/auth-rate-limit.test.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "prisma:generate": "prisma generate",

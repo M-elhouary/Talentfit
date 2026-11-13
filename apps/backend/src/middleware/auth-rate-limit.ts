@@ -1,8 +1,7 @@
 import { createClient } from "redis";
-import { rateLimit } from "express-rate-limit";
+import type { Store } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
-
-const windowMs = 15 * 60 * 1000;
+import { createAuthRateLimit } from "./auth-rate-limit-policy.js";
 const redisClient = createClient({
   url: process.env.REDIS_URL,
   socket: { connectTimeout: 1000, reconnectStrategy: false },
@@ -29,25 +28,10 @@ async function sendRedisCommand(...args: string[]): Promise<string | number | bo
   return redisClient.sendCommand(args);
 }
 
-export const authRateLimit = rateLimit({
-  windowMs,
-  limit: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  store: new RedisStore({
-    prefix: "talentfit:auth-rate-limit:",
-    sendCommand: sendRedisCommand,
-  }),
-  handler: (_req, res) => {
-    res.status(429).json({
-      error: {
-        code: "RATE_LIMITED",
-        message: "Too many authentication requests. Please try again later.",
-        requestId: res.locals.requestId,
-      },
-    });
-  },
-});
+export const authRateLimit = createAuthRateLimit(new RedisStore({
+  prefix: "talentfit:auth-rate-limit:",
+  sendCommand: sendRedisCommand,
+}));
 
 export async function closeAuthRateLimitRedisClient(): Promise<void> {
   if (redisConnection) {
