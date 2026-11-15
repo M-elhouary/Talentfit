@@ -1,8 +1,19 @@
 import { Router } from "express";
-import { signUp } from "./auth.controller.js";
+import { authRateLimit } from "../../middleware/auth-rate-limit.js";
+import {
+  getSessionController,
+  loginController,
+  logoutController,
+  registerCompanyController,
+  registerTalentController,
+} from "./auth.controller.js";
 
 const authRouter = Router();
 
-authRouter.post("/sign-up", signUp);
+authRouter.post("/register/talent", authRateLimit, registerTalentController);
+authRouter.post("/register/company", authRateLimit, registerCompanyController);
+authRouter.post("/login", authRateLimit, loginController);
+authRouter.post("/logout", logoutController);
+authRouter.get("/session", getSessionController);
 
 export { authRouter };
