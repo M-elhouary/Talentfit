@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { authRateLimit } from "../../middleware/auth-rate-limit.js";
 import {
   getSessionController,
   loginController,
@@ -9,9 +10,9 @@ import {
 
 const authRouter = Router();
 
-authRouter.post("/register/talent", registerTalentController);
-authRouter.post("/register/company", registerCompanyController);
-authRouter.post("/login", loginController);
+authRouter.post("/register/talent", authRateLimit, registerTalentController);
+authRouter.post("/register/company", authRateLimit, registerCompanyController);
+authRouter.post("/login", authRateLimit, loginController);
 authRouter.post("/logout", logoutController);
 authRouter.get("/session", getSessionController);
 
