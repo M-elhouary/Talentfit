@@ -10,6 +10,7 @@ import {
 import type { CompanyRegistrationInput, LoginInput, TalentRegistrationInput } from "./auth.schemas.js";
 
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
+const emailVerificationTokenLifetimeMs = 24 * 60 * 60 * 1000;
 const passwordHashBytes = 64;
 const dummyPasswordSalt = "talentfit-invalid-login-salt";
 
@@ -62,7 +63,7 @@ async function verifyPassword(password: string, encodedHash: string): Promise<bo
   return timingSafeEqual(actualHash, expectedHash);
 }
 
-function hashSessionToken(token: string): string {
+function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
@@ -72,6 +73,7 @@ function isUniqueConstraintError(error: unknown): boolean {
 
 export async function registerTalent(input: TalentRegistrationInput) {
   const sessionToken = randomBytes(32).toString("base64url");
+  const verificationToken = randomBytes(32).toString("base64url");
   const passwordHash = await hashPassword(input.password);
 
   try {
@@ -80,11 +82,13 @@ export async function registerTalent(input: TalentRegistrationInput) {
       lastName: input.lastName,
       email: input.email,
       passwordHash,
-      sessionTokenHash: hashSessionToken(sessionToken),
+      sessionTokenHash: hashToken(sessionToken),
       sessionExpiresAt: new Date(Date.now() + sessionLifetimeMs),
+      verificationTokenHash: hashToken(verificationToken),
+      verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
     });
 
-    return { user, sessionToken };
+    return { user, sessionToken, verificationToken };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new EmailAlreadyRegisteredError();
@@ -95,6 +99,7 @@ export async function registerTalent(input: TalentRegistrationInput) {
 
 export async function registerCompany(input: CompanyRegistrationInput) {
   const sessionToken = randomBytes(32).toString("base64url");
+  const verificationToken = randomBytes(32).toString("base64url");
   const passwordHash = await hashPassword(input.password);
 
   try {
@@ -103,11 +108,13 @@ export async function registerCompany(input: CompanyRegistrationInput) {
       contactName: input.contactName,
       email: input.email,
       passwordHash,
-      sessionTokenHash: hashSessionToken(sessionToken),
+      sessionTokenHash: hashToken(sessionToken),
       sessionExpiresAt: new Date(Date.now() + sessionLifetimeMs),
+      verificationTokenHash: hashToken(verificationToken),
+      verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
     });
 
-    return { user, sessionToken };
+    return { user, sessionToken, verificationToken };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new EmailAlreadyRegisteredError();
@@ -127,7 +134,7 @@ export async function signIn(input: LoginInput) {
   const sessionToken = randomBytes(32).toString("base64url");
   const sessionCreated = await createLoginSession(
     user.id,
-    hashSessionToken(sessionToken),
+    hashToken(sessionToken),
     new Date(Date.now() + sessionLifetimeMs),
   );
 
@@ -150,7 +157,7 @@ export async function signOut(sessionToken: string | undefined): Promise<void> {
     return;
   }
 
-  await revokeSessionByTokenHash(hashSessionToken(sessionToken));
+  await revokeSessionByTokenHash(hashToken(sessionToken));
 }
 
 export async function getSessionUser(sessionToken: string | undefined) {
@@ -158,7 +165,7 @@ export async function getSessionUser(sessionToken: string | undefined) {
     return null;
   }
 
-  const user = await findUserForSession(hashSessionToken(sessionToken), new Date());
+  const user = await findUserForSession(hashToken(sessionToken), new Date());
   if (!user || !user.isActive) {
     return null;
   }

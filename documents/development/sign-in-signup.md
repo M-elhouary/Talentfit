@@ -88,7 +88,7 @@ The session endpoint returns that same `{ "user": { ... } }` envelope. Sign-out 
 - Redirect only after a successful response with a valid server-returned role: `TALENT` → `/talent`; `COMPANY` → `/company`; `ADMIN` → `/admin`.
 - Registration and profile/session creation must be atomic: do not leave a user without the corresponding profile or a partially created session if a step fails.
 - New Company profiles start with `verificationStatus: "PENDING"`. Pending Companies can sign in; authorization of company-only product actions is separate from authentication.
-- Email verification is deferred for this milestone. Do not block sign-in on email verification or return a fabricated `emailVerified` field. Add it later with a real token/email workflow.
+- Registration creates a cryptographically random email-verification token and stores only its SHA-256 hash with a 24-hour expiry. Email delivery and the verification endpoint are not implemented yet; do not block sign-in or return the raw token or a fabricated `emailVerified` field.
 - Do not create an Organization as a side effect of Company registration unless product requirements explicitly add it; the current auth registration contract only promises a Company profile.
 - Do not add a career path, project, skills, education, CV, or other optional profile data to Talent sign-up. The new Talent profile starts incomplete and can be completed later.
 
@@ -142,7 +142,7 @@ The current Prisma schema/backend uses the role `STUDENT` and requires `talent_p
 - [ ] Confirm foreign keys and delete behavior: deleting a user cascades profile and session records according to the agreed retention policy. No files/projects are created by this flow.
 - [ ] Provide the approved Prisma schema and migration, plus safe test/rollback instructions. Validate on a development/test database first; do not change shared or production data without approval.
 - [ ] Tell Shrimech when the schema/client is ready and identify any blocking drift immediately. Generate the Prisma client from the approved schema before backend integration.
-- [ ] Record email verification tokens and audit-log persistence as follow-up database work; neither is represented as implemented in this milestone.
+- Email-verification token persistence is implemented at registration. Email delivery, token verification, and audit-log persistence remain follow-up work.
 
 ## 3. Three-day execution checklist
 
@@ -319,7 +319,7 @@ This contract is grounded in the existing auth documentation, API conventions, f
 - The checked-in migration history has used `student_profiles`, unlike the current schema/service's `talent_profiles`; Jamal must verify the live/target database baseline before migration.
 - Existing login creates a 7-day session cookie and returns `{ user: ... }`; registration currently returns a top-level user object. This contract makes registration match login.
 - Existing Prisma session model lacks `revokedAt`; the auth-flow document specifies revocation. This contract requires the column and real revocation check, rather than only clearing the browser cookie.
-- Existing auth docs expect `emailVerified`, email-verification tokens, `lastLoginAt`, and audit events, but the inspected schema/live database do not provide all of them. This milestone includes `lastLoginAt`; it explicitly defers email verification and audit persistence and must not claim either feature is implemented.
+- Existing auth docs expect `emailVerified`, email-verification tokens, `lastLoginAt`, and audit events. This milestone includes `lastLoginAt` and token generation/storage, but defers email delivery, token verification, and audit persistence; do not claim those deferred flows are implemented.
 - Existing API conventions specify auth rate limiting, but no auth rate-limiter middleware was found in the inspected backend source; implement the limit in this milestone.
 - Existing frontend auth requests use same-origin relative `/api/v1/...` paths; keep the frontend/backend origin setup compatible with cookie authentication.
 
