@@ -122,13 +122,20 @@ if (!authTestDatabaseUrl) {
     const talentResult = await registerTalent(parsedTalent.data);
     const talent = await prisma.user.findUniqueOrThrow({
       where: { id: talentResult.user.id },
-      include: { studentProfile: true, sessions: true },
+      include: { studentProfile: true, sessions: true, emailVerificationTokens: true },
     });
     assert.equal(talent.role, "TALENT");
     assert.equal(talent.studentProfile?.firstName, "Ada");
     assert.equal(talent.studentProfile?.lastName, "Lovelace");
     assert.equal(talent.studentProfile?.careerPath, null);
     assert.equal(talent.sessions.length, 1);
+    assert.equal(talent.emailVerificationTokens.length, 1);
+    assert.equal(
+      talent.emailVerificationTokens[0].tokenHash,
+      createHash("sha256").update(talentResult.verificationToken).digest("hex"),
+    );
+    assert.ok(talent.emailVerificationTokens[0].expiresAt > new Date());
+    assert.ok(talent.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
     assert.equal(
       talent.sessions[0].token,
       createHash("sha256").update(talentResult.sessionToken).digest("hex"),
@@ -139,13 +146,20 @@ if (!authTestDatabaseUrl) {
     const companyResult = await registerCompany(parsedCompany.data);
     const company = await prisma.user.findUniqueOrThrow({
       where: { id: companyResult.user.id },
-      include: { companyProfile: true, sessions: true },
+      include: { companyProfile: true, sessions: true, emailVerificationTokens: true },
     });
     assert.equal(company.role, "COMPANY");
     assert.equal(company.companyProfile?.companyName, parsedCompany.data.companyName);
     assert.equal(company.companyProfile?.contactName, "Grace Hopper");
     assert.equal(company.companyProfile?.verificationStatus, "PENDING");
     assert.equal(company.sessions.length, 1);
+    assert.equal(company.emailVerificationTokens.length, 1);
+    assert.equal(
+      company.emailVerificationTokens[0].tokenHash,
+      createHash("sha256").update(companyResult.verificationToken).digest("hex"),
+    );
+    assert.ok(company.emailVerificationTokens[0].expiresAt > new Date());
+    assert.ok(company.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
     assert.equal(
       company.sessions[0].token,
       createHash("sha256").update(companyResult.sessionToken).digest("hex"),
@@ -249,6 +263,8 @@ if (!authTestDatabaseUrl) {
       passwordHash: "test-hash",
       sessionTokenHash: existingSessionHash,
       sessionExpiresAt,
+      verificationTokenHash: createHash("sha256").update(randomUUID()).digest("hex"),
+      verificationTokenExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     }));
     await assert.rejects(createCompanyAccount({
       companyName,
@@ -257,6 +273,8 @@ if (!authTestDatabaseUrl) {
       passwordHash: "test-hash",
       sessionTokenHash: existingSessionHash,
       sessionExpiresAt,
+      verificationTokenHash: createHash("sha256").update(randomUUID()).digest("hex"),
+      verificationTokenExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     }));
 
     assert.equal(await prisma.user.findUnique({ where: { email: talentEmail } }), null);
