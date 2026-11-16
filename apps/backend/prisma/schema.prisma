@@ -94,6 +94,7 @@ model User {
   // Reverse relations           
   // rev relation : a user can have multy login session                                          
   sessions                Session[]
+  emailVerificationTokens EmailVerificationToken[]
   // rev relation : a user can have zero or one student profile                   
   studentProfile          StudentProfile?
   //
@@ -136,6 +137,20 @@ model Session {
   // map to sessions table / index                                                    
   @@index([userId])
   @@map("sessions")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
 }
 
 // lets represents the pro and educational profile of a student 
