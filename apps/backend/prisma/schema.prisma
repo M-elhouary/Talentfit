@@ -78,6 +78,13 @@ enum AIDraftStatus {
   APPROVED
 }
 
+enum EmailOutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
 // represents a registered user account on platform 
 // stores auth infos , account status , role , timestamps
 // user can have multy sessions and optionally one student profile
@@ -95,6 +102,7 @@ model User {
   // rev relation : a user can have multy login session                                          
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
+  emailOutbox             EmailOutbox[]
   // rev relation : a user can have zero or one student profile                   
   studentProfile          StudentProfile?
   //
@@ -151,6 +159,26 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@map("email_verification_tokens")
+}
+
+model EmailOutbox {
+  id               String            @id @default(uuid()) @db.Uuid
+  userId           String            @map("user_id") @db.Uuid
+  recipient        String
+  encryptedPayload String?           @map("encrypted_payload")
+  expiresAt        DateTime          @map("expires_at")
+  status           EmailOutboxStatus @default(PENDING)
+  attempts         Int               @default(0)
+  availableAt      DateTime          @default(now()) @map("available_at")
+  lockedAt         DateTime?         @map("locked_at")
+  sentAt           DateTime?         @map("sent_at")
+  createdAt        DateTime          @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, availableAt])
+  @@index([userId])
+  @@map("email_outbox")
 }
 
 // lets represents the pro and educational profile of a student 

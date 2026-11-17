@@ -10,6 +10,7 @@ export type CreateTalentAccountInput = {
   sessionExpiresAt: Date;
   verificationTokenHash: string;
   verificationTokenExpiresAt: Date;
+  emailOutboxPayloadEncrypted: string;
 };
 
 export async function createTalentAccount(input: CreateTalentAccountInput) {
@@ -36,6 +37,13 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
           expiresAt: input.verificationTokenExpiresAt,
         },
       },
+      emailOutbox: {
+        create: {
+          recipient: input.email,
+          encryptedPayload: input.emailOutboxPayloadEncrypted,
+          expiresAt: input.verificationTokenExpiresAt,
+        },
+      },
     },
     select: {
       id: true,
@@ -51,6 +59,7 @@ export type CreateCompanyAccountInput = Omit<CompanyRegistrationInput, "password
   sessionExpiresAt: Date;
   verificationTokenHash: string;
   verificationTokenExpiresAt: Date;
+  emailOutboxPayloadEncrypted: string;
 };
 
 export async function createCompanyAccount(input: CreateCompanyAccountInput) {
@@ -75,6 +84,13 @@ export async function createCompanyAccount(input: CreateCompanyAccountInput) {
       emailVerificationTokens: {
         create: {
           tokenHash: input.verificationTokenHash,
+          expiresAt: input.verificationTokenExpiresAt,
+        },
+      },
+      emailOutbox: {
+        create: {
+          recipient: input.email,
+          encryptedPayload: input.emailOutboxPayloadEncrypted,
           expiresAt: input.verificationTokenExpiresAt,
         },
       },

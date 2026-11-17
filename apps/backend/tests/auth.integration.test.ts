@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { after, test } from "node:test";
+import { decryptEmailPayload } from "../src/modules/email/email-outbox-crypto.js";
 import {
   parseCompanyRegistrationBody,
   parseLoginBody,
@@ -9,6 +10,25 @@ import {
 
 function uniqueEmail(): string {
   return `auth-test-${randomUUID()}@example.test`;
+}
+
+function getTokenFromEmailOutbox(encryptedPayload: string | null): string {
+  assert.ok(encryptedPayload);
+  const encryptionKey = Buffer.from(process.env.EMAIL_OUTBOX_ENCRYPTION_KEY ?? "", "hex");
+  const payload: unknown = JSON.parse(decryptEmailPayload(encryptedPayload, encryptionKey));
+  if (
+    typeof payload !== "object"
+    || payload === null
+    || !("verificationUrl" in payload)
+    || typeof payload.verificationUrl !== "string"
+  ) {
+    throw new Error("Email outbox payload does not include a verification URL.");
+  }
+
+  const verificationUrl = new URL(payload.verificationUrl);
+  const token = verificationUrl.searchParams.get("token");
+  assert.ok(token);
+  return token;
 }
 
 test("registration validators normalize fields and reject invalid or unknown input", () => {
@@ -77,6 +97,12 @@ if (!authTestDatabaseUrl) {
   }
 
   process.env.DATABASE_URL = authTestDatabaseUrl;
+  process.env.SMTP_HOST = "smtp.example.test";
+  process.env.SMTP_PORT = "1025";
+  process.env.SMTP_SECURE = "false";
+  process.env.EMAIL_FROM = "Talentfit <no-reply@example.test>";
+  process.env.APP_PUBLIC_URL = "https://talentfit.example.test";
+  process.env.EMAIL_OUTBOX_ENCRYPTION_KEY = "a".repeat(64);
 
   const [{ prisma }, authRepository, authService] = await Promise.all([
     import("../src/database/client.js"),
@@ -122,7 +148,12 @@ if (!authTestDatabaseUrl) {
     const talentResult = await registerTalent(parsedTalent.data);
     const talent = await prisma.user.findUniqueOrThrow({
       where: { id: talentResult.user.id },
-      include: { studentProfile: true, sessions: true, emailVerificationTokens: true },
+      include: {
+        studentProfile: true,
+        sessions: true,
+        emailVerificationTokens: true,
+        emailOutbox: true,
+      },
     });
     assert.equal(talent.role, "TALENT");
     assert.equal(talent.studentProfile?.firstName, "Ada");
@@ -130,9 +161,18 @@ if (!authTestDatabaseUrl) {
     assert.equal(talent.studentProfile?.careerPath, null);
     assert.equal(talent.sessions.length, 1);
     assert.equal(talent.emailVerificationTokens.length, 1);
+    assert.equal(talent.emailOutbox.length, 1);
+    assert.equal(talent.emailOutbox[0].recipient, talentEmail);
+    assert.equal(talent.emailOutbox[0].status, "PENDING");
+    assert.equal(
+      talent.emailOutbox[0].expiresAt.getTime(),
+      talent.emailVerificationTokens[0].expiresAt.getTime(),
+    );
+    const talentVerificationToken = getTokenFromEmailOutbox(talent.emailOutbox[0].encryptedPayload);
+    assert.ok(!talent.emailOutbox[0].encryptedPayload?.includes(talentVerificationToken));
     assert.equal(
       talent.emailVerificationTokens[0].tokenHash,
-      createHash("sha256").update(talentResult.verificationToken).digest("hex"),
+      createHash("sha256").update(talentVerificationToken).digest("hex"),
     );
     assert.ok(talent.emailVerificationTokens[0].expiresAt > new Date());
     assert.ok(talent.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
@@ -146,7 +186,12 @@ if (!authTestDatabaseUrl) {
     const companyResult = await registerCompany(parsedCompany.data);
     const company = await prisma.user.findUniqueOrThrow({
       where: { id: companyResult.user.id },
-      include: { companyProfile: true, sessions: true, emailVerificationTokens: true },
+      include: {
+        companyProfile: true,
+        sessions: true,
+        emailVerificationTokens: true,
+        emailOutbox: true,
+      },
     });
     assert.equal(company.role, "COMPANY");
     assert.equal(company.companyProfile?.companyName, parsedCompany.data.companyName);
@@ -154,9 +199,18 @@ if (!authTestDatabaseUrl) {
     assert.equal(company.companyProfile?.verificationStatus, "PENDING");
     assert.equal(company.sessions.length, 1);
     assert.equal(company.emailVerificationTokens.length, 1);
+    assert.equal(company.emailOutbox.length, 1);
+    assert.equal(company.emailOutbox[0].recipient, companyEmail);
+    assert.equal(company.emailOutbox[0].status, "PENDING");
+    assert.equal(
+      company.emailOutbox[0].expiresAt.getTime(),
+      company.emailVerificationTokens[0].expiresAt.getTime(),
+    );
+    const companyVerificationToken = getTokenFromEmailOutbox(company.emailOutbox[0].encryptedPayload);
+    assert.ok(!company.emailOutbox[0].encryptedPayload?.includes(companyVerificationToken));
     assert.equal(
       company.emailVerificationTokens[0].tokenHash,
-      createHash("sha256").update(companyResult.verificationToken).digest("hex"),
+      createHash("sha256").update(companyVerificationToken).digest("hex"),
     );
     assert.ok(company.emailVerificationTokens[0].expiresAt > new Date());
     assert.ok(company.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
@@ -193,6 +247,8 @@ if (!authTestDatabaseUrl) {
     assert.equal(await prisma.user.count({ where: { email } }), 1);
     assert.equal(await prisma.companyProfile.count({ where: { user: { email } } }), 0);
     assert.equal(await prisma.session.count({ where: { user: { email } } }), 1);
+    assert.equal(await prisma.emailVerificationToken.count({ where: { user: { email } } }), 0);
+    assert.equal(await prisma.emailOutbox.count({ where: { recipient: email } }), 0);
   });
 
   test("sign-in verifies passwords, updates lastLoginAt, and rejects inactive accounts", async (context) => {
@@ -265,6 +321,7 @@ if (!authTestDatabaseUrl) {
       sessionExpiresAt,
       verificationTokenHash: createHash("sha256").update(randomUUID()).digest("hex"),
       verificationTokenExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      emailOutboxPayloadEncrypted: "encrypted-test-payload",
     }));
     await assert.rejects(createCompanyAccount({
       companyName,
@@ -275,6 +332,7 @@ if (!authTestDatabaseUrl) {
       sessionExpiresAt,
       verificationTokenHash: createHash("sha256").update(randomUUID()).digest("hex"),
       verificationTokenExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      emailOutboxPayloadEncrypted: "encrypted-test-payload",
     }));
 
     assert.equal(await prisma.user.findUnique({ where: { email: talentEmail } }), null);
@@ -282,5 +340,9 @@ if (!authTestDatabaseUrl) {
     assert.equal(await prisma.studentProfile.count({ where: { firstName: talentFirstName } }), 0);
     assert.equal(await prisma.companyProfile.count({ where: { companyName } }), 0);
     assert.equal(await prisma.session.count({ where: { token: existingSessionHash } }), 1);
+    assert.equal(
+      await prisma.emailOutbox.count({ where: { recipient: { in: [talentEmail, companyEmail] } } }),
+      0,
+    );
   });
 }

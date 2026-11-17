@@ -120,6 +120,14 @@ services:
       PGPASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
       DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
       REDIS_URL: ${REDIS_URL:-redis://redis:${REDIS_SERVER_PORT}}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-Talentfit <no-reply@talentfit.local>}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${RV_PRX_HTTP_HOST_PORT}}
+      EMAIL_OUTBOX_ENCRYPTION_KEY: ${EMAIL_OUTBOX_ENCRYPTION_KEY:-}
     volumes:
       - ./apps/backend/src:/app/apps/backend/src:ro
     depends_on:
@@ -127,6 +135,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     healthcheck:
       test:
         - CMD
@@ -141,6 +151,15 @@ services:
       - talentfit-app-net 
       - talentfit-front-net
       - talentfit-prometheus-net
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: mailpit_dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - talentfit-app-net
 
   db:
     image: postgres:18-alpine
