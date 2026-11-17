@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import { parseCompanyRegistrationBody, parseLoginBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
-import { EmailAlreadyRegisteredError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, registerCompany, registerTalent, signIn, signOut, verifyEmail } from "./auth.service.js";
+import { EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, registerCompany, registerTalent, signIn, signOut, verifyEmail } from "./auth.service.js";
 import { EmailDeliveryConfigurationError } from "../email/email-config.js";
 import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
@@ -19,9 +19,8 @@ export const registerTalentController: RequestHandler = async (req, res, next) =
   }
 
   try {
-    const { user, sessionToken } = await registerTalent(parsedBody.data);
-    setSessionCookie(res, sessionToken);
-    res.status(201).json({ user });
+    const { user } = await registerTalent(parsedBody.data);
+    res.status(201).json({ user, emailVerificationRequired: true });
   } catch (error) {
     if (error instanceof EmailAlreadyRegisteredError) {
       res.status(409).json({
@@ -62,9 +61,8 @@ export const registerCompanyController: RequestHandler = async (req, res, next) 
   }
 
   try {
-    const { user, sessionToken } = await registerCompany(parsedBody.data);
-    setSessionCookie(res, sessionToken);
-    res.status(201).json({ user });
+    const { user } = await registerCompany(parsedBody.data);
+    res.status(201).json({ user, emailVerificationRequired: true });
   } catch (error) {
     if (error instanceof EmailAlreadyRegisteredError) {
       res.status(409).json({
@@ -113,6 +111,16 @@ export const loginController: RequestHandler = async (req, res, next) => {
       res.status(401).json({
         error: {
           code: "UNAUTHENTICATED",
+          message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    if (error instanceof EmailNotVerifiedError) {
+      res.status(403).json({
+        error: {
+          code: "EMAIL_NOT_VERIFIED",
           message: error.message,
           requestId: res.locals.requestId,
         },

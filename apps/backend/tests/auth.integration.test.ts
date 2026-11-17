@@ -32,7 +32,7 @@ function getTokenFromEmailOutbox(encryptedPayload: string | null): string {
   return token;
 }
 
-test("registration validators normalize fields and reject invalid or unknown input", () => {
+test("registration and verification validators reject invalid or unknown input", () => {
   const talent = parseTalentRegistrationBody({
     firstName: " Ada ",
     lastName: " Lovelace ",
@@ -119,11 +119,13 @@ if (!authTestDatabaseUrl) {
   const { createCompanyAccount, createTalentAccount } = authRepository;
   const {
     EmailAlreadyRegisteredError,
+    EmailNotVerifiedError,
     InvalidCredentialsError,
     registerCompany,
     registerTalent,
     signIn,
     verifyEmail,
+    getSessionUser,
     InvalidEmailVerificationTokenError,
   } = authService;
 
@@ -131,7 +133,7 @@ if (!authTestDatabaseUrl) {
     await prisma.$disconnect();
   });
 
-  test("Talent and Company registration atomically persist profiles and hashed sessions", async (context) => {
+  test("Talent and Company registration atomically persist profiles and verification emails without sessions", async (context) => {
     const talentEmail = uniqueEmail();
     const companyEmail = uniqueEmail();
     context.after(async () => {
@@ -168,7 +170,7 @@ if (!authTestDatabaseUrl) {
     assert.equal(talent.studentProfile?.firstName, "Ada");
     assert.equal(talent.studentProfile?.lastName, "Lovelace");
     assert.equal(talent.studentProfile?.careerPath, null);
-    assert.equal(talent.sessions.length, 1);
+    assert.equal(talent.sessions.length, 0);
     assert.equal(talent.emailVerificationTokens.length, 1);
     assert.equal(talent.emailOutbox.length, 1);
     assert.equal(talent.emailOutbox[0].recipient, talentEmail);
@@ -185,10 +187,6 @@ if (!authTestDatabaseUrl) {
     );
     assert.ok(talent.emailVerificationTokens[0].expiresAt > new Date());
     assert.ok(talent.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
-    assert.equal(
-      talent.sessions[0].token,
-      createHash("sha256").update(talentResult.sessionToken).digest("hex"),
-    );
     assert.match(talent.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
     assert.notEqual(talent.password, "StrongPass123");
 
@@ -206,7 +204,7 @@ if (!authTestDatabaseUrl) {
     assert.equal(company.companyProfile?.companyName, parsedCompany.data.companyName);
     assert.equal(company.companyProfile?.contactName, "Grace Hopper");
     assert.equal(company.companyProfile?.verificationStatus, "PENDING");
-    assert.equal(company.sessions.length, 1);
+    assert.equal(company.sessions.length, 0);
     assert.equal(company.emailVerificationTokens.length, 1);
     assert.equal(company.emailOutbox.length, 1);
     assert.equal(company.emailOutbox[0].recipient, companyEmail);
@@ -223,10 +221,6 @@ if (!authTestDatabaseUrl) {
     );
     assert.ok(company.emailVerificationTokens[0].expiresAt > new Date());
     assert.ok(company.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
-    assert.equal(
-      company.sessions[0].token,
-      createHash("sha256").update(companyResult.sessionToken).digest("hex"),
-    );
   });
 
   test("duplicate normalized email is rejected without creating a second account", async (context) => {
@@ -255,7 +249,7 @@ if (!authTestDatabaseUrl) {
     await assert.rejects(registerCompany(duplicate.data), EmailAlreadyRegisteredError);
     assert.equal(await prisma.user.count({ where: { email } }), 1);
     assert.equal(await prisma.companyProfile.count({ where: { user: { email } } }), 0);
-    assert.equal(await prisma.session.count({ where: { user: { email } } }), 1);
+    assert.equal(await prisma.session.count({ where: { user: { email } } }), 0);
     assert.equal(await prisma.emailVerificationToken.count({ where: { user: { email } } }), 0);
     assert.equal(await prisma.emailOutbox.count({ where: { recipient: email } }), 0);
   });
@@ -344,6 +338,28 @@ if (!authTestDatabaseUrl) {
 
     await assert.rejects(signIn({ email, password: "WrongPass123" }), InvalidCredentialsError);
     await assert.rejects(signIn({ email: uniqueEmail(), password: "WrongPass123" }), InvalidCredentialsError);
+    await assert.rejects(signIn({ email, password: "StrongPass123" }), EmailNotVerifiedError);
+
+    const accountWithVerificationToken = await prisma.user.findUniqueOrThrow({
+      where: { id: registered.user.id },
+      include: { emailVerificationTokens: true, emailOutbox: true },
+    });
+    const verificationToken = getTokenFromEmailOutbox(accountWithVerificationToken.emailOutbox[0].encryptedPayload);
+    const preVerificationSessionToken = randomUUID();
+    const preVerificationSession = await prisma.session.create({
+      data: {
+        userId: registered.user.id,
+        token: createHash("sha256").update(preVerificationSessionToken).digest("hex"),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    assert.equal(await getSessionUser(preVerificationSessionToken), null);
+    await verifyEmail({ token: verificationToken });
+    const revokedPreVerificationSession = await prisma.session.findUniqueOrThrow({
+      where: { id: preVerificationSession.id },
+    });
+    assert.ok(revokedPreVerificationSession.revokedAt instanceof Date);
+    assert.equal(await getSessionUser(preVerificationSessionToken), null);
 
     const login = await signIn({ email, password: "StrongPass123" });
     assert.deepEqual(login.user, registered.user);
@@ -353,6 +369,7 @@ if (!authTestDatabaseUrl) {
     });
     assert.ok(afterLogin.lastLoginAt instanceof Date);
     assert.equal(afterLogin.sessions.length, 2);
+    assert.equal(afterLogin.sessions.filter(session => session.revokedAt === null).length, 1);
     assert.ok(afterLogin.sessions.some(session =>
       session.token === createHash("sha256").update(login.sessionToken).digest("hex"),
     ));
@@ -361,7 +378,7 @@ if (!authTestDatabaseUrl) {
     await assert.rejects(signIn({ email, password: "StrongPass123" }), InvalidCredentialsError);
   });
 
-  test("failed nested account/profile/session creation leaves no partial records", async (context) => {
+  test("failed nested account/profile/verification creation leaves no partial records", async (context) => {
     const anchorEmail = uniqueEmail();
     const talentEmail = uniqueEmail();
     const companyEmail = uniqueEmail();
@@ -381,18 +398,20 @@ if (!authTestDatabaseUrl) {
     if (!anchorInput.success) return;
 
     const anchor = await registerTalent(anchorInput.data);
-    const existingSessionHash = createHash("sha256").update(anchor.sessionToken).digest("hex");
-    const sessionExpiresAt = new Date(Date.now() + 60_000);
+    const anchorAccount = await prisma.user.findUniqueOrThrow({
+      where: { id: anchor.user.id },
+      include: { emailVerificationTokens: true },
+    });
+    const existingVerificationTokenHash = anchorAccount.emailVerificationTokens[0].tokenHash;
+    const verificationTokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     await assert.rejects(createTalentAccount({
       firstName: talentFirstName,
       lastName: "Rollback",
       email: talentEmail,
       passwordHash: "test-hash",
-      sessionTokenHash: existingSessionHash,
-      sessionExpiresAt,
-      verificationTokenHash: createHash("sha256").update(randomUUID()).digest("hex"),
-      verificationTokenExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      verificationTokenHash: existingVerificationTokenHash,
+      verificationTokenExpiresAt,
       emailOutboxPayloadEncrypted: "encrypted-test-payload",
     }));
     await assert.rejects(createCompanyAccount({
@@ -400,10 +419,8 @@ if (!authTestDatabaseUrl) {
       contactName: "Rollback",
       email: companyEmail,
       passwordHash: "test-hash",
-      sessionTokenHash: existingSessionHash,
-      sessionExpiresAt,
-      verificationTokenHash: createHash("sha256").update(randomUUID()).digest("hex"),
-      verificationTokenExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      verificationTokenHash: existingVerificationTokenHash,
+      verificationTokenExpiresAt,
       emailOutboxPayloadEncrypted: "encrypted-test-payload",
     }));
 
@@ -411,7 +428,7 @@ if (!authTestDatabaseUrl) {
     assert.equal(await prisma.user.findUnique({ where: { email: companyEmail } }), null);
     assert.equal(await prisma.studentProfile.count({ where: { firstName: talentFirstName } }), 0);
     assert.equal(await prisma.companyProfile.count({ where: { companyName } }), 0);
-    assert.equal(await prisma.session.count({ where: { token: existingSessionHash } }), 1);
+    assert.equal(await prisma.session.count({ where: { user: { email: { in: [talentEmail, companyEmail] } } } }), 0);
     assert.equal(
       await prisma.emailOutbox.count({ where: { recipient: { in: [talentEmail, companyEmail] } } }),
       0,
