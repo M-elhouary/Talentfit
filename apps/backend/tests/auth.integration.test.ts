@@ -6,6 +6,7 @@ import {
   parseCompanyRegistrationBody,
   parseLoginBody,
   parseTalentRegistrationBody,
+  parseVerifyEmailBody,
 } from "../src/modules/auth/auth.schemas.js";
 
 function uniqueEmail(): string {
@@ -84,6 +85,12 @@ test("registration validators normalize fields and reject invalid or unknown inp
   }).success, false);
   assert.equal(parseLoginBody({ email: " USER@EXAMPLE.TEST ", password: " password " }).success, true);
   assert.equal(parseLoginBody({ email: "user@example.test", password: "" }).success, false);
+  assert.deepEqual(parseVerifyEmailBody({ token: "A".repeat(43) }), {
+    success: true,
+    data: { token: "A".repeat(43) },
+  });
+  assert.equal(parseVerifyEmailBody({ token: "invalid" }).success, false);
+  assert.equal(parseVerifyEmailBody({ token: "A".repeat(43), email: "ada@example.test" }).success, false);
 });
 
 const authTestDatabaseUrl = process.env.AUTH_TEST_DATABASE_URL;
@@ -116,6 +123,8 @@ if (!authTestDatabaseUrl) {
     registerCompany,
     registerTalent,
     signIn,
+    verifyEmail,
+    InvalidEmailVerificationTokenError,
   } = authService;
 
   after(async () => {
@@ -249,6 +258,69 @@ if (!authTestDatabaseUrl) {
     assert.equal(await prisma.session.count({ where: { user: { email } } }), 1);
     assert.equal(await prisma.emailVerificationToken.count({ where: { user: { email } } }), 0);
     assert.equal(await prisma.emailOutbox.count({ where: { recipient: email } }), 0);
+  });
+
+  test("email verification accepts valid tokens once and rejects expired or reused tokens", async (context) => {
+    const validEmail = uniqueEmail();
+    const expiredEmail = uniqueEmail();
+    context.after(async () => {
+      await prisma.user.deleteMany({ where: { email: { in: [validEmail, expiredEmail] } } });
+    });
+
+    const validRegistration = parseTalentRegistrationBody({
+      firstName: "Valid",
+      lastName: "Token",
+      email: validEmail,
+      password: "StrongPass123",
+    });
+    const expiredRegistration = parseTalentRegistrationBody({
+      firstName: "Expired",
+      lastName: "Token",
+      email: expiredEmail,
+      password: "StrongPass123",
+    });
+    assert.equal(validRegistration.success, true);
+    assert.equal(expiredRegistration.success, true);
+    if (!validRegistration.success || !expiredRegistration.success) return;
+
+    const validAccount = await registerTalent(validRegistration.data);
+    const validStoredData = await prisma.user.findUniqueOrThrow({
+      where: { id: validAccount.user.id },
+      include: { emailVerificationTokens: true, emailOutbox: true },
+    });
+    const validToken = getTokenFromEmailOutbox(validStoredData.emailOutbox[0].encryptedPayload);
+
+    await verifyEmail({ token: validToken });
+    const verifiedUser = await prisma.user.findUniqueOrThrow({
+      where: { id: validAccount.user.id },
+      include: { emailVerificationTokens: true },
+    });
+    assert.equal(verifiedUser.emailVerified, true);
+    assert.ok(verifiedUser.emailVerificationTokens[0].usedAt instanceof Date);
+    await assert.rejects(
+      verifyEmail({ token: validToken }),
+      InvalidEmailVerificationTokenError,
+    );
+
+    const expiredAccount = await registerTalent(expiredRegistration.data);
+    const expiredStoredData = await prisma.user.findUniqueOrThrow({
+      where: { id: expiredAccount.user.id },
+      include: { emailVerificationTokens: true, emailOutbox: true },
+    });
+    const expiredToken = getTokenFromEmailOutbox(expiredStoredData.emailOutbox[0].encryptedPayload);
+    await prisma.emailVerificationToken.update({
+      where: { id: expiredStoredData.emailVerificationTokens[0].id },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+
+    await assert.rejects(
+      verifyEmail({ token: expiredToken }),
+      InvalidEmailVerificationTokenError,
+    );
+    const unverifiedUser = await prisma.user.findUniqueOrThrow({
+      where: { id: expiredAccount.user.id },
+    });
+    assert.equal(unverifiedUser.emailVerified, false);
   });
 
   test("sign-in verifies passwords, updates lastLoginAt, and rejects inactive accounts", async (context) => {
