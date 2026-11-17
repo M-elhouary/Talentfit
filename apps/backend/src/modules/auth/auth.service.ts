@@ -31,6 +31,13 @@ export class InvalidCredentialsError extends Error {
   }
 }
 
+export class EmailNotVerifiedError extends Error {
+  constructor() {
+    super("Verify your email address before signing in.");
+    this.name = "EmailNotVerifiedError";
+  }
+}
+
 export class InvalidEmailVerificationTokenError extends Error {
   constructor() {
     super("The verification token is invalid, expired, or already used.");
@@ -82,7 +89,6 @@ function isUniqueConstraintError(error: unknown): boolean {
 }
 
 export async function registerTalent(input: TalentRegistrationInput) {
-  const sessionToken = randomBytes(32).toString("base64url");
   const verificationToken = randomBytes(32).toString("base64url");
   const emailConfig = getEmailDeliveryConfig(true);
   if (!emailConfig) {
@@ -97,14 +103,12 @@ export async function registerTalent(input: TalentRegistrationInput) {
       lastName: input.lastName,
       email: input.email,
       passwordHash,
-      sessionTokenHash: hashToken(sessionToken),
-      sessionExpiresAt: new Date(Date.now() + sessionLifetimeMs),
       verificationTokenHash: hashToken(verificationToken),
       verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
       emailOutboxPayloadEncrypted,
     });
 
-    return { user, sessionToken };
+    return { user };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new EmailAlreadyRegisteredError();
@@ -114,7 +118,6 @@ export async function registerTalent(input: TalentRegistrationInput) {
 }
 
 export async function registerCompany(input: CompanyRegistrationInput) {
-  const sessionToken = randomBytes(32).toString("base64url");
   const verificationToken = randomBytes(32).toString("base64url");
   const emailConfig = getEmailDeliveryConfig(true);
   if (!emailConfig) {
@@ -129,14 +132,12 @@ export async function registerCompany(input: CompanyRegistrationInput) {
       contactName: input.contactName,
       email: input.email,
       passwordHash,
-      sessionTokenHash: hashToken(sessionToken),
-      sessionExpiresAt: new Date(Date.now() + sessionLifetimeMs),
       verificationTokenHash: hashToken(verificationToken),
       verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
       emailOutboxPayloadEncrypted,
     });
 
-    return { user, sessionToken };
+    return { user };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new EmailAlreadyRegisteredError();
@@ -151,6 +152,9 @@ export async function signIn(input: LoginInput) {
 
   if (!user || !user.isActive || !passwordMatches) {
     throw new InvalidCredentialsError();
+  }
+  if (!user.emailVerified) {
+    throw new EmailNotVerifiedError();
   }
 
   const sessionToken = randomBytes(32).toString("base64url");
@@ -195,7 +199,7 @@ export async function getSessionUser(sessionToken: string | undefined) {
   }
 
   const user = await findUserForSession(hashToken(sessionToken), new Date());
-  if (!user || !user.isActive) {
+  if (!user || !user.isActive || !user.emailVerified) {
     return null;
   }
 

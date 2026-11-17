@@ -6,8 +6,6 @@ export type CreateTalentAccountInput = {
   lastName: string;
   email: string;
   passwordHash: string;
-  sessionTokenHash: string;
-  sessionExpiresAt: Date;
   verificationTokenHash: string;
   verificationTokenExpiresAt: Date;
   emailOutboxPayloadEncrypted: string;
@@ -23,12 +21,6 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
         create: {
           firstName: input.firstName,
           lastName: input.lastName,
-        },
-      },
-      sessions: {
-        create: {
-          token: input.sessionTokenHash,
-          expiresAt: input.sessionExpiresAt,
         },
       },
       emailVerificationTokens: {
@@ -55,8 +47,6 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
 
 export type CreateCompanyAccountInput = Omit<CompanyRegistrationInput, "password"> & {
   passwordHash: string;
-  sessionTokenHash: string;
-  sessionExpiresAt: Date;
   verificationTokenHash: string;
   verificationTokenExpiresAt: Date;
   emailOutboxPayloadEncrypted: string;
@@ -73,12 +63,6 @@ export async function createCompanyAccount(input: CreateCompanyAccountInput) {
           companyName: input.companyName,
           contactName: input.contactName,
           verificationStatus: "PENDING",
-        },
-      },
-      sessions: {
-        create: {
-          token: input.sessionTokenHash,
-          expiresAt: input.sessionExpiresAt,
         },
       },
       emailVerificationTokens: {
@@ -112,6 +96,7 @@ export async function findUserForLogin(email: LoginInput["email"]) {
       password: true,
       role: true,
       isActive: true,
+      emailVerified: true,
     },
   });
 
@@ -157,6 +142,10 @@ export async function consumeEmailVerificationToken(tokenHash: string, now: Date
       where: { id: token.userId },
       data: { emailVerified: true },
     });
+    await transaction.session.updateMany({
+      where: { userId: token.userId, revokedAt: null },
+      data: { revokedAt: now },
+    });
 
     return true;
   });
@@ -169,7 +158,7 @@ export async function createLoginSession(
 ): Promise<boolean> {
   return prisma.$transaction(async (transaction) => {
     const activeUser = await transaction.user.updateMany({
-      where: { id: userId, isActive: true },
+      where: { id: userId, isActive: true, emailVerified: true },
       data: { lastLoginAt: new Date() },
     });
 
@@ -215,6 +204,7 @@ export async function findUserForSession(sessionTokenHash: string, now: Date) {
           email: true,
           role: true,
           isActive: true,
+          emailVerified: true,
         },
       },
     },

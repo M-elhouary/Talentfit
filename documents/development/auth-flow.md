@@ -84,7 +84,9 @@ Steps:
 4. Create `User` **and** `StudentProfile` in one Prisma nested write (atomic — no partial accounts).
 5. Issue an email verification token (hashed, 24h expiry).
 6. Write a `USER_REGISTERED` audit entry.
-7. Respond **201** with the user (never the password or token).
+7. Queue the verification email atomically with the account.
+8. Do not create a session or set an auth cookie before email verification.
+9. Respond **201** with the user and `emailVerificationRequired: true` (never the password or token).
 
 ### 4.2 Company registration
 
@@ -157,7 +159,7 @@ Steps:
 1. Look up the user by normalized email.
 2. Verify the password with a **constant-time** comparison.
 3. Reject inactive accounts.
-4. Apply policy for unverified accounts (see §11).
+4. Reject an unverified email with **403 `EMAIL_NOT_VERIFIED`**; wrong credentials continue to return the same **401** response.
 5. Create a `Session`:
    - random opaque token, stored as a hash;
    - `expiresAt` (default 7 days);
@@ -171,6 +173,8 @@ Steps:
 Rules:
 
 - Wrong email and wrong password produce the **same** 401 response (no user enumeration).
+- A correct password for an unverified account returns **403 `EMAIL_NOT_VERIFIED`** without creating a session.
+- Session resolution also rejects any existing session belonging to a user whose email is unverified.
 - The token is never logged and never included in profile responses.
 - Rate limiting is applied per IP + per account to slow credential stuffing.
 
@@ -184,7 +188,7 @@ The authentication middleware runs on every protected route, before authorizatio
 1. Extract token from `sid` cookie or `Authorization: Bearer`.
 2. Hash and look up the Session.
 3. Reject if missing, past `expiresAt`, or `revokedAt` is set.
-4. Load the User; reject if `isActive` is false.
+4. Load the User; reject if `isActive` is false or `emailVerified` is false.
 5. Update `lastSeenAt`.
 6. Attach `req.user` (id, role, email) for downstream middleware.
 ```
@@ -355,6 +359,7 @@ Rules:
 | Situation | Status | `code` |
 |---|---|---|
 | Missing/invalid/expired/revoked session | 401 | `UNAUTHENTICATED` |
+| Correct credentials for unverified email | 403 | `EMAIL_NOT_VERIFIED` |
 | Authenticated but wrong role | 403 | `FORBIDDEN` |
 | Duplicate email on register | 409 | `CONFLICT` |
 | Invalid body (e.g. weak password) | 422 | `VALIDATION_ERROR` |
@@ -365,24 +370,26 @@ Rules:
 
 ## 15. End-to-end acceptance (First Milestone)
 
-1. Student registers → 201, account created, `emailVerified = false`.
-2. Student verifies email → `emailVerified = true`.
-3. Student signs in → session created, `sid` cookie set, `lastLoginAt` updated.
-4. Student edits profile → only own profile changes; `isComplete` recomputed.
-5. Student sees incomplete required fields until name, career path, skills, education, and one project exist.
-6. Company registers → `verificationStatus = PENDING`.
-7. Company signs in → reaches company dashboard.
-8. Admin signs in → sees the pending company and approves it → `VERIFIED` + history row.
-9. Student calling an admin route → 403.
-10. Company reading another company's profile → 404/403.
-11. Sign-out → session revoked; the old token now returns 401.
-12. Forgot/reset password → new password works, old sessions revoked, reset token cannot be reused.
+1. Student registers → 201, account created, verification email queued, no session, `emailVerified = false`.
+2. Student login before verification → 403 `EMAIL_NOT_VERIFIED`, no session.
+3. Student verifies email → `emailVerified = true`.
+4. Student signs in → session created, `sid` cookie set, `lastLoginAt` updated.
+5. Student edits profile → only own profile changes; `isComplete` recomputed.
+6. Student sees incomplete required fields until name, career path, skills, education, and one project exist.
+7. Company registers → `verificationStatus = PENDING`, no session until email verification.
+8. Email-verified Company signs in → reaches company dashboard.
+9. Admin signs in → sees the pending company and approves it → `VERIFIED` + history row.
+10. Student calling an admin route → 403.
+11. Company reading another company's profile → 404/403.
+12. Sign-out → session revoked; the old token now returns 401.
+13. Forgot/reset password → new password works, old sessions revoked, reset token cannot be reused.
 
 ---
 
 ## 16. Test checklist
 
-- [ ] Register student and company; assert no plain-text password stored.
+- [ ] Register student and company; assert no plain-text password stored and no session created.
+- [ ] Unverified login and existing unverified sessions are rejected.
 - [ ] Duplicate registration → 409.
 - [ ] Login with wrong password and unknown email → identical 401.
 - [ ] Revoked session and expired session → 401.
