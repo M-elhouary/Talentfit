@@ -83,12 +83,14 @@ The session endpoint returns that same `{ "user": { ... } }` envelope. Sign-out 
 - Unknown email and incorrect password both return the same `401` response. Inactive accounts cannot sign in.
 - Duplicate normalized email returns `409`. Invalid request bodies return `422`. Other invalid sessions return `401`.
 - Errors use `{ "error": { "code": "...", "message": "...", "requestId": "..." } }`; validation errors may also include `details: [{ "field": "...", "message": "..." }]`.
+- Sign-up returns `503 SERVICE_UNAVAILABLE` without creating an account when SMTP or encrypted-outbox configuration is invalid.
 - Successful sign-up and sign-in set an `HttpOnly` cookie named `sid`. It is `SameSite=Lax`, scoped to `/api/v1`, expires after 7 days, and is `Secure` in production (not required on local HTTP).
 - Generate a cryptographically random session token; store only its SHA-256 hash in the database. Never return or log the raw token. Logout revokes the current session.
 - Redirect only after a successful response with a valid server-returned role: `TALENT` → `/talent`; `COMPANY` → `/company`; `ADMIN` → `/admin`.
 - Registration and profile/session creation must be atomic: do not leave a user without the corresponding profile or a partially created session if a step fails.
 - New Company profiles start with `verificationStatus: "PENDING"`. Pending Companies can sign in; authorization of company-only product actions is separate from authentication.
-- Registration creates a cryptographically random email-verification token and stores only its SHA-256 hash with a 24-hour expiry. Email delivery and the verification endpoint are not implemented yet; do not block sign-in or return the raw token or a fabricated `emailVerified` field.
+- Registration creates a cryptographically random email-verification token and stores only its SHA-256 hash with a 24-hour expiry. It atomically queues an encrypted verification email for SMTP delivery with retries. The email link targets the planned `/verify-email` page, which is not implemented yet; do not block sign-in or return the raw token or a fabricated `emailVerified` field.
+- Local development sends mail to Mailpit at `http://localhost:8025`. Configure `EMAIL_OUTBOX_ENCRYPTION_KEY` with a unique 32-byte hex key (`openssl rand -hex 32`) and keep it stable while queued emails exist; production must also configure SMTP and `APP_PUBLIC_URL`.
 - Do not create an Organization as a side effect of Company registration unless product requirements explicitly add it; the current auth registration contract only promises a Company profile.
 - Do not add a career path, project, skills, education, CV, or other optional profile data to Talent sign-up. The new Talent profile starts incomplete and can be completed later.
 
@@ -142,7 +144,7 @@ The current Prisma schema/backend uses the role `STUDENT` and requires `talent_p
 - [ ] Confirm foreign keys and delete behavior: deleting a user cascades profile and session records according to the agreed retention policy. No files/projects are created by this flow.
 - [ ] Provide the approved Prisma schema and migration, plus safe test/rollback instructions. Validate on a development/test database first; do not change shared or production data without approval.
 - [ ] Tell Shrimech when the schema/client is ready and identify any blocking drift immediately. Generate the Prisma client from the approved schema before backend integration.
-- Email-verification token persistence is implemented at registration. Email delivery, token verification, and audit-log persistence remain follow-up work.
+- Email-verification token persistence and queued SMTP delivery are implemented. The verification endpoint/page and audit-log persistence remain follow-up work.
 
 ## 3. Three-day execution checklist
 
@@ -319,7 +321,7 @@ This contract is grounded in the existing auth documentation, API conventions, f
 - The checked-in migration history has used `student_profiles`, unlike the current schema/service's `talent_profiles`; Jamal must verify the live/target database baseline before migration.
 - Existing login creates a 7-day session cookie and returns `{ user: ... }`; registration currently returns a top-level user object. This contract makes registration match login.
 - Existing Prisma session model lacks `revokedAt`; the auth-flow document specifies revocation. This contract requires the column and real revocation check, rather than only clearing the browser cookie.
-- Existing auth docs expect `emailVerified`, email-verification tokens, `lastLoginAt`, and audit events. This milestone includes `lastLoginAt` and token generation/storage, but defers email delivery, token verification, and audit persistence; do not claim those deferred flows are implemented.
+- Existing auth docs expect `emailVerified`, email-verification tokens, `lastLoginAt`, and audit events. This milestone includes `lastLoginAt`, token generation/storage, and queued email delivery, but defers token verification and audit persistence; do not claim those deferred flows are implemented.
 - Existing API conventions specify auth rate limiting, but no auth rate-limiter middleware was found in the inspected backend source; implement the limit in this milestone.
 - Existing frontend auth requests use same-origin relative `/api/v1/...` paths; keep the frontend/backend origin setup compatible with cookie authentication.
 

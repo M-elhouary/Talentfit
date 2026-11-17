@@ -1,7 +1,9 @@
 import { app } from "./app.js";
 import { getPort } from "./config/env.js";
+import { prisma } from "./database/client.js";
 import { closeAuthRateLimitRedisClient } from "./middleware/auth-rate-limit.js";
 import { closeHealthCheckClients } from "./modules/health/health.checks.js";
+import { startEmailOutboxWorker } from "./modules/email/email-outbox-worker.js";
 
 const runtimeProcess = (globalThis as unknown as {
   process: {
@@ -23,6 +25,7 @@ function getRuntimePort(): number {
 }
 
 const port = getRuntimePort();
+const stopEmailOutboxWorker = startEmailOutboxWorker();
 const server = app.listen(port, "0.0.0.0", () => {
 server.on("error", (err: Error & { code?: string }) => {
     if (err.code === "EADDRINUSE") {
@@ -49,7 +52,16 @@ function shutdown(): Promise<void> {
       });
     }
 
+    const workerResult = await Promise.allSettled([stopEmailOutboxWorker()]);
+    for (const result of workerResult) {
+      if (result.status === "rejected") {
+        console.error("Failed to stop the email outbox worker cleanly.", result.reason);
+        runtimeProcess.exitCode = 1;
+      }
+    }
+
     const cleanupResults = await Promise.allSettled([
+      prisma.$disconnect(),
       closeHealthCheckClients(),
       closeAuthRateLimitRedisClient(),
     ]);

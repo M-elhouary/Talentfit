@@ -7,6 +7,8 @@ import {
   findUserForLogin,
   revokeSessionByTokenHash,
 } from "./auth.repository.js";
+import { EmailDeliveryConfigurationError, getEmailDeliveryConfig } from "../email/email-config.js";
+import { createVerificationEmailPayload } from "../email/verification-email.js";
 import type { CompanyRegistrationInput, LoginInput, TalentRegistrationInput } from "./auth.schemas.js";
 
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
@@ -74,6 +76,11 @@ function isUniqueConstraintError(error: unknown): boolean {
 export async function registerTalent(input: TalentRegistrationInput) {
   const sessionToken = randomBytes(32).toString("base64url");
   const verificationToken = randomBytes(32).toString("base64url");
+  const emailConfig = getEmailDeliveryConfig(true);
+  if (!emailConfig) {
+    throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
+  }
+  const emailOutboxPayloadEncrypted = createVerificationEmailPayload(verificationToken, emailConfig);
   const passwordHash = await hashPassword(input.password);
 
   try {
@@ -86,9 +93,10 @@ export async function registerTalent(input: TalentRegistrationInput) {
       sessionExpiresAt: new Date(Date.now() + sessionLifetimeMs),
       verificationTokenHash: hashToken(verificationToken),
       verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
+      emailOutboxPayloadEncrypted,
     });
 
-    return { user, sessionToken, verificationToken };
+    return { user, sessionToken };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new EmailAlreadyRegisteredError();
@@ -100,6 +108,11 @@ export async function registerTalent(input: TalentRegistrationInput) {
 export async function registerCompany(input: CompanyRegistrationInput) {
   const sessionToken = randomBytes(32).toString("base64url");
   const verificationToken = randomBytes(32).toString("base64url");
+  const emailConfig = getEmailDeliveryConfig(true);
+  if (!emailConfig) {
+    throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
+  }
+  const emailOutboxPayloadEncrypted = createVerificationEmailPayload(verificationToken, emailConfig);
   const passwordHash = await hashPassword(input.password);
 
   try {
@@ -112,9 +125,10 @@ export async function registerCompany(input: CompanyRegistrationInput) {
       sessionExpiresAt: new Date(Date.now() + sessionLifetimeMs),
       verificationTokenHash: hashToken(verificationToken),
       verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
+      emailOutboxPayloadEncrypted,
     });
 
-    return { user, sessionToken, verificationToken };
+    return { user, sessionToken };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new EmailAlreadyRegisteredError();

@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 import { parseCompanyRegistrationBody, parseLoginBody, parseTalentRegistrationBody } from "./auth.schemas.js";
 import { EmailAlreadyRegisteredError, getSessionUser, InvalidCredentialsError, registerCompany, registerTalent, signIn, signOut } from "./auth.service.js";
+import { EmailDeliveryConfigurationError } from "../email/email-config.js";
 import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
 export const registerTalentController: RequestHandler = async (req, res, next) => {
@@ -27,6 +28,16 @@ export const registerTalentController: RequestHandler = async (req, res, next) =
         error: {
           code: "CONFLICT",
           message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    if (error instanceof EmailDeliveryConfigurationError) {
+      res.status(503).json({
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: "Email verification delivery is unavailable.",
           requestId: res.locals.requestId,
         },
       });
@@ -60,6 +71,16 @@ export const registerCompanyController: RequestHandler = async (req, res, next) 
         error: {
           code: "CONFLICT",
           message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    if (error instanceof EmailDeliveryConfigurationError) {
+      res.status(503).json({
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: "Email verification delivery is unavailable.",
           requestId: res.locals.requestId,
         },
       });
