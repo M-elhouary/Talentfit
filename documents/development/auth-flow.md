@@ -131,9 +131,8 @@ Steps:
 
 1. Hash the incoming token and look it up by `tokenHash`.
 2. Reject if not found, already `usedAt`, or past `expiresAt`.
-3. Set `User.emailVerified = true`.
-4. Mark the token `usedAt`.
-5. Write `EMAIL_VERIFIED` to the audit log.
+3. In one database transaction, mark the token `usedAt` and set `User.emailVerified = true`; concurrent requests can consume it only once.
+4. Respond **200** on success; malformed request bodies return **422**, while unknown, used, or expired tokens return **400**.
 
 Rules:
 

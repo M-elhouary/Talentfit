@@ -3,13 +3,14 @@ import {
   createCompanyAccount,
   createLoginSession,
   createTalentAccount,
+  consumeEmailVerificationToken,
   findUserForSession,
   findUserForLogin,
   revokeSessionByTokenHash,
 } from "./auth.repository.js";
 import { EmailDeliveryConfigurationError, getEmailDeliveryConfig } from "../email/email-config.js";
 import { createVerificationEmailPayload } from "../email/verification-email.js";
-import type { CompanyRegistrationInput, LoginInput, TalentRegistrationInput } from "./auth.schemas.js";
+import type { CompanyRegistrationInput, LoginInput, TalentRegistrationInput, VerifyEmailInput } from "./auth.schemas.js";
 
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 const emailVerificationTokenLifetimeMs = 24 * 60 * 60 * 1000;
@@ -27,6 +28,13 @@ export class InvalidCredentialsError extends Error {
   constructor() {
     super("Email or password is incorrect.");
     this.name = "InvalidCredentialsError";
+  }
+}
+
+export class InvalidEmailVerificationTokenError extends Error {
+  constructor() {
+    super("The verification token is invalid, expired, or already used.");
+    this.name = "InvalidEmailVerificationTokenError";
   }
 }
 
@@ -164,6 +172,13 @@ export async function signIn(input: LoginInput) {
     },
     sessionToken,
   };
+}
+
+export async function verifyEmail(input: VerifyEmailInput): Promise<void> {
+  const consumed = await consumeEmailVerificationToken(hashToken(input.token), new Date());
+  if (!consumed) {
+    throw new InvalidEmailVerificationTokenError();
+  }
 }
 
 export async function signOut(sessionToken: string | undefined): Promise<void> {

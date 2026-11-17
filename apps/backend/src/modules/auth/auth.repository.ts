@@ -125,6 +125,43 @@ export async function findUserForLogin(email: LoginInput["email"]) {
   };
 }
 
+export async function consumeEmailVerificationToken(tokenHash: string, now: Date): Promise<boolean> {
+  return prisma.$transaction(async (transaction) => {
+    const token = await transaction.emailVerificationToken.findFirst({
+      where: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: now },
+      },
+      select: { id: true, userId: true },
+    });
+
+    if (!token) {
+      return false;
+    }
+
+    const consumed = await transaction.emailVerificationToken.updateMany({
+      where: {
+        id: token.id,
+        usedAt: null,
+        expiresAt: { gt: now },
+      },
+      data: { usedAt: now },
+    });
+
+    if (consumed.count !== 1) {
+      return false;
+    }
+
+    await transaction.user.update({
+      where: { id: token.userId },
+      data: { emailVerified: true },
+    });
+
+    return true;
+  });
+}
+
 export async function createLoginSession(
   userId: string,
   sessionTokenHash: string,
