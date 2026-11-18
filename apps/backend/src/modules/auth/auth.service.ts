@@ -3,13 +3,17 @@ import {
   createCompanyAccount,
   createLoginSession,
   createTalentAccount,
+  consumeEmailVerificationToken,
   findUserForSession,
   findUserForLogin,
   revokeSessionByTokenHash,
 } from "./auth.repository.js";
-import type { CompanyRegistrationInput, LoginInput, TalentRegistrationInput } from "./auth.schemas.js";
+import { EmailDeliveryConfigurationError, getEmailDeliveryConfig } from "../email/email-config.js";
+import { createVerificationEmailPayload } from "../email/verification-email.js";
+import type { CompanyRegistrationInput, LoginInput, TalentRegistrationInput, VerifyEmailInput } from "./auth.schemas.js";
 
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
+const emailVerificationTokenLifetimeMs = 24 * 60 * 60 * 1000;
 const passwordHashBytes = 64;
 const dummyPasswordSalt = "talentfit-invalid-login-salt";
 
@@ -24,6 +28,20 @@ export class InvalidCredentialsError extends Error {
   constructor() {
     super("Email or password is incorrect.");
     this.name = "InvalidCredentialsError";
+  }
+}
+
+export class EmailNotVerifiedError extends Error {
+  constructor() {
+    super("Verify your email address before signing in.");
+    this.name = "EmailNotVerifiedError";
+  }
+}
+
+export class InvalidEmailVerificationTokenError extends Error {
+  constructor() {
+    super("The verification token is invalid, expired, or already used.");
+    this.name = "InvalidEmailVerificationTokenError";
   }
 }
 
@@ -62,7 +80,7 @@ async function verifyPassword(password: string, encodedHash: string): Promise<bo
   return timingSafeEqual(actualHash, expectedHash);
 }
 
-function hashSessionToken(token: string): string {
+function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
@@ -71,7 +89,12 @@ function isUniqueConstraintError(error: unknown): boolean {
 }
 
 export async function registerTalent(input: TalentRegistrationInput) {
-  const sessionToken = randomBytes(32).toString("base64url");
+  const verificationToken = randomBytes(32).toString("base64url");
+  const emailConfig = getEmailDeliveryConfig(true);
+  if (!emailConfig) {
+    throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
+  }
+  const emailOutboxPayloadEncrypted = createVerificationEmailPayload(verificationToken, emailConfig);
   const passwordHash = await hashPassword(input.password);
 
   try {
@@ -80,11 +103,12 @@ export async function registerTalent(input: TalentRegistrationInput) {
       lastName: input.lastName,
       email: input.email,
       passwordHash,
-      sessionTokenHash: hashSessionToken(sessionToken),
-      sessionExpiresAt: new Date(Date.now() + sessionLifetimeMs),
+      verificationTokenHash: hashToken(verificationToken),
+      verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
+      emailOutboxPayloadEncrypted,
     });
 
-    return { user, sessionToken };
+    return { user };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new EmailAlreadyRegisteredError();
@@ -94,7 +118,12 @@ export async function registerTalent(input: TalentRegistrationInput) {
 }
 
 export async function registerCompany(input: CompanyRegistrationInput) {
-  const sessionToken = randomBytes(32).toString("base64url");
+  const verificationToken = randomBytes(32).toString("base64url");
+  const emailConfig = getEmailDeliveryConfig(true);
+  if (!emailConfig) {
+    throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
+  }
+  const emailOutboxPayloadEncrypted = createVerificationEmailPayload(verificationToken, emailConfig);
   const passwordHash = await hashPassword(input.password);
 
   try {
@@ -103,11 +132,12 @@ export async function registerCompany(input: CompanyRegistrationInput) {
       contactName: input.contactName,
       email: input.email,
       passwordHash,
-      sessionTokenHash: hashSessionToken(sessionToken),
-      sessionExpiresAt: new Date(Date.now() + sessionLifetimeMs),
+      verificationTokenHash: hashToken(verificationToken),
+      verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
+      emailOutboxPayloadEncrypted,
     });
 
-    return { user, sessionToken };
+    return { user };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new EmailAlreadyRegisteredError();
@@ -123,11 +153,14 @@ export async function signIn(input: LoginInput) {
   if (!user || !user.isActive || !passwordMatches) {
     throw new InvalidCredentialsError();
   }
+  if (!user.emailVerified) {
+    throw new EmailNotVerifiedError();
+  }
 
   const sessionToken = randomBytes(32).toString("base64url");
   const sessionCreated = await createLoginSession(
     user.id,
-    hashSessionToken(sessionToken),
+    hashToken(sessionToken),
     new Date(Date.now() + sessionLifetimeMs),
   );
 
@@ -145,12 +178,19 @@ export async function signIn(input: LoginInput) {
   };
 }
 
+export async function verifyEmail(input: VerifyEmailInput): Promise<void> {
+  const consumed = await consumeEmailVerificationToken(hashToken(input.token), new Date());
+  if (!consumed) {
+    throw new InvalidEmailVerificationTokenError();
+  }
+}
+
 export async function signOut(sessionToken: string | undefined): Promise<void> {
   if (!sessionToken) {
     return;
   }
 
-  await revokeSessionByTokenHash(hashSessionToken(sessionToken));
+  await revokeSessionByTokenHash(hashToken(sessionToken));
 }
 
 export async function getSessionUser(sessionToken: string | undefined) {
@@ -158,8 +198,8 @@ export async function getSessionUser(sessionToken: string | undefined) {
     return null;
   }
 
-  const user = await findUserForSession(hashSessionToken(sessionToken), new Date());
-  if (!user || !user.isActive) {
+  const user = await findUserForSession(hashToken(sessionToken), new Date());
+  if (!user || !user.isActive || !user.emailVerified) {
     return null;
   }
 
