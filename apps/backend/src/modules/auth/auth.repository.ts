@@ -6,8 +6,9 @@ export type CreateTalentAccountInput = {
   lastName: string;
   email: string;
   passwordHash: string;
-  sessionTokenHash: string;
-  sessionExpiresAt: Date;
+  verificationTokenHash: string;
+  verificationTokenExpiresAt: Date;
+  emailOutboxPayloadEncrypted: string;
 };
 
 export async function createTalentAccount(input: CreateTalentAccountInput) {
@@ -22,10 +23,17 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
           lastName: input.lastName,
         },
       },
-      sessions: {
+      emailVerificationTokens: {
         create: {
-          token: input.sessionTokenHash,
-          expiresAt: input.sessionExpiresAt,
+          tokenHash: input.verificationTokenHash,
+          expiresAt: input.verificationTokenExpiresAt,
+        },
+      },
+      emailOutbox: {
+        create: {
+          recipient: input.email,
+          encryptedPayload: input.emailOutboxPayloadEncrypted,
+          expiresAt: input.verificationTokenExpiresAt,
         },
       },
     },
@@ -39,8 +47,9 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
 
 export type CreateCompanyAccountInput = Omit<CompanyRegistrationInput, "password"> & {
   passwordHash: string;
-  sessionTokenHash: string;
-  sessionExpiresAt: Date;
+  verificationTokenHash: string;
+  verificationTokenExpiresAt: Date;
+  emailOutboxPayloadEncrypted: string;
 };
 
 export async function createCompanyAccount(input: CreateCompanyAccountInput) {
@@ -56,10 +65,17 @@ export async function createCompanyAccount(input: CreateCompanyAccountInput) {
           verificationStatus: "PENDING",
         },
       },
-      sessions: {
+      emailVerificationTokens: {
         create: {
-          token: input.sessionTokenHash,
-          expiresAt: input.sessionExpiresAt,
+          tokenHash: input.verificationTokenHash,
+          expiresAt: input.verificationTokenExpiresAt,
+        },
+      },
+      emailOutbox: {
+        create: {
+          recipient: input.email,
+          encryptedPayload: input.emailOutboxPayloadEncrypted,
+          expiresAt: input.verificationTokenExpiresAt,
         },
       },
     },
@@ -80,6 +96,7 @@ export async function findUserForLogin(email: LoginInput["email"]) {
       password: true,
       role: true,
       isActive: true,
+      emailVerified: true,
     },
   });
 
@@ -93,6 +110,47 @@ export async function findUserForLogin(email: LoginInput["email"]) {
   };
 }
 
+export async function consumeEmailVerificationToken(tokenHash: string, now: Date): Promise<boolean> {
+  return prisma.$transaction(async (transaction) => {
+    const token = await transaction.emailVerificationToken.findFirst({
+      where: {
+        tokenHash,
+        usedAt: null,
+        expiresAt: { gt: now },
+      },
+      select: { id: true, userId: true },
+    });
+
+    if (!token) {
+      return false;
+    }
+
+    const consumed = await transaction.emailVerificationToken.updateMany({
+      where: {
+        id: token.id,
+        usedAt: null,
+        expiresAt: { gt: now },
+      },
+      data: { usedAt: now },
+    });
+
+    if (consumed.count !== 1) {
+      return false;
+    }
+
+    await transaction.user.update({
+      where: { id: token.userId },
+      data: { emailVerified: true },
+    });
+    await transaction.session.updateMany({
+      where: { userId: token.userId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+
+    return true;
+  });
+}
+
 export async function createLoginSession(
   userId: string,
   sessionTokenHash: string,
@@ -100,7 +158,7 @@ export async function createLoginSession(
 ): Promise<boolean> {
   return prisma.$transaction(async (transaction) => {
     const activeUser = await transaction.user.updateMany({
-      where: { id: userId, isActive: true },
+      where: { id: userId, isActive: true, emailVerified: true },
       data: { lastLoginAt: new Date() },
     });
 
@@ -146,6 +204,7 @@ export async function findUserForSession(sessionTokenHash: string, now: Date) {
           email: true,
           role: true,
           isActive: true,
+          emailVerified: true,
         },
       },
     },
