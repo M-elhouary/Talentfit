@@ -3,7 +3,7 @@
 > **READ FIRST — CONTRACT IS DECIDED, NOT A DISCUSSION ITEM.**  
 > Adam (Frontend), Shrimech (Backend), and Jamal Ait Chdid (Database) should build against this shared contract now. Product-facing account names and new API role are **Talent** and **Company**. Do not use “Student” in the UI or new API routes. The database must align its role value to `TALENT`.
 >
-> This is the rebuild contract and supersedes older auth-flow/API text only where it explicitly changes the role name, registration path, career-path requirement, response envelope, or deferral of email verification. Keep the existing API base path, cookie/session security, and general validation/error conventions.
+> This is the rebuild contract and supersedes older auth-flow/API text where it changes the role name, registration path, career-path requirement, response envelope, or email-verification policy. Keep the existing API base path, cookie/session security, and general validation/error conventions.
 
 **Goal:** Deliver working Talent and Company registration, sign-in, persistent browser sessions, and role-based home-page redirects in three days.
 
@@ -13,7 +13,7 @@
 - **Shrimech — Backend**
 - **Jamal Ait Chdid — Database**
 
-**Scope:** Talent/Company sign-up and sign-in, validation and error display, session persistence/check/logout, and redirects. Password recovery, email verification, OAuth, and admin account creation are outside this emergency milestone. Existing admin sign-in and `ADMIN` routing must keep working.
+**Scope:** Talent/Company sign-up, email verification, sign-in, validation and error display, session persistence/check/logout, and redirects. Password recovery, OAuth, and admin account creation are outside this emergency milestone. Existing admin sign-in and `ADMIN` routing must keep working.
 
 ## 1. Frozen API contract — build this, do not wait for another contract meeting
 
@@ -21,9 +21,10 @@ All endpoints are under `/api/v1/auth`. JSON request bodies use `Content-Type: a
 
 | Action | Endpoint | Required request | Success |
 |---|---|---|---|
-| Talent sign-up | `POST /api/v1/auth/register/talent` | `firstName`, `lastName`, `email`, `password` | `201`; establish session; navigate to `/talent` |
-| Company sign-up | `POST /api/v1/auth/register/company` | `companyName`, `contactName`, `email`, `password` | `201`; company verification is `PENDING`; establish session; navigate to `/company` |
+| Talent sign-up | `POST /api/v1/auth/register/talent` | `firstName`, `lastName`, `email`, `password` | `201`; queue verification email; no session |
+| Company sign-up | `POST /api/v1/auth/register/company` | `companyName`, `contactName`, `email`, `password` | `201`; company verification is `PENDING`; queue email; no session |
 | Sign-in | `POST /api/v1/auth/login` | `email`, `password` | `200`; establish session; navigate according to server-returned role |
+| Verify email | `POST /api/v1/auth/verify-email` | `token` | `200`; mark email verified; then sign in |
 | Check current session | `GET /api/v1/auth/session` | Session cookie | `200` with authenticated user, or `401` |
 | Sign-out | `POST /api/v1/auth/logout` | Session cookie | `204`; revoke session and clear cookie |
 
@@ -60,7 +61,7 @@ Sign-in:
 }
 ```
 
-Registration and sign-in return the same user envelope (never include a password, password hash, or session token):
+Sign-in returns the user envelope and sets the session cookie. Registration returns the user and indicates verification is required; it does not set a session cookie:
 
 ```json
 {
@@ -68,11 +69,12 @@ Registration and sign-in return the same user envelope (never include a password
     "id": "uuid",
     "email": "ada@example.com",
     "role": "TALENT"
-  }
+  },
+  "emailVerificationRequired": true
 }
 ```
 
-The session endpoint returns that same `{ "user": { ... } }` envelope. Sign-out returns no body.
+The session endpoint and sign-in return `{ "user": { ... } }`. Sign-out returns no body.
 
 ### Shared behavior and validation
 
@@ -80,15 +82,17 @@ The session endpoint returns that same `{ "user": { ... } }` envelope. Sign-out 
 - Sign-in does **not** take a role. The server finds the account by normalized email and returns its actual role. The frontend must never infer authorization from a selected tab.
 - Normalize email by trimming whitespace and converting to lowercase before uniqueness checks and login lookup.
 - Names are trimmed and must contain 1–100 characters. Email must be valid. Password must be at least 8 characters and contain at least one letter and one number.
-- Unknown email and incorrect password both return the same `401` response. Inactive accounts cannot sign in.
+- Unknown email, incorrect password, and inactive accounts return the same `401` response. A correct password for an unverified account returns `403 EMAIL_NOT_VERIFIED` without creating a session.
 - Duplicate normalized email returns `409`. Invalid request bodies return `422`. Other invalid sessions return `401`.
 - Errors use `{ "error": { "code": "...", "message": "...", "requestId": "..." } }`; validation errors may also include `details: [{ "field": "...", "message": "..." }]`.
-- Successful sign-up and sign-in set an `HttpOnly` cookie named `sid`. It is `SameSite=Lax`, scoped to `/api/v1`, expires after 7 days, and is `Secure` in production (not required on local HTTP).
+- Sign-up returns `503 SERVICE_UNAVAILABLE` without creating an account when SMTP or encrypted-outbox configuration is invalid.
+- Only successful sign-in sets an `HttpOnly` cookie named `sid`. It is `SameSite=Lax`, scoped to `/api/v1`, expires after 7 days, and is `Secure` in production (not required on local HTTP). Sign-up creates no session.
 - Generate a cryptographically random session token; store only its SHA-256 hash in the database. Never return or log the raw token. Logout revokes the current session.
-- Redirect only after a successful response with a valid server-returned role: `TALENT` → `/talent`; `COMPANY` → `/company`; `ADMIN` → `/admin`.
-- Registration and profile/session creation must be atomic: do not leave a user without the corresponding profile or a partially created session if a step fails.
-- New Company profiles start with `verificationStatus: "PENDING"`. Pending Companies can sign in; authorization of company-only product actions is separate from authentication.
-- Email verification is deferred for this milestone. Do not block sign-in on email verification or return a fabricated `emailVerified` field. Add it later with a real token/email workflow.
+- Redirect after successful sign-in with a valid server-returned role: `TALENT` → `/talent`; `COMPANY` → `/company`; `ADMIN` → `/admin`.
+- Registration atomically creates the account/profile, hashed verification token, and encrypted email-outbox entry; it does not create a session.
+- New Company profiles start with `verificationStatus: "PENDING"`. Companies can sign in only after email verification; admin approval remains separate from authentication.
+- Registration creates a cryptographically random email-verification token and stores only its SHA-256 hash with a 24-hour expiry. It atomically queues an encrypted verification email for SMTP delivery with retries. `POST /api/v1/auth/verify-email` consumes the token and marks the email verified; the email link targets the `/verify-email` page, which is not implemented yet. Do not return the raw token or a fabricated `emailVerified` field.
+- Local development sends mail to Mailpit at `http://localhost:8025`. Configure `EMAIL_OUTBOX_ENCRYPTION_KEY` with a unique 32-byte hex key (`openssl rand -hex 32`) and keep it stable while queued emails exist; production must also configure SMTP and `APP_PUBLIC_URL`.
 - Do not create an Organization as a side effect of Company registration unless product requirements explicitly add it; the current auth registration contract only promises a Company profile.
 - Do not add a career path, project, skills, education, CV, or other optional profile data to Talent sign-up. The new Talent profile starts incomplete and can be completed later.
 
@@ -96,9 +100,9 @@ The session endpoint returns that same `{ "user": { ... } }` envelope. Sign-out 
 
 1. The frontend submits JSON to the route above. The backend validates the body and rejects unknown registration fields.
 2. The backend trims names, normalizes email, and validates the password. Database uniqueness is authoritative for duplicate-email races.
-3. The backend hashes the password and creates the user, role profile, and session in one database transaction.
-4. The backend sets the `sid` cookie and returns the safe `{ "user": { "id", "email", "role" } }` envelope.
-5. The frontend validates the returned role and navigates to the matching home route. The cookie, not client-side role state, authenticates the next request.
+3. The backend hashes the password and atomically creates the user, role profile, verification token, and encrypted email-outbox entry; it creates no session.
+4. The backend returns `{ "user": { "id", "email", "role" }, "emailVerificationRequired": true }` without setting a cookie. The UI asks the user to verify their email.
+5. After `POST /api/v1/auth/verify-email` succeeds, the user signs in. Only then does the backend set `sid` and the frontend navigate according to the server-returned role.
 6. On direct navigation or refresh of `/talent` or `/company`, the page calls `GET /api/v1/auth/session`; if unauthenticated, it redirects to `/sign-in`; if authenticated as the other role, it redirects to that role's home.
 7. Sign-out posts to `/api/v1/auth/logout`; on success the frontend returns to `/`. If the request fails, show an error and do not claim the user has signed out.
 
@@ -142,7 +146,7 @@ The current Prisma schema/backend uses the role `STUDENT` and requires `talent_p
 - [ ] Confirm foreign keys and delete behavior: deleting a user cascades profile and session records according to the agreed retention policy. No files/projects are created by this flow.
 - [ ] Provide the approved Prisma schema and migration, plus safe test/rollback instructions. Validate on a development/test database first; do not change shared or production data without approval.
 - [ ] Tell Shrimech when the schema/client is ready and identify any blocking drift immediately. Generate the Prisma client from the approved schema before backend integration.
-- [ ] Record email verification tokens and audit-log persistence as follow-up database work; neither is represented as implemented in this milestone.
+- Email-verification token persistence and queued SMTP delivery are implemented. The verification endpoint/page and audit-log persistence remain follow-up work.
 
 ## 3. Three-day execution checklist
 
@@ -159,7 +163,8 @@ The current Prisma schema/backend uses the role `STUDENT` and requires `talent_p
 
 - [ ] Implement `POST /api/v1/auth/register/talent`; do not expose `/register/student` as the new contract.
 - [ ] Change auth validation/types and account persistence to accept Talent registration without career path.
-- [ ] Return the shared `{ user: ... }` response shape for registration and login; keep the session cookie out of JSON.
+- [ ] Return `{ user: ... }` plus `emailVerificationRequired: true` for registration; create no session until email verification.
+- [ ] Return the shared `{ user: ... }` response shape for login; only verified accounts receive a session cookie.
 - [ ] Confirm session cookie and error behavior match section 1.
 - [ ] Coordinate directly with Jamal on the role migration and nullable career path; do not wait to discover DB incompatibility on Day 2.
 
@@ -223,7 +228,9 @@ The current Prisma schema/backend uses the role `STUDENT` and requires `talent_p
 - [ ] Company signs up with company name, contact name, email, and password.
 - [ ] No sign-up screen or API request requires career path.
 - [ ] API registration routes use `/register/talent` and `/register/company`; persisted public role values are `TALENT` and `COMPANY`.
-- [ ] Each registration creates the account, role profile, and authenticated session successfully or creates none of them.
+- [ ] Each registration creates the account, role profile, verification token, and queued email successfully or creates none of them; no session is created.
+- [ ] Login before email verification returns `403 EMAIL_NOT_VERIFIED`; login after verification succeeds.
+- [ ] Existing sessions are rejected while their user's email is unverified.
 - [ ] Company profile status is `PENDING` on creation.
 - [ ] Login response role determines redirect: `/talent`, `/company`, or `/admin`.
 - [ ] Passwords and raw session tokens are never returned or logged; the cookie is HttpOnly.
@@ -282,27 +289,29 @@ Duplicate registration (`409`):
 }
 ```
 
-Invalid body (`422`) uses `VALIDATION_ERROR` and may include field details. Wrong email/password or an inactive account returns the same safe `401 UNAUTHENTICATED` response. Rate limiting returns `429 RATE_LIMITED`. Unexpected errors return the standard safe `500 INTERNAL_ERROR`; never return stack traces or database details.
+Invalid body (`422`) uses `VALIDATION_ERROR` and may include field details. Wrong email/password or an inactive account returns the same safe `401 UNAUTHENTICATED` response. Correct credentials for an unverified email return `403 EMAIL_NOT_VERIFIED` without creating a session. Rate limiting returns `429 RATE_LIMITED`. Unexpected errors return the standard safe `500 INTERNAL_ERROR`; never return stack traces or database details.
 
 ### Test matrix and release checks
 
 | Test | Expected result |
 |---|---|
-| Talent registration with no `careerPath` | `201`; role `TALENT`; profile career path is null; session cookie set |
+| Talent registration with no `careerPath` | `201`; role `TALENT`; profile career path is null; verification required; no session cookie |
 | Talent registration with unknown field | `422`; no account/profile/session created |
-| Company registration | `201`; role `COMPANY`; profile is `PENDING`; session cookie set |
+| Company registration | `201`; role `COMPANY`; profile is `PENDING`; verification required; no session cookie |
+| Login before email verification | `403 EMAIL_NOT_VERIFIED`; no session created |
+| Login after email verification | `200`; user envelope and session cookie |
 | Duplicate email with case/whitespace variation | `409`; no duplicate account |
 | Password under 8 characters or missing letter/number | `422`; no account |
 | Successful login | `200`; same user envelope; new cookie; `lastLoginAt` updated |
 | Unknown email vs wrong password | Identical status and safe response body (`401`) |
 | Inactive account login | `401`; no active session created |
 | Valid session lookup | `200` with user envelope and authoritative role |
-| Missing, expired, revoked session or inactive session user | `401` |
+| Missing, expired, revoked session or inactive/unverified session user | `401` |
 | Logout followed by replay of old cookie | Logout `204`; replay `401` |
 | Login as Talent/Company/Admin | Frontend redirects respectively to `/talent`, `/company`, `/admin` |
-| New Company before admin approval | Can authenticate; protected Company publishing remains denied by authorization rules |
+| Email-verified Company before admin approval | Can authenticate; protected Company publishing remains denied by authorization rules |
 | Auth rate limit exceeded | `429 RATE_LIMITED`; no credentials in logs |
-| Failure during profile/session insert | Transaction rolls back user/profile/session together |
+| Failure during registration persistence | Transaction rolls back user/profile/verification token/email outbox together |
 
 The backend package currently has typecheck/build scripts but no auth test script was found during review. Shrimech must identify the repository's available test runner and provide a repeatable command; if no runner is configured, explicitly report that limitation and complete the API/database integration matrix before marking the flow verified.
 
@@ -317,9 +326,9 @@ This contract is grounded in the existing auth documentation, API conventions, f
 - Existing frontend role-home routing recognizes `/student` and `STUDENT`; adding `/talent` and `TALENT` is required for the frozen contract.
 - Existing Prisma `talent_profiles.career_path` is non-null and backend writes it; the DB and service must both change before Talent sign-up can pass.
 - The checked-in migration history has used `student_profiles`, unlike the current schema/service's `talent_profiles`; Jamal must verify the live/target database baseline before migration.
-- Existing login creates a 7-day session cookie and returns `{ user: ... }`; registration currently returns a top-level user object. This contract makes registration match login.
+- Login creates a 7-day session cookie and returns `{ user: ... }`; registration returns the user plus `emailVerificationRequired` and creates no session until email verification.
 - Existing Prisma session model lacks `revokedAt`; the auth-flow document specifies revocation. This contract requires the column and real revocation check, rather than only clearing the browser cookie.
-- Existing auth docs expect `emailVerified`, email-verification tokens, `lastLoginAt`, and audit events, but the inspected schema/live database do not provide all of them. This milestone includes `lastLoginAt`; it explicitly defers email verification and audit persistence and must not claim either feature is implemented.
+- This milestone includes `emailVerified`, token generation/storage, queued email delivery, token verification, and a login/session gate for unverified accounts. Audit persistence remains deferred.
 - Existing API conventions specify auth rate limiting, but no auth rate-limiter middleware was found in the inspected backend source; implement the limit in this milestone.
 - Existing frontend auth requests use same-origin relative `/api/v1/...` paths; keep the frontend/backend origin setup compatible with cookie authentication.
 

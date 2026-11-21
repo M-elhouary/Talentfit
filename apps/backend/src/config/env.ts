@@ -12,3 +12,12 @@ export function getPort(value = process.env.PORT): number {
 
   return port;
 }
+
+export function getTrustedProxyCidrs(value = process.env.TRUSTED_PROXY_CIDRS): string[] | false {
+  if (value === undefined || value.trim() === "") {
+    return false;
+  }
+
+  const trustedProxyCidrs = value.split(",").map(cidr => cidr.trim()).filter(Boolean);
+  return trustedProxyCidrs.length > 0 ? trustedProxyCidrs : false;
+}
