@@ -17,6 +17,10 @@ export type LoginInput = {
   password: string;
 };
 
+export type VerifyEmailInput = {
+  token: string;
+};
+
 export type ValidationIssue = {
   field: string;
   message: string;
@@ -34,9 +38,14 @@ export type LoginParseResult =
   | { success: true; data: LoginInput }
   | { success: false; details: ValidationIssue[] };
 
+export type VerifyEmailParseResult =
+  | { success: true; data: VerifyEmailInput }
+  | { success: false; details: ValidationIssue[] };
+
 const talentFields = new Set(["firstName", "lastName", "email", "password"]);
 const companyFields = new Set(["companyName", "contactName", "email", "password"]);
 const loginFields = new Set(["email", "password"]);
+const verifyEmailFields = new Set(["token"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function parseRegistrationObject(value: unknown):
@@ -169,4 +178,28 @@ export function parseLoginBody(value: unknown): LoginParseResult {
     success: true,
     data: { email, password },
   };
+}
+
+export function parseVerifyEmailBody(value: unknown): VerifyEmailParseResult {
+  const parsedObject = parseRegistrationObject(value);
+  if (!parsedObject.success) {
+    return {
+      success: false,
+      details: parsedObject.details,
+    };
+  }
+
+  const body = parsedObject.body;
+  const details = validateAllowedFields(body, verifyEmailFields);
+  const token = typeof body.token === "string" ? body.token : "";
+
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    details.push({ field: "token", message: "must be a valid verification token" });
+  }
+
+  if (details.length > 0) {
+    return { success: false, details };
+  }
+
+  return { success: true, data: { token } };
 }
