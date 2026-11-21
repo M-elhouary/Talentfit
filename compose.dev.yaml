@@ -229,13 +229,11 @@ networks:
   talentfit-shared-net:
     name: talentfit-shared-net
     driver: bridge
-    external: true
 
 
 
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
-    external: true
 
 
   talentfit-front-net:
