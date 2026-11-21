@@ -6,12 +6,14 @@ import {
   logoutController,
   registerCompanyController,
   registerTalentController,
+  verifyEmailController,
 } from "./auth.controller.js";
 
 const authRouter = Router();
 
 authRouter.post("/register/talent", authRateLimit, registerTalentController);
 authRouter.post("/register/company", authRateLimit, registerCompanyController);
+authRouter.post("/verify-email", authRateLimit, verifyEmailController);
 authRouter.post("/login", authRateLimit, loginController);
 authRouter.post("/logout", logoutController);
 authRouter.get("/session", getSessionController);
