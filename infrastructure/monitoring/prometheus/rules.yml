@@ -1,0 +1,57 @@
+groups:
+  - name: Talentfit_host_alerts
+    rules:
+
+      # 1. Host CPU usage
+      - alert: HostHighCpuUsage
+        expr: |
+          100 - (
+            avg by (instance) (
+              rate(node_cpu_seconds_total{mode="idle"}[5m])
+            ) * 100
+          ) > 85
+        for: 5m
+        labels:
+          severity: warning
+          layer: host_os
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "Host CPU utilization exceeded 85%. Current usage: {{ $value | printf \"%.2f\" }}%."
+
+      # 2. Host memory usage
+      - alert: HostOutOfMemory
+        expr: |
+          (
+            1 - (
+              node_memory_MemAvailable_bytes /
+              node_memory_MemTotal_bytes
+            )
+          ) * 100 > 90
+        for: 2m
+        labels:
+          severity: critical
+          layer: host_os
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Host memory utilization exceeded 90%. Current usage: {{ $value | printf \"%.2f\" }}%."
+
+      # 3. Host disk available space
+      - alert: HostLowDiskSpace
+        expr: |
+          (
+            node_filesystem_avail_bytes{
+              mountpoint="/",
+              fstype!=""
+            } /
+            node_filesystem_size_bytes{
+              mountpoint="/",
+              fstype!=""
+            }
+          ) * 100 < 15
+        for: 5m
+        labels:
+          severity: warning
+          layer: host_os
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Root filesystem has less than 15% available space. Current available space: {{ $value | printf \"%.2f\" }}%."
