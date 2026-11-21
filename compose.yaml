@@ -182,5 +182,3 @@ volumes:
   redis_data:
   nginx_certs:
   prometheus_data:
-
-
