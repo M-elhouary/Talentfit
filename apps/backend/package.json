@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "test:auth": "npm run typecheck:tests && node --import tsx --test tests/auth.integration.test.ts tests/auth-rate-limit.test.ts tests/email-outbox-crypto.test.ts",
+    "typecheck:tests": "tsc --ignoreConfig --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --strict --esModuleInterop --skipLibCheck --types node tests/auth.integration.test.ts tests/auth-rate-limit.test.ts tests/email-outbox-crypto.test.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "prisma:generate": "prisma generate",
@@ -14,12 +16,16 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.4",
+    "nodemailer": "^10.6.0",
     "pg": "^8.23.1",
+    "rate-limit-redis": "^6.0.2",
     "redis": "^4.7.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.3",
+    "@types/nodemailer": "^8.0.2",
     "prisma": "^6.19.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

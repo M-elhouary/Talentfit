@@ -25,5 +25,5 @@ Redis with bounded timeouts, returning HTTP 503 if either dependency is
 unavailable. The existing `/health` and `/api/health` paths remain aliases for
 readiness while existing Docker and CI checks are updated.
 
-`POST /api/auth/sign-up` is registered as a scaffold and currently returns
-HTTP 501. It does not create an account or store credentials.
+Authentication routes are not currently registered. Sign-in and sign-up can
+be rebuilt without changing the existing database schema or migrations.
