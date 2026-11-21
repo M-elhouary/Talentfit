@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
-import sun_icon from "../assets/sun_icon.svg";
-import moon_icon from "../assets/moon_icon.svg";
+import sun_icon from "../../assets/sun_icon.svg";
+import moon_icon from "../../assets/moon_icon.svg";
 
 
 type Props = {

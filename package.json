@@ -1,12 +1,15 @@
 {
     "name": "ft-transendence",
     "version": "0.1.0",
-    "private":true,
-    "workspaces":[
+    "private": true,
+    "workspaces": [
         "apps/*",
         "packages/*"
     ],
-    "workspacesnohoist": ["prisma", "@prisma/*"],
+    "workspacesnohoist": [
+        "prisma",
+        "@prisma/*"
+    ],
     "devDependencies": {
         "prisma": "^6.19.3"
     },
@@ -17,5 +20,4 @@
         "build:backend": "npm run build --workspace=apps/backend",
         "prisma:generate": "prisma generate --schema=apps/backend/prisma/schema.prisma"
     }
-
 }

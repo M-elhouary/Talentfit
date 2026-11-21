@@ -1,7 +1,7 @@
 import { BookOpen, CodeXml, Handshake } from "lucide-react";
-import BgImage2 from "../assets/BgImage.png";
-import Title from "../components/Title";
-import ServiceCard from "../components/ServiceCard";
+import BgImage2 from "../../assets/BgImage.png";
+import Title from "./Title";
+import ServiceCard from "./ServiceCard";
 import { motion } from "motion/react";
 
 const Services = () => {

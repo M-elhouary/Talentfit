@@ -1,6 +1,6 @@
 import React from "react";
-import Picture from "../assets/Picture.png"
-import BgImage from "../assets/BgImage.png"
+import Picture from "../../assets/Picture.png"
+import BgImage from "../../assets/BgImage.png"
 import { motion } from "motion/react";
 
 

@@ -1,9 +1,9 @@
 import Title from "./Title"
-import Adam from "../assets/Adam.png"
-import Salah from "../assets/Salah.png"
-import Jamal from "../assets/Jamal.png"
-import Mohamed from "../assets/Mohamed.png"
-import Dryouch from "../assets/Dryouch.png"
+import Adam from "../../assets/Adam.png"
+import Salah from "../../assets/Salah.png"
+import Jamal from "../../assets/Jamal.png"
+import Mohamed from "../../assets/Mohamed.png"
+import Dryouch from "../../assets/Dryouch.png"
 
 const Teams = () => {
     return (

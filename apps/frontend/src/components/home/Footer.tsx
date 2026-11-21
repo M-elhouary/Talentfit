@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-import LightLogo from "../assets/logo_light.png";
-import DarkLogo from "../assets/logo_dark.png";
-import Fb from "../assets/facebook_icon.svg";
-import X from "../assets/twitter_icon.svg";
-import Lik from "../assets/linkedin_icon.svg";
-import INSTA from "../assets/instagram_icon.svg";
+import LightLogo from "../../assets/logo_light.png";
+import DarkLogo from "../../assets/logo_dark.png";
+import Fb from "../../assets/facebook_icon.svg";
+import X from "../../assets/twitter_icon.svg";
+import Lik from "../../assets/linkedin_icon.svg";
+import INSTA from "../../assets/instagram_icon.svg";
 import { motion } from "motion/react";
 
 type FooterPropes = {

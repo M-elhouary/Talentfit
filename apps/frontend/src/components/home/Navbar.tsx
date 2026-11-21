@@ -1,6 +1,6 @@
-import LightLogo from "../assets/logo_light.png";
-import DarkLogo from "../assets/logo_dark.png";
-import arrow_icon from "../assets/arrow_icon.svg";
+import LightLogo from "../../assets/logo_light.png";
+import DarkLogo from "../../assets/logo_dark.png";
+import arrow_icon from "../../assets/arrow_icon.svg";
 import ThemeToggelBtn from "./ThemeToggelBtn";
 import { motion } from "motion/react";
 
@@ -37,7 +37,7 @@ const Navbar = ({theme, setTheme, setFlipped} : NavbarProps) => {
         
         <ThemeToggelBtn theme={theme} setTheme={setTheme}/>
 
-        <a href="#login" className="text-sm max-sm:hidden flex
+        <a href="#login" className="text-sm relative flex
         items-center gap-2 bg-primary text-white px-6 py-2 rounded-full
         cursor-pointer hover:scale-103 transition-all">
                 Connect <img src={arrow_icon} width={14} alt=""/>
