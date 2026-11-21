@@ -55,16 +55,3 @@ groups:
         annotations:
           summary: "Low disk space on {{ $labels.instance }}"
           description: "Root filesystem has less than 15% available space. Current available space: {{ $value | printf \"%.2f\" }}%."
-
-
-  # - name: Talentfit_test_alerts
-  #   rules:
-  #     - alert: TalentfitTestAlert
-  #        expr: vector(1)
-  #       for: 0s
-  #       labels:
-  #         severity: warning
-  #         layer: test
-  #       annotations:
-  #         summary: "Talentfit monitoring test"
-  #         description: "Testing the Prometheus alerting pipeline."
