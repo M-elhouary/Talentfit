@@ -51,7 +51,7 @@ help: ## Show this help message
 	@echo "║  NOTES                                                           ║"
 	@echo "║  ─────────────────────────────────────────────────────────       ║"
 	@echo "║  • Dev uses: compose.dev.yaml                                    ║"
-	@echo "║  • Prod uses: compose.yaml                                       ║"
+	@echo "║  • Prod uses: compose.prod.yaml                                       ║"
 	@echo "║  • Both share: infrastructure/monitoring/compose.monitoring.yml  ║"
 	@echo "║  • .env file required in project root                            ║"
 	@echo "║                                                                  ║"
