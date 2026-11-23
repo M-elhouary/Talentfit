@@ -71,7 +71,7 @@ jobs:
       - name: Docker build images
         run: |
           docker buildx bake \
-            --file compose.yaml \
+            --file compose.prod.yaml \
             --load \
             --set '*.cache-from=type=gha' \
             --set '*.cache-to=type=gha,mode=max'
@@ -80,32 +80,32 @@ jobs:
         run: docker compose --env-file .env -p ft_transcendence-ci -f compose.dev.yaml config
         
       - name: Docker compose prod config check 
-        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml config
+        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml config
 
       - name: Docker compose monitoring config check 
         run: docker compose --env-file .env -p ft_transcendence-ci -f infrastructure/monitoring/compose.monitoring.yml config
 
       - name: Docker up containers and wait for health
         run: |
-          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml \
             up -d --force-recreate --remove-orphans --wait --wait-timeout 120
-          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml \
             port frontend 443
 
       - name: Test API backend container
-        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T backend wget -qO- http://127.0.0.1:${{ env.BACKEND_PORT }}/api/health | grep -q '"status":"ok"'
+        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml exec -T backend wget -qO- http://127.0.0.1:${{ env.BACKEND_PORT }}/api/health | grep -q '"status":"ok"'
 
       - name: Test frontend container
-        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T frontend wget --no-check-certificate -qO- https://127.0.0.1/ | grep -q '<div id="root">'
+        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml exec -T frontend wget --no-check-certificate -qO- https://127.0.0.1/ | grep -q '<div id="root">'
 
       - name: Test AI service container
         run: |
-          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T ai-service \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml exec -T ai-service \
             python -c "import urllib.request; response = urllib.request.urlopen('http://127.0.0.1:${{ env.AI_SERVICE_PORT }}/health'); assert response.status == 200"
 
       - name: Test database container
         run: |
-          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T db \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml exec -T db \
             sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
       - name: Test frontend through Nginx
@@ -119,8 +119,8 @@ jobs:
               break
             fi
             if [ "$attempt" -eq 10 ]; then
-              docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml ps -a
-              docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml logs --no-color frontend
+              docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml ps -a
+              docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml logs --no-color frontend
               exit 1
             fi
             sleep 2
@@ -151,11 +151,11 @@ jobs:
           print("API health check passed successfully")
           PY
       - name: Test Redis container
-        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T redis redis-cli ping | grep -q PONG
+        run: docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml exec -T redis redis-cli ping | grep -q PONG
 
       - name: Check database readiness
         run: |
-          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml exec -T db \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml exec -T db \
             sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
       - name: Liveness check for backend container
@@ -208,12 +208,12 @@ jobs:
       - name: Show container status and logs on failure
         if: failure()
         run: |
-          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml ps -a
-          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml ps -a
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml \
             logs --no-color --tail=100
 
       - name: Remove CI containers and volumes
         if: always()
         run: |
-          docker compose --env-file .env -p ft_transcendence-ci -f compose.yaml \
+          docker compose --env-file .env -p ft_transcendence-ci -f compose.prod.yaml \
             down --volumes --remove-orphans
