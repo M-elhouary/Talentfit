@@ -557,6 +557,16 @@ and its dependencies run inside containers.
 | api | Runs the Express API through tsx watch | api:3000 |
 | db | Stores application data in PostgreSQL | db:5432 |
 
+#### Request flow diagram
+
+```text
+Browser
+   │
+   ├─── HTTP  : localhost:8081 ──→ nginx :80 ──→ api :3000 / web :5173
+   │
+   └─── HTTPS : localhost:8443 ──→ nginx :443 (SSL) ──→ api :3000 / web :5173
+```
+
 Open the application at:
 
 http://localhost:8081
@@ -568,8 +578,17 @@ Nginx forwards:
 
 React runs in the browser. The `web` container serves the frontend code.
 
-The browser does not connect directly to PostgreSQL.
-The API handles database access.
+The browser does not connect directly to PostgreSQL. The API handles database access.
+
+#### HTTPS setup
+
+**Development** uses HTTP only — Nginx listens on port 80 internally and is exposed as `localhost:8081`. No certificate is required.
+
+**Production** uses HTTPS via a self-signed certificate mounted from the `nginx_certs` volume:
+- Nginx listens on port 443 (internal) → exposed to host as `localhost:8443`
+- HTTP on port 80 is automatically redirected to HTTPS with a `308` status code
+- Use `-k` with `curl` to bypass the self-signed cert warning, or import the cert into your OS trust store for browser use
+
 
 ### 2. Infrastructure files
 
@@ -657,6 +676,36 @@ Expected response:
 
 This endpoint confirms the API responds. It does not test
 database queries.
+
+### 4b. Testing HTTP and HTTPS endpoints
+
+**Development — HTTP only**
+
+```bash
+# Frontend + API via Nginx reverse proxy on port 8081
+curl -i http://localhost:8081/api/health   # API health check
+curl -i http://localhost:8081              # Frontend page
+```
+
+Mailpit (dev email inspector):
+
+```bash
+open http://localhost:8025
+```
+
+**Production-style — HTTP and HTTPS**
+
+```bash
+# HTTP (port 8081)
+curl -i http://localhost:8081/api/health
+curl -i http://localhost:8081
+
+# HTTPS (port 8443, bypass self-signed cert verification with -k)
+curl -k https://localhost:8443/api/health
+curl -k https://localhost:8443
+```
+
+> **Note:** Production uses a self-signed certificate mounted from the `nginx_certs` volume. Use `-k` with `curl` to skip verification, or import the certificate into your OS trust store for a real browser experience.
 
 ### 5. Frontend developers
 
@@ -920,6 +969,45 @@ Our development commands explicitly use:
 
 Keep these options in commands so you target the correct environment.
 
+---
+
+## 12. Makefile — Quick automation shortcuts
+
+The project includes a `Makefile` with shortcuts for common Docker Compose operations. Run `make help` to see all available targets.
+
+### Development
+
+```bash
+make dev-up        # Start dev + monitoring containers
+make dev-down      # Stop dev + monitoring containers
+make dev-clean     # Stop + remove volumes/images/orphans
+make dev-re        # Full rebuild (down → clean → up)
+make dev-logs      # Follow logs from all dev services
+make dev-ps        # Show status of running dev services
+make dev-net       # List dev & monitoring networks
+make dev-v         # List dev & monitoring volumes
+```
+
+### Production
+
+```bash
+make prod-up       # Start production + monitoring
+make prod-down     # Stop production + monitoring
+make prod-clean    # Stop + remove volumes/images/orphans
+make prod-re       # Full rebuild (down → clean → up)
+make prod-logs     # Follow logs from all prod services
+make prod-ps       # Show status of running prod services
+make prod-net      # List prod & monitoring networks
+make prod-v        # List prod & monitoring volumes
+```
+
+### Default target
+
+Running `make` without any argument displays the full help page:
+
+```bash
+make
+```
 
 
 The current Compose environment runs `frontend`, `backend`, `nginx`, and `db`.
