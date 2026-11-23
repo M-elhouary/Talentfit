@@ -74,6 +74,7 @@ services:
        - discord_webhook_url
      volumes:
        - ./prometheus/alertmanager.yml:/etc/prometheus/alertmanager.yml:ro
+       - alertmanager_data:/alertmanager
      command:
         - '--config.file=/etc/prometheus/alertmanager.yml'
      networks:
@@ -98,6 +99,7 @@ networks:
 
 volumes:
   prometheus_data:
+  alertmanager_data:
 
 secrets:
     discord_webhook_url:
