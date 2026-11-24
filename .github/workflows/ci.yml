@@ -1,15 +1,16 @@
-name: ft_transcendence CI
+name: talentfit CI
 on:
   push:
-    branches: [main, develop]
+    branches: [main, dev]
   pull_request:
-    branches: [main, develop]
+    branches: [main, dev]
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  code-checks:
+    name: Code checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -40,6 +41,15 @@ jobs:
       - name: Build frontend
         run: npm run build --workspace=apps/frontend
 
+  ai-tests:
+    name: AI service tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Setup Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -51,6 +61,59 @@ jobs:
       - name: Test AI service
         working-directory: apps/ai-service
         run: python -m pytest tests -q
+
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/talentfit_test
+      AUTH_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/talentfit_test
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: talentfit_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d talentfit_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate --workspace=apps/backend
+
+      - name: Apply database migrations
+        run: |
+          npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
+
+      - name: Test backend
+        run: npm run test:auth --workspace=apps/backend
+
+  docker-smoke-tests:
+    name: Docker smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Create environment file
         run: cp .env.example .env
@@ -103,6 +166,9 @@ jobs:
           docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml exec -T ai-service \
             python -c "import urllib.request; response = urllib.request.urlopen('http://127.0.0.1:${{ env.AI_SERVICE_PORT }}/health'); assert response.status == 200"
 
+      - name: Test Redis container
+        run: docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml exec -T redis redis-cli ping | grep -q PONG
+
       - name: Test database container
         run: |
           docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml exec -T db \
@@ -131,9 +197,8 @@ jobs:
       - name: Test backend through Nginx
         shell: bash
         run: |
-          mkdir -p tmp
           curl --fail --silent --show-error --insecure --max-time 10 \
-            https://127.0.0.1:${{ env.HTTPS_HOST_PORT }}/api/health \
+            "https://127.0.0.1:${HTTPS_HOST_PORT}/api/health" \
             -o tmp/backend.response.json
 
           python3 - <<'PY'
@@ -150,20 +215,12 @@ jobs:
 
           print("API health check passed successfully")
           PY
-      - name: Test Redis container
-        run: docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml exec -T redis redis-cli ping | grep -q PONG
 
-      - name: Check database readiness
-        run: |
-          docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml exec -T db \
-            sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-
-      - name: Liveness check for backend container
+      - name: Liveness check for backend through Nginx
         shell: bash
         run: |
-          mkdir -p tmp
           curl --fail --silent --show-error --insecure --max-time 10 \
-            https://127.0.0.1:${{ env.HTTPS_HOST_PORT }}/api/health/live/ \
+            "https://127.0.0.1:${HTTPS_HOST_PORT}/api/health/live/" \
             -o tmp/backend.response.json
 
           python3 - <<'PY'
@@ -178,16 +235,14 @@ jobs:
           if body.get("status") != "ok" or body.get("service") != "ok":
               raise SystemExit("Unexpected API health response")
 
-          print("API health check passed successfully")
+          print("API liveness check passed successfully")
           PY
-
 
       - name: Readiness check for backend container
         shell: bash
         run: |
-          mkdir -p tmp
           curl --fail --silent --show-error --insecure --max-time 10 \
-            https://127.0.0.1:${{ env.HTTPS_HOST_PORT }}/api/health/ready/ \
+            "https://127.0.0.1:${HTTPS_HOST_PORT}/api/health/ready/" \
             -o tmp/backend.response.json
 
           python3 - <<'PY'
@@ -215,5 +270,7 @@ jobs:
       - name: Remove CI containers and volumes
         if: always()
         run: |
-          docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml \
-            down --volumes --remove-orphans
+          if [ -f .env ]; then
+            docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml \
+              down --volumes --remove-orphans
+          fi
