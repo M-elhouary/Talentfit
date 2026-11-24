@@ -369,8 +369,8 @@ if (!authTestDatabaseUrl) {
     });
     assert.ok(afterLogin.lastLoginAt instanceof Date);
     assert.equal(afterLogin.sessions.length, 2);
-    assert.equal(afterLogin.sessions.filter(session => session.revokedAt === null).length, 1);
-    assert.ok(afterLogin.sessions.some(session =>
+    assert.equal(afterLogin.sessions.filter((session: any) => session.revokedAt === null).length, 1);
+    assert.ok(afterLogin.sessions.some((session: any) =>
       session.token === createHash("sha256").update(login.sessionToken).digest("hex"),
     ));
 
