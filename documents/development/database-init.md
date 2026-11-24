@@ -339,7 +339,7 @@ This command:
 
 ```bash
 # Development
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 
 # Production
@@ -350,7 +350,7 @@ docker compose -f compose.yaml exec backend \
 **Option B — One-off container (recommended for CI/CD):**
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml run --rm backend \
+docker compose -p talentfit_dev -f compose.dev.yaml run --rm backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 ```
 
@@ -370,14 +370,14 @@ cp .env.example .env
 # Edit .env — set real passwords for POSTGRES_PASSWORD and APP_DB_PASSWORD
 
 # 2. Start all services (builds images on first run)
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --build --wait
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
 
 # 3. Wait for db to be healthy (--wait handles this, but to verify manually):
-docker compose -p transcendence-dev -f compose.dev.yaml ps
+docker compose -p talentfit_dev -f compose.dev.yaml ps
 # Look for: data_base_dev ... healthy
 
 # 4. Run Prisma migrations to create application tables
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 
 # 5. Verify the API is working
@@ -441,12 +441,12 @@ cp .env.example .env
 #   APP_DB_PASSWORD=<openssl rand -hex 32>
 
 # 2. Start the database first
-docker compose -p transcendence-dev -f compose.dev.yaml up -d db
+docker compose -p talentfit_dev -f compose.dev.yaml up -d db
 # Wait for it to be healthy
-docker compose -p transcendence-dev -f compose.dev.yaml ps
+docker compose -p talentfit_dev -f compose.dev.yaml ps
 
 # 3. Check the init scripts ran successfully
-docker compose -p transcendence-dev -f compose.dev.yaml logs db
+docker compose -p talentfit_dev -f compose.dev.yaml logs db
 # You should see:
 #   Starting PostgreSQL...
 #   PostgreSQL is ready!
@@ -458,14 +458,14 @@ docker compose -p transcendence-dev -f compose.dev.yaml logs db
 #   Initialization scripts completed!
 
 # 4. Start the rest of the services
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --build --wait
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
 
 # 5. Run Prisma migrations
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 
 # 6. Verify tables were created
-docker compose -p transcendence-dev -f compose.dev.yaml exec db \
+docker compose -p talentfit_dev -f compose.dev.yaml exec db \
   psql -U transcendence_api -d transcendence -c '\dt'
 # You should see: users, sessions, student_profiles, company_profiles,
 # organizations, organization_members, files, labs, lab_versions,
@@ -480,10 +480,10 @@ On subsequent starts (database volume already exists):
 
 ```bash
 # Start everything — init scripts re-run automatically (idempotent)
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --wait
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --wait
 
 # If there are new migrations (after a git pull), apply them:
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 ```
 
@@ -498,13 +498,13 @@ To completely wipe and start fresh:
 
 ```bash
 # Stop everything and delete the database volume
-docker compose -p transcendence-dev -f compose.dev.yaml down -v
+docker compose -p talentfit_dev -f compose.dev.yaml down -v
 
 # Start fresh
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --build --wait
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
 
 # Re-run migrations
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 ```
 
@@ -521,7 +521,7 @@ docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
 
 ```bash
 # Check init script output
-docker compose -p transcendence-dev -f compose.dev.yaml logs db
+docker compose -p talentfit_dev -f compose.dev.yaml logs db
 ```
 
 **Common causes:**
@@ -534,7 +534,7 @@ docker compose -p transcendence-dev -f compose.dev.yaml logs db
 
 ```bash
 # Check what migrations are pending
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate status --schema=apps/backend/prisma/schema.prisma
 ```
 
@@ -547,11 +547,11 @@ docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
 
 ```bash
 # Verify the app role can connect
-docker compose -p transcendence-dev -f compose.dev.yaml exec db \
+docker compose -p talentfit_dev -f compose.dev.yaml exec db \
   psql -U transcendence_api -d transcendence -c 'SELECT current_user, current_database();'
 
 # If that fails, check with the admin user
-docker compose -p transcendence-dev -f compose.dev.yaml exec db \
+docker compose -p talentfit_dev -f compose.dev.yaml exec db \
   psql -U postgres -d transcendence -c "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname = 'transcendence_api';"
 ```
 
@@ -589,21 +589,21 @@ sudo systemctl stop postgresql
 # ─── DEVELOPMENT ───────────────────────────────────────────────
 # First time
 cp .env.example .env                          # Configure passwords
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --build --wait
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 
 # After git pull (new migrations)
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 
 # Check db logs
-docker compose -p transcendence-dev -f compose.dev.yaml logs db
+docker compose -p talentfit_dev -f compose.dev.yaml logs db
 
 # Reset database
-docker compose -p transcendence-dev -f compose.dev.yaml down -v
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --build --wait
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml down -v
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 
 # ─── PRODUCTION ────────────────────────────────────────────────
