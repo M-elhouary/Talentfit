@@ -246,12 +246,25 @@ if (!authTestDatabaseUrl) {
     if (!first.success || !duplicate.success) return;
 
     await registerTalent(first.data);
+    const verificationTokenCountBeforeDuplicate = await prisma.emailVerificationToken.count({
+      where: { user: { email } },
+    });
+    const emailOutboxCountBeforeDuplicate = await prisma.emailOutbox.count({
+      where: { recipient: email },
+    });
+
     await assert.rejects(registerCompany(duplicate.data), EmailAlreadyRegisteredError);
     assert.equal(await prisma.user.count({ where: { email } }), 1);
     assert.equal(await prisma.companyProfile.count({ where: { user: { email } } }), 0);
     assert.equal(await prisma.session.count({ where: { user: { email } } }), 0);
-    assert.equal(await prisma.emailVerificationToken.count({ where: { user: { email } } }), 0);
-    assert.equal(await prisma.emailOutbox.count({ where: { recipient: email } }), 0);
+    assert.equal(
+      await prisma.emailVerificationToken.count({ where: { user: { email } } }),
+      verificationTokenCountBeforeDuplicate,
+    );
+    assert.equal(
+      await prisma.emailOutbox.count({ where: { recipient: email } }),
+      emailOutboxCountBeforeDuplicate,
+    );
   });
 
   test("email verification accepts valid tokens once and rejects expired or reused tokens", async (context) => {
