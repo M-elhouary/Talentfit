@@ -652,7 +652,7 @@ Replace the password placeholders in `.env`:
 Start the environment:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --build --wait
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
 ```
 
 The first startup builds the images, installs dependencies inside
@@ -827,10 +827,10 @@ Database startup is executed in **two sequential phases**:
 **During local development:**
 ```bash
 # 1. Start all containers (db runs Phase 1 automatically)
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --build --wait
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
 
 # 2. Run Phase 2 (Prisma migrations to create/update tables)
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 ```
 
@@ -844,7 +844,7 @@ docker compose -f compose.yaml exec backend \
 **Verifying the database:**
 ```bash
 # Connect with the application role
-docker compose -p transcendence-dev -f compose.dev.yaml exec db \
+docker compose -p talentfit_dev -f compose.dev.yaml exec db \
   psql -U transcendence_api -d transcendence
 
 # List all tables inside psql
@@ -881,13 +881,13 @@ npm install <package-name> --workspace=apps/frontend
 Then rebuild the affected container:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --build backend
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build backend
 ```
 
 Or:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --build frontend
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build frontend
 ```
 
 The current mounts share source files, not package manifests.
@@ -910,7 +910,7 @@ not a persistent way to update the repository's dependency files.
 Restart development Nginx after editing its configuration:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml restart nginx
+docker compose -p talentfit_dev -f compose.dev.yaml restart nginx
 ```
 
 ### 10. Daily commands
@@ -918,37 +918,37 @@ docker compose -p transcendence-dev -f compose.dev.yaml restart nginx
 Start or apply configuration changes:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml up -d --wait
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --wait
 ```
 
 View service status:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml ps
+docker compose -p talentfit_dev -f compose.dev.yaml ps
 ```
 
 Follow application logs:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml logs -f frontend backend
+docker compose -p talentfit_dev -f compose.dev.yaml logs -f frontend backend
 ```
 
 Follow database logs:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml logs -f db
+docker compose -p talentfit_dev -f compose.dev.yaml logs -f db
 ```
 
 Open an API shell:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml exec backend sh
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend sh
 ```
 
 Stop the environment while keeping database data:
 
 ```bash
-docker compose -p transcendence-dev -f compose.dev.yaml down
+docker compose -p talentfit_dev -f compose.dev.yaml down
 ```
 
 Do not add `--volumes` unless you intend to delete the development
@@ -964,7 +964,7 @@ Source edits are not automatically reflected in running production images.
 Our development commands explicitly use:
 
 ```text
--p transcendence-dev -f compose.dev.yaml
+-p talentfit_dev -f compose.dev.yaml
 ```
 
 Keep these options in commands so you target the correct environment.
