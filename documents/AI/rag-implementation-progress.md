@@ -1,6 +1,6 @@
 # RAG Implementation Progress
 
-This document explains the AI/RAG work completed so far in the `ft-transcendence` project. It is written as a learning and team handoff document for the AI owner.
+This document explains the AI/RAG work completed so far in the TalentFit project. It is written as a technical handoff document for the AI service.
 
 The current implementation is the first foundation step. It can call OpenRouter, but it is not fully RAG yet because document ingestion, retrieval, embeddings, and source grounding are still pending.
 
@@ -32,14 +32,14 @@ The AI service does not replace the backend. The backend remains the trusted app
 
 The original proposal is documented in [rag_interview_preparation.md](./rag_interview_preparation.md).
 
-Its goal is to help a student prepare for a technical interview by:
+Its goal is to help a talent prepare for a technical interview by:
 
 1. Showing a curated checklist for a role.
-2. Letting the student ask questions about a topic.
+2. Letting the talent ask questions about a topic.
 3. Retrieving relevant technical material.
 4. Giving the retrieved material to a language model.
 5. Returning an understandable answer with source references.
-6. Optionally tracking which topics the student reviewed.
+6. Optionally tracking which topics the talent reviewed.
 
 The checklist and reviewed-topic progress are normal application features. They belong to the main API and database. The AI/RAG part is specifically responsible for grounded technical explanations.
 
@@ -61,7 +61,7 @@ The main API will eventually call the AI service internally:
 Frontend
     ↓
 Node API
-    ├── authenticate the student
+    ├── authenticate the talent
     ├── authorize access
     ├── validate the request
     └── call the internal AI service
@@ -140,7 +140,7 @@ This will own:
 - Curated topic checklists.
 - Topic descriptions.
 - Topic importance levels.
-- Per-student reviewed status.
+- Per-talent reviewed status.
 - Progress queries and updates.
 
 This data belongs in the main PostgreSQL database and should be implemented by the backend/database owners.
@@ -372,14 +372,14 @@ The AI owner is responsible for:
 The AI owner should not independently implement:
 
 - User authentication.
-- Student authorization.
+- Talent authorization.
 - PostgreSQL application migrations.
 - Frontend screens.
 - Docker production operations.
 
 ### Backend owner
 
-The backend owner integrates the AI service through the authenticated API gateway. The backend decides whether a student may use the feature.
+The backend owner integrates the AI service through the authenticated API gateway. The backend decides whether a talent may use the feature.
 
 ### Database owner
 
