@@ -81,7 +81,7 @@ services:
       - ./apps/frontend/src:/app/apps/frontend/src:ro
       - ./apps/frontend/index.html:/app/apps/frontend/index.html:ro
       - ./apps/frontend/vite.config.ts:/app/apps/frontend/vite.config.ts:ro
-      - ./apps/frontend/vite.config.ts:/app/apps/frontend/vite.config.ts:ro
+      - frontend_node_modules:/app/frontend/node_modules
 
     healthcheck:
       test:
@@ -129,7 +129,8 @@ services:
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${RV_PRX_HTTP_HOST_PORT}}
       EMAIL_OUTBOX_ENCRYPTION_KEY: ${EMAIL_OUTBOX_ENCRYPTION_KEY:-}
     volumes:
-      - ./apps/backend/src:/app/apps/backend/src:ro
+      - ./apps/backend:/app/apps/backend:ro
+      - backend_node_modules:/app/backend/node_modules
     depends_on:
       db:
         condition: service_healthy
@@ -241,6 +242,8 @@ networks:
     driver: bridge
 
 volumes:
+  frontend_node_modules:
+  backend_node_modules:
   postgres_data:
   redis_data:
   prometheus_data:
