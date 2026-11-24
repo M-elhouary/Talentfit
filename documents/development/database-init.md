@@ -1,6 +1,6 @@
 # Database Initialization & Startup Guide
 
-**Audience:** DevOps (Mohamed), Backend (Salah), and anyone deploying TalentFit  
+**Audience:** Infrastructure and backend contributors
 **Last Updated:** 2026-11-09
 
 ---
@@ -84,7 +84,7 @@ DevOps engineers and developers often ask about the specific Postgres commands i
 
 ### 3.1 `entrypoint.sh` — Container Bootstrap
 
-**Path:** [`infrastructure/postgres/entrypoint.sh`](file:///home/crouns/Desktop/Talentfit/infrastructure/postgres/entrypoint.sh)  
+**Path:** [`infrastructure/postgres/entrypoint.sh`](../../infrastructure/postgres/entrypoint.sh)
 **Owner:** Infra (DevOps)
 
 ```sh
@@ -144,7 +144,7 @@ wait $PG_PID
 
 ### 3.2 `init/00-init.sh` — Database User, Roles & Least-Privilege Grants
 
-**Path:** [`infrastructure/postgres/init/00-init.sh`](file:///home/crouns/Desktop/Talentfit/infrastructure/postgres/init/00-init.sh)  
+**Path:** [`infrastructure/postgres/init/00-init.sh`](../../infrastructure/postgres/init/00-init.sh)
 **Owner:** DB / Security
 
 #### Command 1: Environment Validation
@@ -218,7 +218,7 @@ EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT ALL 
 
 ### 3.3 `init/00-init.sql` — Extensions & Schema Hardening
 
-**Path:** [`infrastructure/postgres/init/00-init.sql`](file:///home/crouns/Desktop/Talentfit/infrastructure/postgres/init/00-init.sql)  
+**Path:** [`infrastructure/postgres/init/00-init.sql`](../../infrastructure/postgres/init/00-init.sql)
 **Owner:** DB / Security
 
 ```sql
@@ -467,7 +467,7 @@ docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
 # 6. Verify tables were created
 docker compose -p talentfit_dev -f compose.dev.yaml exec db \
   psql -U transcendence_api -d transcendence -c '\dt'
-# You should see: users, sessions, student_profiles, company_profiles,
+# You should see: users, sessions, talent_profiles, company_profiles,
 # organizations, organization_members, files, labs, lab_versions,
 # workspace_templates, workspaces, opportunities, _prisma_migrations
 ```
@@ -572,14 +572,14 @@ sudo systemctl stop postgresql
 
 | File | Owner | Purpose | Runs when |
 |------|-------|---------|-----------|
-| [`infrastructure/postgres/entrypoint.sh`](file:///home/crouns/Desktop/Talentfit/infrastructure/postgres/entrypoint.sh) | Infra | Starts Postgres, waits for ready, executes init scripts | Every `db` container start |
-| [`infrastructure/postgres/init/00-init.sh`](file:///home/crouns/Desktop/Talentfit/infrastructure/postgres/init/00-init.sh) | DB/Security | Creates `APP_DB_USER` role with least-privilege grants | Every `db` container start (idempotent) |
-| [`infrastructure/postgres/init/00-init.sql`](file:///home/crouns/Desktop/Talentfit/infrastructure/postgres/init/00-init.sql) | DB/Security | Installs `pgcrypto` extension, hardens schema permissions | Every `db` container start (idempotent) |
-| [`apps/backend/prisma/schema.prisma`](file:///home/crouns/Desktop/Talentfit/apps/backend/prisma/schema.prisma) | DB/Backend | Source of truth for all application tables | Used by `prisma migrate` commands |
-| [`apps/backend/prisma/migrations/`](file:///home/crouns/Desktop/Talentfit/apps/backend/prisma/migrations/) | DB/Backend | Versioned SQL migration files | Applied by `prisma migrate deploy` |
-| [`.env.example`](file:///home/crouns/Desktop/Talentfit/.env.example) | Shared | Template for required environment variables | Reference only |
-| [`compose.dev.yaml`](file:///home/crouns/Desktop/Talentfit/compose.dev.yaml) | Infra | Development Docker Compose — wires volumes and env vars | `docker compose up` |
-| [`compose.yaml`](file:///home/crouns/Desktop/Talentfit/compose.yaml) | Infra | Production Docker Compose | `docker compose up` |
+| [`infrastructure/postgres/entrypoint.sh`](../../infrastructure/postgres/entrypoint.sh) | Infra | Starts Postgres, waits for ready, executes init scripts | Every `db` container start |
+| [`infrastructure/postgres/init/00-init.sh`](../../infrastructure/postgres/init/00-init.sh) | DB/Security | Creates `APP_DB_USER` role with least-privilege grants | Every `db` container start (idempotent) |
+| [`infrastructure/postgres/init/00-init.sql`](../../infrastructure/postgres/init/00-init.sql) | DB/Security | Installs `pgcrypto` extension, hardens schema permissions | Every `db` container start (idempotent) |
+| [`apps/backend/prisma/schema.prisma`](../../apps/backend/prisma/schema.prisma) | DB/Backend | Source of truth for all application tables | Used by `prisma migrate` commands |
+| [`apps/backend/prisma/migrations/`](../../apps/backend/prisma/migrations/) | DB/Backend | Versioned SQL migration files | Applied by `prisma migrate deploy` |
+| [`.env.example`](../../.env.example) | Shared | Template for required environment variables | Reference only |
+| [`compose.dev.yaml`](../../compose.dev.yaml) | Infra | Development Docker Compose — wires volumes and env vars | `docker compose up` |
+| [`compose.yaml`](../../compose.yaml) | Infra | Production Docker Compose | `docker compose up` |
 
 ---
 

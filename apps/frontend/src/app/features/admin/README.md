@@ -4,7 +4,7 @@ Ported from `pixel-by-pixel-showcase` and kept desktop-only (minimum width 1280p
 Start with `npm run dev:frontend` and open `/admin`.
 
 Routes: `/admin`, `/admin/users`, `/admin/companies`, `/admin/challenges`,
-`/admin/submissions`, `/admin/reports`, `/admin/audit`, `/admin/settings`.
+The Stitch Remix does not define an admin landing page. Admin routes and verification workflows remain deferred.
 
 All mock records, metrics, charts, notifications, administrator identity, and
 settings values have been removed. Unavailable totals display `—` rather than

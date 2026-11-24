@@ -1,9 +1,9 @@
 # GitHub Workflow and CI/CD Guidelines
 
-**Project:** ft_transcendence — Interview Preparation & Company Labs Platform
-**Target Audience:** All Development Team Members
+**Project:** TalentFit Interview Preparation Platform
+**Target Audience:** Project contributors
 
-This document outlines how our team uses Git, GitHub, and GitHub Actions to collaborate safely, prevent merge conflicts, and ensure we always have a working product for our 42 peer evaluations.
+This document outlines how contributors use Git, GitHub, and GitHub Actions to collaborate safely, prevent merge conflicts, and keep the product working.
 
 ---
 
@@ -15,7 +15,7 @@ We use a Gitflow-inspired branching model to keep our code stable.
 *   **`dev` branch:** This is the **Integration** branch. All completed features are merged here first. This allows us to test how the Frontend, Backend, and shared Infrastructure work together before putting it into `main`.
 *   **Feature Branches:** All active development happens here. Branch off of `dev`.
     *   Format: `feature/<feature-name>`
-    *   Examples: `feature/student-profile`, `feature/infra-elk`, `feature/oauth-integration`
+    *   Examples: `feature/talent-profile`, `feature/infra-elk`, `feature/oauth-integration`
 *   **Bugfix Branches:** For fixing issues found in `dev` or `main`.
     *   Format: `bugfix/<bug-name>`
     *   Example: `bugfix/chat-unread-state`
@@ -53,14 +53,13 @@ Direct pushes to `dev` and `main` are blocked by branch protection rules. All co
 1.  **Draft Early:** Open a Draft PR as soon as you push your first commit. This lets the team know what you are working on.
 2.  **Keep it Small:** Do not combine multiple unrelated features in one PR. 
 3.  **Cross-Role Reviews:** Require at least **one approving review** from a teammate before merging. 
-      *   *Example:* If Adam modifies the student or company profile UI, Salah should review the backend integration, or Jamal should review the access controls.
 4.  **Resolve Conflicts Locally:** If your branch is out of date with `dev`, you must pull `dev` into your feature branch and resolve conflicts locally before merging.
 
 ---
 
 ## 4. GitHub Actions (CI/CD)
 
-The DevOps lead (Mohamed) is configuring GitHub Actions. CI/CD does not replace the `dev` branch; it *protects* it. 
+GitHub Actions configuration is maintained with the repository. CI/CD does not replace the `dev` branch; it *protects* it.
 
 Our GitHub Actions pipeline will automatically run on every Pull Request to `dev` and `main` to enforce the following checks:
 *   **Linting/Formatting:** Ensures all code matches our agreed styling.
@@ -71,19 +70,6 @@ Our GitHub Actions pipeline will automatically run on every Pull Request to `dev
 
 ---
 
-## 5. Submitting to 42 Intra (Vogsphere)
+## 5. Repository maintenance
 
-Because evaluators need to see our entire GitHub commit history and teamwork, we will push our GitHub history directly to the 42 Intra repository at the end of the project.
-
-**Do not start a separate Git repository for Intra.** Use this exact workflow to push our GitHub work to Vogsphere:
-
-```bash
-# 1. Add the Intra repository as a secondary remote
-git remote add intra <your_vogsphere_url>
-
-# 2. Verify both remotes exist (origin and intra)
-git remote -v
-
-# 3. Push the main branch (and the entire commit history) to Intra
-git push intra main
-```
+Keep the repository history complete and avoid creating parallel repositories for the same product.
