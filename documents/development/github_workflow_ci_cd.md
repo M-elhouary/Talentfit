@@ -61,10 +61,12 @@ Direct pushes to `dev` and `main` are blocked by branch protection rules. All co
 
 GitHub Actions configuration is maintained with the repository. CI/CD does not replace the `dev` branch; it *protects* it.
 
-Our GitHub Actions pipeline will automatically run on every Pull Request to `dev` and `main` to enforce the following checks:
-*   **Linting/Formatting:** Ensures all code matches our agreed styling.
-*   **Build Checks:** Automatically runs `docker compose build` in an isolated environment to guarantee your code hasn't broken the containerized setup.
-*   **Testing:** (If applicable) Runs automated unit tests.
+The GitHub Actions workflow runs on pushes and Pull Requests targeting `dev` and `main`. It currently performs:
+*   **Code checks:** Typechecks and builds the backend and frontend.
+*   **Tests:** Runs the AI-service tests and backend auth tests against a temporary PostgreSQL database after applying Prisma migrations.
+*   **Docker smoke tests:** Builds production images, validates the development, production, and monitoring Compose configurations, then checks the production services and Nginx routes.
+
+Dedicated linting and formatting checks are not configured yet.
 
 **Rule:** You cannot click the "Merge" button on a PR until the GitHub Actions checks show a green checkmark (✅).
 
