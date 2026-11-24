@@ -1,0 +1,774 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Messages — TalentFit</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#EEF0FF',
+        'on-primary-tint': '#003EA8',
+        'accent': '#8B5CF6',
+        'on-accent': '#06101C',
+        'accent-tint': '#F6EDFF',
+        'on-accent-tint': '#5516BE',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-tint': '#BEFFDB',
+        'on-success-tint': '#005236',
+        'error': '#DE3730',
+        'on-error': '#070707',
+        'error-tint': '#FFEDEA',
+        'on-error-tint': '#93000A',
+        'warning': '#CA8100',
+        'on-warning': '#2A2A2A',
+        'warning-tint': '#FFEEDE',
+        'on-warning-tint': '#653E00',
+        'light-surface': '#F9FAFB',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F6',
+        'light-surface-container-high': '#E5E7EB',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#CBD5E1',
+        'light-outline-variant': '#E2E8F0',
+        'dark-surface': '#0F172A',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-low': '#162032',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#334155',
+        'dark-outline-variant': '#1E293B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    (function() {
+      try {
+        if (localStorage.getItem('talentfit-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+    function toggleTheme() {
+      var isDark = document.documentElement.classList.toggle('dark');
+      try {
+        localStorage.setItem('talentfit-theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+    function toggleProfileMenu() {
+      var menu = document.getElementById('profile-dropdown');
+      var btn = document.getElementById('profile-menu-btn');
+      var isHidden = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+    }
+    document.addEventListener('click', function(e) {
+      var container = document.getElementById('profile-menu-container');
+      var menu = document.getElementById('profile-dropdown');
+      if (container && !container.contains(e.target)) {
+        menu.classList.add('hidden');
+        document.getElementById('profile-menu-btn').setAttribute('aria-expanded', 'false');
+      }
+    });
+    function selectConversation(company, role, initials) {
+      document.getElementById('active-company-name').textContent = company;
+      document.getElementById('active-company-role').textContent = role;
+      document.getElementById('active-company-initials').textContent = initials;
+      showMessagesState('active');
+      document.getElementById('conv-list-pane').classList.add('hidden', 'md:flex');
+      document.getElementById('conv-thread-pane').classList.remove('hidden');
+      document.getElementById('conv-thread-pane').classList.add('flex');
+      requestAnimationFrame(drawApiConnectors);
+    }
+    function backToListMobile() {
+      document.getElementById('conv-list-pane').classList.remove('hidden');
+      document.getElementById('conv-thread-pane').classList.add('hidden', 'md:flex');
+      document.getElementById('conv-thread-pane').classList.remove('flex');
+    }
+    function sendMessage(e) {
+      e.preventDefault();
+      var input = document.getElementById('msg-input');
+      var text = input.value.trim();
+      if (!text) return;
+      var history = document.getElementById('message-history');
+      var bubble = document.createElement('div');
+      bubble.className = 'self-end max-w-md p-md rounded bg-primary text-on-primary flex flex-col gap-xs';
+      bubble.innerHTML = '<p data-design-text-token="body-md" class="text-body-md"></p><span data-design-text-token="mono-sm" class="font-mono text-mono-sm opacity-80 self-end tabular-nums">Just now</span>';
+      bubble.querySelector('p').textContent = text;
+      history.appendChild(bubble);
+      input.value = '';
+      history.scrollTop = history.scrollHeight;
+      requestAnimationFrame(drawApiConnectors);
+    }
+    function showMessagesState(state) {
+      var activeThread = document.getElementById('thread-active-state');
+      var emptyConv = document.getElementById('thread-empty-state');
+      var noMsgs = document.getElementById('list-empty-state');
+      var listItems = document.getElementById('conv-list-items');
+
+      activeThread.classList.add('hidden');
+      emptyConv.classList.add('hidden');
+      noMsgs.classList.add('hidden');
+      listItems.classList.remove('hidden');
+
+      if (state === 'active') {
+        activeThread.classList.remove('hidden');
+      } else if (state === 'empty-thread') {
+        emptyConv.classList.remove('hidden');
+      } else if (state === 'no-messages') {
+        listItems.classList.add('hidden');
+        noMsgs.classList.remove('hidden');
+        emptyConv.classList.remove('hidden');
+      }
+      requestAnimationFrame(drawApiConnectors);
+    }
+    function openFindUsersModal() {
+      var modal = document.getElementById('find-users-modal');
+      document.getElementById('user-search-input').value = '';
+      filterUsers();
+      modal.showModal();
+    }
+    function closeFindUsersModal() {
+      document.getElementById('find-users-modal').close();
+    }
+    function filterUsers() {
+      var q = document.getElementById('user-search-input').value.toLowerCase().trim();
+      var rows = document.querySelectorAll('.user-search-row');
+      var visible = 0;
+      rows.forEach(function(row) {
+        var text = row.getAttribute('data-search').toLowerCase();
+        if (!q || text.indexOf(q) !== -1) { row.classList.remove('hidden'); visible++; }
+        else { row.classList.add('hidden'); }
+      });
+      var empty = document.getElementById('user-search-empty');
+      if (visible === 0) empty.classList.remove('hidden');
+      else empty.classList.add('hidden');
+    }
+    function filterConversations() {
+      var q = document.getElementById('conv-search-input').value.toLowerCase().trim();
+      document.querySelectorAll('#conv-list-items > button').forEach(function(btn) {
+        var text = btn.textContent.toLowerCase();
+        if (!q || text.indexOf(q) !== -1) btn.classList.remove('hidden');
+        else btn.classList.add('hidden');
+      });
+    }
+    function startConversationWithUser(name, role, initials) {
+      var list = document.getElementById('conv-list-items');
+      var existing = list.querySelector('[data-conv-name="' + name + '"]');
+      if (!existing) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-conv-name', name);
+        btn.onclick = function() { selectConversation(name, role, initials); };
+        btn.className = 'w-full text-left p-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high flex items-start gap-sm transition-colors duration-state-change';
+        btn.innerHTML =
+          '<span class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md shrink-0">' + initials + '</span>' +
+          '<div class="flex-1 min-w-0">' +
+            '<div class="flex items-center justify-between gap-xs">' +
+              '<span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate"></span>' +
+              '<span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">Now</span>' +
+            '</div>' +
+            '<p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate mt-0.5"></p>' +
+          '</div>';
+        btn.querySelector('[data-design-text-token="title-md"]').textContent = name;
+        btn.querySelector('[data-design-text-token="body-sm"]').textContent = role;
+        list.prepend(btn);
+      }
+      closeFindUsersModal();
+      selectConversation(name, role, initials);
+    }
+    function openNavTalentModal() {
+      var modal = document.getElementById('nav-talent-modal');
+      var input = document.getElementById('nav-talent-search');
+      if (input) input.value = '';
+      filterNavTalent();
+      if (modal) modal.showModal();
+    }
+    function closeNavTalentModal() {
+      var modal = document.getElementById('nav-talent-modal');
+      if (modal) modal.close();
+    }
+    function filterNavTalent() {
+      var input = document.getElementById('nav-talent-search');
+      var modal = document.getElementById('nav-talent-modal');
+      if (!input || !modal) return;
+      var q = input.value.toLowerCase().trim();
+      var rows = modal.querySelectorAll('.nav-talent-item');
+      var visible = 0;
+      rows.forEach(function(row) {
+        var text = row.getAttribute('data-talent').toLowerCase();
+        if (!q || text.indexOf(q) !== -1) { row.classList.remove('hidden'); visible++; }
+        else { row.classList.add('hidden'); }
+      });
+      var empty = document.getElementById('nav-talent-empty');
+      if (empty) {
+        if (visible === 0) empty.classList.remove('hidden');
+        else empty.classList.add('hidden');
+      }
+    }
+    function toggleDevView() {
+      var isClean = document.body.classList.toggle('clean-ui');
+      var label = document.getElementById('dev-view-label');
+      if (label) label.textContent = isClean ? 'Clean UI' : 'Developer View';
+      requestAnimationFrame(drawApiConnectors);
+    }
+    function drawApiConnectors() {
+      var svg = document.getElementById('api-connectors-svg');
+      var root = document.getElementById('api-canvas-root');
+      var uiCol = document.getElementById('main-ui-column');
+      var rail = document.getElementById('api-annotation-rail');
+      if (!svg || !root || !uiCol || !rail) return;
+
+      while (svg.lastChild && svg.lastChild.tagName !== 'defs') {
+        svg.removeChild(svg.lastChild);
+      }
+      if (document.body.classList.contains('clean-ui') || window.innerWidth < 1024) return;
+
+      var cards = Array.prototype.slice.call(rail.querySelectorAll('[data-api-for], [data-api-targets]'));
+      cards.forEach(function(c) { c.style.marginTop = '0px'; });
+
+      var rootRect = root.getBoundingClientRect();
+      var uiRect = uiCol.getBoundingClientRect();
+      var gutterBase = (uiRect.right - rootRect.left) + 12;
+
+      cards.forEach(function(card) {
+        if (card.offsetParent === null) return;
+        var targetId = card.getAttribute('data-api-for') || (card.getAttribute('data-api-targets') || '').split(',')[0];
+        var target = document.querySelector('[data-api-target="' + targetId + '"]');
+        if (!target || target.offsetParent === null) return;
+        var delta = target.getBoundingClientRect().top - card.getBoundingClientRect().top;
+        if (delta > 4) card.style.marginTop = Math.round(delta) + 'px';
+      });
+
+      rootRect = root.getBoundingClientRect();
+      svg.setAttribute('viewBox', '0 0 ' + Math.round(rootRect.width) + ' ' + Math.round(root.height));
+
+      var colors = { get: '#2563EB', post: '#10B981', patch: '#CA8100', delete: '#DE3730', client: '#64748B' };
+      var idx = 0;
+      cards.forEach(function(card) {
+        if (card.offsetParent === null) return;
+        var kind = card.getAttribute('data-api-kind') || 'client';
+        var dir = card.getAttribute('data-api-dir') || 'ui-to-api';
+        var color = colors[kind] || colors.client;
+        var ids = card.getAttribute('data-api-targets')
+          ? card.getAttribute('data-api-targets').split(',')
+          : [card.getAttribute('data-api-for')];
+        var cRect = card.getBoundingClientRect();
+        var cardX = cRect.left - rootRect.left;
+
+        ids.forEach(function(tid, subIdx) {
+          var target = document.querySelector('[data-api-target="' + tid.trim() + '"]');
+          if (!target || target.offsetParent === null) return;
+          var tRect = target.getBoundingClientRect();
+          var targetX = tRect.right - rootRect.left;
+          var targetY = tRect.top + Math.min(tRect.height / 2, 22) - rootRect.top;
+          var cardY = cRect.top + Math.min(18 + subIdx * 8, cRect.height - 10) - rootRect.top;
+          var gutterX = gutterBase + ((idx % 5) * 6);
+          var exitMode = target.getAttribute('data-api-exit');
+          var d;
+
+          if (exitMode === 'bottom') {
+            var dropY = tRect.bottom - rootRect.top + 8;
+            var startX = tRect.left + tRect.width / 2 - rootRect.left;
+            var startY = tRect.bottom - rootRect.top;
+            d = dir === 'api-to-ui'
+              ? 'M ' + cardX + ' ' + cardY + ' L ' + gutterX + ' ' + cardY + ' L ' + gutterX + ' ' + dropY + ' L ' + startX + ' ' + dropY + ' L ' + startX + ' ' + startY
+              : 'M ' + startX + ' ' + startY + ' L ' + startX + ' ' + dropY + ' L ' + gutterX + ' ' + dropY + ' L ' + gutterX + ' ' + cardY + ' L ' + cardX + ' ' + cardY;
+          } else {
+            d = dir === 'api-to-ui'
+              ? 'M ' + cardX + ' ' + cardY + ' L ' + gutterX + ' ' + cardY + ' L ' + gutterX + ' ' + targetY + ' L ' + targetX + ' ' + targetY
+              : 'M ' + targetX + ' ' + targetY + ' L ' + gutterX + ' ' + targetY + ' L ' + gutterX + ' ' + cardY + ' L ' + cardX + ' ' + cardY;
+          }
+
+          var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', color);
+          path.setAttribute('stroke-width', '1.5');
+          path.setAttribute('stroke-linejoin', 'round');
+          if (kind === 'client') path.setAttribute('stroke-dasharray', '4 3');
+          path.setAttribute('marker-end', 'url(#arrow-' + kind + ')');
+          svg.appendChild(path);
+
+          var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dot.setAttribute('cx', dir === 'api-to-ui' ? cardX : (exitMode === 'bottom' ? (tRect.left + tRect.width / 2 - rootRect.left) : targetX));
+          dot.setAttribute('cy', dir === 'api-to-ui' ? cardY : (exitMode === 'bottom' ? (tRect.bottom - rootRect.top) : targetY));
+          dot.setAttribute('r', '2.5');
+          dot.setAttribute('fill', color);
+          svg.appendChild(dot);
+          idx++;
+        });
+      });
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+      lucide.createIcons();
+      drawApiConnectors();
+    });
+    window.addEventListener('resize', drawApiConnectors);
+    window.addEventListener('load', drawApiConnectors);
+  </script>
+  <style>
+    body.clean-ui .api-spec-badge { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div id="api-canvas-root" class="relative min-h-[1024px] max-w-7xl w-full mx-auto flex flex-col lg:flex-row lg:gap-2xl px-md md:px-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- SVG Connector Overlay -->
+    <svg id="api-connectors-svg" class="api-spec-badge hidden lg:block pointer-events-none absolute inset-0 w-full h-full z-20 overflow-visible" aria-hidden="true">
+      <defs>
+        <marker id="arrow-get" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB"></path></marker>
+        <marker id="arrow-post" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#10B981"></path></marker>
+        <marker id="arrow-patch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#CA8100"></path></marker>
+        <marker id="arrow-delete" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#DE3730"></path></marker>
+        <marker id="arrow-client" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B"></path></marker>
+      </defs>
+    </svg>
+
+    <!-- Left Zone: Main UI (70-75%) -->
+    <div id="main-ui-column" class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Talent Navbar -->
+      <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+        <div class="h-14 flex items-center justify-between gap-md">
+          <a href="../06-talent-dashboard/TalentDashboard.html" data-api-type="frontend-only" data-api-action="navigate:/talent/dashboard" class="flex items-center gap-sm text-light-on-surface dark:text-dark-on-surface shrink-0">
+            <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center">
+              <i data-lucide="terminal" class="w-4 h-4"></i>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md">TalentFit</span>
+          </a>
+
+          <nav data-api-target="nav-links" data-api-exit="bottom" class="flex items-center gap-xs sm:gap-sm" aria-label="Main">
+            <a href="../08-messages/Messages.html" data-api-type="frontend-only" data-api-action="navigate:/talent/messages" aria-current="page" class="px-sm sm:px-md py-xs rounded text-label-lg font-label bg-primary-tint text-on-primary-tint whitespace-nowrap">
+              <span data-design-text-token="label-lg">Messages</span>
+            </a>
+            <a href="../09-interview-preparation/InterviewPreparation.html" data-api-type="frontend-only" data-api-action="navigate:/talent/interview" class="px-sm sm:px-md py-xs rounded text-label-lg font-label text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Interview Preparation</span>
+            </a>
+          </nav>
+
+          <div class="flex items-center gap-sm">
+
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="openNavTalentModal()" aria-label="Search talent" class="inline-flex items-center justify-center gap-xs h-9 px-sm md:px-md rounded border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change whitespace-nowrap shrink-0">
+              <i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg" class="hidden md:inline font-label text-label-lg">Search Talent</span>
+            </button>
+
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="toggleTheme()" aria-label="Toggle theme" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change shrink-0">
+              <i data-lucide="sun" class="w-4 h-4 dark:hidden"></i>
+              <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+            </button>
+
+            <div id="profile-menu-container" class="relative shrink-0">
+              <button id="profile-menu-btn" data-api-target="nav-avatar" type="button" onclick="toggleProfileMenu()" aria-haspopup="menu" aria-expanded="false" aria-label="Open profile menu" class="flex items-center gap-xs rounded-full focus:outline-none focus:ring-2 focus:ring-primary">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrA3wzhyTGd_EXrG9jDNMLuZmGLXjo8HtJV9Iplf9rAgvEpBiZnJVXxMyjoOFTRrrzUDtaYkiHAQgpRnWD1W9jcNZj2pwLdTzuU27ZSBrtuVKzyxh15_RSzp5CrmMcIWBFBOySy9HJ7kW_T5LOtNYb3Ste9sV8LG9WXhrKuVXJlUNu5Bsvwoqxb1ZIntsftoIb8h006PGMGPiEjVpdz7aRiSjSfrv1Zsdty6Spxoj8DT0oB97_pVgg" alt="Alex Rivera" class="w-8 h-8 rounded-full object-cover border border-light-outline dark:border-dark-outline">
+              </button>
+              <div id="profile-dropdown" role="menu" class="hidden absolute right-0 mt-sm w-48 py-xs rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-md z-40">
+                <a href="../07-talent-profile/TalentProfile.html" role="menuitem" class="flex items-center gap-sm px-md py-sm text-body-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                  <i data-lucide="user" class="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant"></i>
+                  <span data-design-text-token="body-md">My Profile</span>
+                </a>
+                <a href="../10-settings/Settings.html" role="menuitem" class="flex items-center gap-sm px-md py-sm text-body-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                  <i data-lucide="settings" class="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant"></i>
+                  <span data-design-text-token="body-md">Settings</span>
+                </a>
+                <div class="my-xs border-t border-light-outline-variant dark:border-dark-outline-variant"></div>
+                <a href="../03-sign-in/SignIn.html" role="menuitem" class="flex items-center gap-sm px-md py-sm text-body-md text-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                  <i data-lucide="log-out" class="w-4 h-4"></i>
+                  <span data-design-text-token="body-md">Sign Out</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Two-Column Messaging Workspace -->
+      <main class="flex-1 py-lg flex flex-col gap-md">
+
+        <div class="flex-1 grid grid-cols-1 md:grid-cols-3 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container overflow-hidden min-h-[580px]">
+
+          <!-- Left Column: Conversations List -->
+          <aside id="conv-list-pane" data-api-target="msg-conv-list" data-api-exit="bottom" class="flex flex-col border-b md:border-b-0 md:border-r border-light-outline-variant dark:border-dark-outline-variant">
+            <div class="p-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center gap-sm">
+              <div class="relative flex-1 flex items-center">
+                <span aria-hidden="true" class="absolute left-3 text-light-on-surface-variant dark:text-dark-on-surface-variant pointer-events-none flex items-center">
+                  <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input id="conv-search-input" type="search" oninput="filterConversations()" placeholder="Search conversations..." aria-label="Search conversations" class="w-full pl-9 pr-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline text-body-sm text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              </div>
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="openFindUsersModal()" aria-label="Find and add users" title="Find users" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change shrink-0">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div id="conv-list-items" class="flex-1 divide-y divide-light-outline-variant dark:divide-dark-outline-variant overflow-y-auto">
+              <!-- Conversation 1 (Unread + Active) -->
+              <button type="button" data-api-target="msg-unread-item" data-api-exit="bottom" data-api-method="GET" data-api-endpoint="/api/v1/talent/conversations/conv_1/messages" onclick="selectConversation(&#39;Linear Labs&#39;, &#39;Senior Frontend Engineer&#39;, &#39;LL&#39;)" class="w-full text-left p-md bg-primary-tint/40 hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high flex items-start gap-sm transition-colors duration-state-change">
+                <span class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md shrink-0">LL</span>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Linear Labs</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">10:42 AM</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-xs mt-0.5">
+                    <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Would Thursday at 2pm PT work for a technical chat?</p>
+                    <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-label="Unread message"></span>
+                  </div>
+                </div>
+              </button>
+
+              <!-- Conversation 2 -->
+              <button type="button" data-api-method="GET" data-api-endpoint="/api/v1/talent/conversations/conv_2/messages" onclick="selectConversation(&#39;Raycast Systems&#39;, &#39;Product Engineer&#39;, &#39;RS&#39;)" class="w-full text-left p-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high flex items-start gap-sm transition-colors duration-state-change">
+                <span class="w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface flex items-center justify-center font-label text-label-md shrink-0">RS</span>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Raycast Systems</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">Yesterday</span>
+                  </div>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate mt-0.5">Thanks for sharing your React system design notes.</p>
+                </div>
+              </button>
+
+              <!-- Conversation 3 -->
+              <button type="button" data-api-method="GET" data-api-endpoint="/api/v1/talent/conversations/conv_3/messages" onclick="selectConversation(&#39;Vercel Cloud&#39;, &#39;Frontend Infrastructure&#39;, &#39;VC&#39;)" class="w-full text-left p-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high flex items-start gap-sm transition-colors duration-state-change">
+                <span class="w-9 h-9 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface flex items-center justify-center font-label text-label-md shrink-0">VC</span>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Vercel Cloud</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">Nov 18</span>
+                  </div>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate mt-0.5">We reviewed your TalentFit JavaScript assessment.</p>
+                </div>
+              </button>
+            </div>
+
+            <div id="list-empty-state" class="hidden flex-1 flex flex-col items-center justify-center text-center p-lg gap-sm">
+              <i data-lucide="inbox" class="w-6 h-6 text-light-on-surface-variant dark:text-dark-on-surface-variant"></i>
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">No messages yet</p>
+              <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Messages from hiring teams will appear here.</p>
+            </div>
+          </aside>
+
+          <!-- Right Column: Active Conversation -->
+          <section id="conv-thread-pane" class="hidden md:flex md:col-span-2 flex-col justify-between bg-light-surface dark:bg-dark-surface">
+
+            <!-- Active Thread State -->
+            <div id="thread-active-state" class="flex-1 flex flex-col justify-between">
+              <header class="px-md py-sm border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex items-center gap-sm">
+                <button type="button" onclick="backToListMobile()" aria-label="Back to conversations" class="md:hidden p-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <span id="active-company-initials" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md">LL</span>
+                <div>
+                  <h1 id="active-company-name" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Linear Labs</h1>
+                  <p id="active-company-role" data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Senior Frontend Engineer</p>
+                </div>
+              </header>
+
+              <!-- Message History -->
+              <div id="message-history" data-api-target="msg-history" class="flex-1 p-md md:p-lg flex flex-col gap-md overflow-y-auto">
+                <div class="self-start max-w-md p-md rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-xs">
+                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface dark:text-dark-on-surface">
+                    Hi Alex, we saw your React and JavaScript preparation scores on TalentFit and would love to schedule an initial engineering conversation.
+                  </p>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">10:30 AM</span>
+                </div>
+
+                <div class="self-end max-w-md p-md rounded bg-primary text-on-primary flex flex-col gap-xs">
+                  <p data-design-text-token="body-md" class="text-body-md">
+                    Thanks for reaching out! I am available later this week and happy to share my updated resume as well.
+                  </p>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm self-end tabular-nums">10:38 AM</span>
+                </div>
+
+                <div class="self-start max-w-md p-md rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-xs">
+                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface dark:text-dark-on-surface">
+                    Would Thursday at 2pm PT work for a technical chat?
+                  </p>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">10:42 AM</span>
+                </div>
+              </div>
+
+              <!-- Message Composer -->
+              <form onsubmit="sendMessage(event)" data-api-method="POST" data-api-endpoint="/api/v1/talent/conversations/:id/messages" class="p-md border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container flex items-center gap-sm">
+                <button type="button" data-api-target="msg-attach-btn" data-api-exit="bottom" data-api-method="POST" data-api-endpoint="/api/v1/talent/conversations/:id/attachments" aria-label="Attach file" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface shrink-0">
+                  <i data-lucide="paperclip" class="w-4 h-4"></i>
+                </button>
+                <input id="msg-input" type="text" placeholder="Write a message..." class="flex-1 min-w-0 px-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+                <button data-api-target="msg-send-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" data-api-method="POST" data-api-endpoint="/api/v1/talent/conversations/:id/messages" type="submit" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 whitespace-nowrap shrink-0">
+                  <span data-design-text-token="label-lg">Send</span>
+                  <i data-lucide="send" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                </button>
+              </form>
+            </div>
+
+            <!-- Empty Conversation State -->
+            <div id="thread-empty-state" class="hidden flex-1 flex flex-col items-center justify-center text-center p-xl gap-sm">
+              <span class="w-10 h-10 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <i data-lucide="message-square" class="w-5 h-5"></i>
+              </span>
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Select a conversation</h2>
+              <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-sm">
+                Choose a company thread on the left to read your message history or reply.
+              </p>
+            </div>
+
+          </section>
+        </div>
+
+        <!-- Variant State Switcher -->
+        <div class="flex flex-wrap items-center justify-center gap-xs">
+          <span data-design-text-token="label-sm" class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Preview state:</span>
+          <button type="button" onclick="showMessagesState(&#39;active&#39;)" data-design-text-token="label-sm" class="text-label-sm px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Active thread</button>
+          <button type="button" onclick="showMessagesState(&#39;empty-thread&#39;)" data-design-text-token="label-sm" class="text-label-sm px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Empty conversation</button>
+          <button type="button" onclick="showMessagesState(&#39;no-messages&#39;)" data-design-text-token="label-sm" class="text-label-sm px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">No messages</button>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- Right Zone: API Annotations (25-30%) -->
+    <aside id="api-annotation-rail" class="api-spec-badge lg:w-[290px] xl:w-[310px] shrink-0 py-md lg:py-lg flex flex-col gap-sm border-t lg:border-t-0 lg:border-l border-light-outline-variant dark:border-dark-outline-variant lg:pl-md">
+      <div class="flex items-center justify-between gap-sm pb-xs border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <span class="font-mono text-mono-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">API &amp; Action Specs</span>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">/talent/messages</span>
+      </div>
+
+      <div data-api-for="nav-avatar" data-api-kind="get" data-api-dir="api-to-ui" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-primary font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-primary-tint text-on-primary-tint font-medium">GET</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">/api/v1/auth/me</span>
+        </div>
+        <span>Trigger: On mount · Avatar &amp; TALENT session</span>
+      </div>
+
+      <div data-api-for="nav-links" data-api-kind="client" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-light-outline font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <span class="px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface self-start">CLIENT</span>
+        <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Navbar Navigation</span>
+        <span>Dashboard, Interview, Search Talent modal</span>
+      </div>
+
+      <div data-api-for="msg-conv-list" data-api-kind="get" data-api-dir="api-to-ui" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-primary font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-primary-tint text-on-primary-tint font-medium">GET</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">/api/v1/talent/conversations</span>
+        </div>
+        <span>Trigger: On mount · Load inbox conversation list</span>
+      </div>
+
+      <div data-api-for="msg-unread-item" data-api-kind="patch" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-warning font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-warning-tint text-on-warning-tint font-medium">PATCH</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium break-all">/api/v1/talent/conversations/:id/read</span>
+        </div>
+        <span>Trigger: Select unread thread · Clear unread dot</span>
+      </div>
+
+      <div data-api-for="msg-history" data-api-kind="get" data-api-dir="api-to-ui" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-primary font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-primary-tint text-on-primary-tint font-medium">GET</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium break-all">/api/v1/talent/conversations/:id/messages</span>
+        </div>
+        <span>Trigger: Thread select · Fetch message history</span>
+      </div>
+
+      <div data-api-for="msg-attach-btn" data-api-kind="post" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-success font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-success-tint text-on-success-tint font-medium">POST</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">.../conversations/:id/attachments</span>
+        </div>
+        <span>Trigger: Attach click · multipart/form-data</span>
+      </div>
+
+      <div data-api-for="msg-send-btn" data-api-kind="post" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-success font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-success-tint text-on-success-tint font-medium">POST</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">.../conversations/:id/messages</span>
+        </div>
+        <span>Trigger: Send submit · Append message (no auto-retry)</span>
+      </div>
+    </aside>
+
+    <!-- Find & Add Users Modal -->
+    <dialog id="find-users-modal" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="find-users-title" class="p-lg rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface max-w-md w-full shadow-lg backdrop:bg-dark-surface/50">
+      <header class="flex items-start justify-between gap-md mb-md">
+        <div>
+          <h2 id="find-users-title" data-design-text-token="title-lg" class="font-title text-title-lg">Find users</h2>
+          <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-xs">Search engineers and hiring contacts to start a conversation.</p>
+        </div>
+        <button type="button" onclick="closeFindUsersModal()" aria-label="Close dialog" class="p-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </header>
+      <div class="flex flex-col gap-md">
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="absolute left-3 text-light-on-surface-variant dark:text-dark-on-surface-variant pointer-events-none flex items-center">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input id="user-search-input" type="search" oninput="filterUsers()" placeholder="Search by name, role, or company..." aria-label="Search users" class="w-full pl-9 pr-md py-sm rounded bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+        </div>
+        <div class="divide-y divide-light-outline-variant dark:divide-dark-outline-variant border border-light-outline-variant dark:border-dark-outline-variant rounded">
+          <div class="user-search-row p-sm px-md flex items-center justify-between gap-sm" data-search="Maya Lin Staff Engineer Stripe">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="w-8 h-8 rounded-full bg-primary-tint text-on-primary-tint flex items-center justify-center font-label text-label-md shrink-0">ML</span>
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Maya Lin</p>
+                <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Staff Engineer · Stripe</p>
+              </div>
+            </div>
+            <button type="button" onclick="startConversationWithUser(&#39;Maya Lin&#39;, &#39;Staff Engineer · Stripe&#39;, &#39;ML&#39;)" class="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <span data-design-text-token="label-md">Message</span>
+            </button>
+          </div>
+          <div class="user-search-row p-sm px-md flex items-center justify-between gap-sm" data-search="Jordan Chen Engineering Manager Figma">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="w-8 h-8 rounded-full bg-accent-tint text-on-accent-tint flex items-center justify-center font-label text-label-md shrink-0">JC</span>
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Jordan Chen</p>
+                <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Engineering Manager · Figma</p>
+              </div>
+            </div>
+            <button type="button" onclick="startConversationWithUser(&#39;Jordan Chen&#39;, &#39;Engineering Manager · Figma&#39;, &#39;JC&#39;)" class="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <span data-design-text-token="label-md">Message</span>
+            </button>
+          </div>
+          <div class="user-search-row p-sm px-md flex items-center justify-between gap-sm" data-search="Priya Nair Frontend Lead Notion">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="w-8 h-8 rounded-full bg-success-tint text-on-success-tint flex items-center justify-center font-label text-label-md shrink-0">PN</span>
+              <div class="min-w-0">
+                <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Priya Nair</p>
+                <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Frontend Lead · Notion</p>
+              </div>
+            </div>
+            <button type="button" onclick="startConversationWithUser(&#39;Priya Nair&#39;, &#39;Frontend Lead · Notion&#39;, &#39;PN&#39;)" class="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <span data-design-text-token="label-md">Message</span>
+            </button>
+          </div>
+        </div>
+        <p id="user-search-empty" class="hidden text-center py-md text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No matching users found.</p>
+      </div>
+    </dialog>
+
+    <!-- Search Talent Modal -->
+    <dialog id="nav-talent-modal" class="m-auto w-full max-w-md rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline p-lg text-light-on-surface dark:text-dark-on-surface backdrop:bg-dark-surface/60">
+      <header class="flex items-start justify-between gap-md mb-md">
+        <div>
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg">Search Talent</h2>
+          <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Find other talent by name, role, or skills.</p>
+        </div>
+        <button type="button" onclick="closeNavTalentModal()" aria-label="Close" class="p-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </header>
+      <div class="flex flex-col gap-md">
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="absolute left-3 text-light-on-surface-variant dark:text-dark-on-surface-variant pointer-events-none flex items-center">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input id="nav-talent-search" type="search" oninput="filterNavTalent()" placeholder="Search by name, role, or skill..." aria-label="Search other talent" class="w-full h-10 pl-9 pr-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+        </div>
+        <div class="flex flex-col divide-y divide-light-outline-variant dark:divide-dark-outline-variant max-h-64 overflow-y-auto border border-light-outline-variant dark:border-dark-outline-variant rounded">
+          <div class="nav-talent-item flex items-center justify-between gap-sm p-sm px-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high" data-talent="Maya Lin Staff Frontend Engineer React TypeScript">
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Maya Lin</p>
+              <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Staff Frontend · React, TS</p>
+            </div>
+            <a href="../08-messages/Messages.html" class="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <span data-design-text-token="label-md">Message</span>
+            </a>
+          </div>
+          <div class="nav-talent-item flex items-center justify-between gap-sm p-sm px-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high" data-talent="Jordan Chen Backend Engineer SQL Go">
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Jordan Chen</p>
+              <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Backend · SQL, Go</p>
+            </div>
+            <a href="../08-messages/Messages.html" class="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <span data-design-text-token="label-md">Message</span>
+            </a>
+          </div>
+          <div class="nav-talent-item flex items-center justify-between gap-sm p-sm px-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high" data-talent="Priya Nair Full-Stack Engineer Node React">
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Priya Nair</p>
+              <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Full-Stack · Node, React</p>
+            </div>
+            <a href="../08-messages/Messages.html" class="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <span data-design-text-token="label-md">Message</span>
+            </a>
+          </div>
+        </div>
+        <p id="nav-talent-empty" class="hidden text-center py-md text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No matching talent found.</p>
+      </div>
+    </dialog>
+  </div>
+
+
+</body></html>
