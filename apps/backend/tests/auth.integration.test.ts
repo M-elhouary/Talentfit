@@ -246,12 +246,25 @@ if (!authTestDatabaseUrl) {
     if (!first.success || !duplicate.success) return;
 
     await registerTalent(first.data);
+    const verificationTokenCountBeforeDuplicate = await prisma.emailVerificationToken.count({
+      where: { user: { email } },
+    });
+    const emailOutboxCountBeforeDuplicate = await prisma.emailOutbox.count({
+      where: { recipient: email },
+    });
+
     await assert.rejects(registerCompany(duplicate.data), EmailAlreadyRegisteredError);
     assert.equal(await prisma.user.count({ where: { email } }), 1);
     assert.equal(await prisma.companyProfile.count({ where: { user: { email } } }), 0);
     assert.equal(await prisma.session.count({ where: { user: { email } } }), 0);
-    assert.equal(await prisma.emailVerificationToken.count({ where: { user: { email } } }), 0);
-    assert.equal(await prisma.emailOutbox.count({ where: { recipient: email } }), 0);
+    assert.equal(
+      await prisma.emailVerificationToken.count({ where: { user: { email } } }),
+      verificationTokenCountBeforeDuplicate,
+    );
+    assert.equal(
+      await prisma.emailOutbox.count({ where: { recipient: email } }),
+      emailOutboxCountBeforeDuplicate,
+    );
   });
 
   test("email verification accepts valid tokens once and rejects expired or reused tokens", async (context) => {
@@ -369,8 +382,8 @@ if (!authTestDatabaseUrl) {
     });
     assert.ok(afterLogin.lastLoginAt instanceof Date);
     assert.equal(afterLogin.sessions.length, 2);
-    assert.equal(afterLogin.sessions.filter(session => session.revokedAt === null).length, 1);
-    assert.ok(afterLogin.sessions.some(session =>
+    assert.equal(afterLogin.sessions.filter((session: any) => session.revokedAt === null).length, 1);
+    assert.ok(afterLogin.sessions.some((session: any) =>
       session.token === createHash("sha256").update(login.sessionToken).digest("hex"),
     ));
 
