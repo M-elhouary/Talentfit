@@ -1,6 +1,6 @@
 # Local HTTPS / TLS Setup — Technical Report
 
-**Project:** ft_transcendence — Interview Preparation & Company Labs Platform
+**Project:** TalentFit Interview Preparation Platform
 **Area:** Infrastructure — Nginx, Docker Compose, TLS bootstrap
 **Status:** Implemented and verified locally
 **Date:** 2026-10-24
@@ -252,9 +252,9 @@ https://localhost:8443/api/health/ready/
 ## 11. Known limitations / follow-ups
 
 1. **Production configuration.** `infra/nginx/nginx.conf` is now the *local HTTPS* config.
-   The former `talentfit.tech` / Cloudflare configuration (forwarded-proto handling,
-   `server_name talentfit.tech`) is not restored. A separate `nginx.prod.conf` is
-   recommended so local and production deployments do not overwrite each other.
+   The former production-domain configuration (forwarded-proto handling and
+   `server_name`) is not restored. A separate `nginx.prod.conf` is recommended
+   so local and production deployments do not overwrite each other.
 2. **Development Compose.** `compose.dev.yaml` remains HTTP-only on `:8081` using
    `nginx.dev.conf`. If HTTPS is wanted in development, it needs the same volume,
    script, and port mappings.

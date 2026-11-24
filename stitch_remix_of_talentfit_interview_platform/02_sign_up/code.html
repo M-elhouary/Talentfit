@@ -1,0 +1,422 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up — TalentFit</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#EEF0FF',
+        'on-primary-tint': '#003EA8',
+        'accent': '#8B5CF6',
+        'on-accent': '#06101C',
+        'accent-tint': '#F6EDFF',
+        'on-accent-tint': '#5516BE',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-tint': '#BEFFDB',
+        'on-success-tint': '#005236',
+        'error': '#DE3730',
+        'on-error': '#070707',
+        'error-tint': '#FFEDEA',
+        'on-error-tint': '#93000A',
+        'warning': '#CA8100',
+        'on-warning': '#2A2A2A',
+        'warning-tint': '#FFEEDE',
+        'on-warning-tint': '#653E00',
+        'light-surface': '#F9FAFB',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F6',
+        'light-surface-container-high': '#E5E7EB',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#CBD5E1',
+        'light-outline-variant': '#E2E8F0',
+        'dark-surface': '#0F172A',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-low': '#162032',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#334155',
+        'dark-outline-variant': '#1E293B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    (function() {
+      try {
+        if (localStorage.getItem('talentfit-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+    function toggleTheme() {
+      var isDark = document.documentElement.classList.toggle('dark');
+      try {
+        localStorage.setItem('talentfit-theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+    function handleSignUp(e) {
+      e.preventDefault();
+      var formError = document.getElementById('signup-error');
+      var name = document.getElementById('full-name').value.trim();
+      var email = document.getElementById('email').value.trim();
+      var pw = document.getElementById('password').value;
+      var confirmPw = document.getElementById('confirm-password').value;
+      var terms = document.getElementById('terms').checked;
+      var btn = document.getElementById('submit-btn');
+      var btnLabel = document.getElementById('submit-label');
+      var spinner = document.getElementById('submit-spinner');
+
+      formError.classList.add('hidden');
+      if (!name || !email || !email.includes('@')) {
+        formError.textContent = 'Please enter your full name and a valid email address.';
+        formError.classList.remove('hidden');
+        drawApiConnectors();
+        return;
+      }
+      if (pw.length < 8) {
+        formError.textContent = 'Password must be at least 8 characters long.';
+        formError.classList.remove('hidden');
+        drawApiConnectors();
+        return;
+      }
+      if (pw !== confirmPw) {
+        formError.textContent = 'Passwords do not match.';
+        formError.classList.remove('hidden');
+        drawApiConnectors();
+        return;
+      }
+      if (!terms) {
+        formError.textContent = 'Please accept the Terms of Service and Privacy Policy.';
+        formError.classList.remove('hidden');
+        drawApiConnectors();
+        return;
+      }
+
+      btn.disabled = true;
+      spinner.classList.remove('hidden');
+      btnLabel.textContent = 'Creating account...';
+      setTimeout(function() {
+        window.location.href = '../06-talent-dashboard/TalentDashboard.html';
+      }, 600);
+    }
+    function previewState(state) {
+      var formError = document.getElementById('signup-error');
+      var btn = document.getElementById('submit-btn');
+      var btnLabel = document.getElementById('submit-label');
+      var spinner = document.getElementById('submit-spinner');
+      formError.classList.add('hidden');
+      btn.disabled = false;
+      spinner.classList.add('hidden');
+      btnLabel.textContent = 'Create Account';
+
+      if (state === 'error') {
+        formError.textContent = 'An account with this email address already exists.';
+        formError.classList.remove('hidden');
+      } else if (state === 'network-error') {
+        formError.textContent = 'Network error. Unable to reach server. Please try again.';
+        formError.classList.remove('hidden');
+      } else if (state === 'loading') {
+        btn.disabled = true;
+        spinner.classList.remove('hidden');
+        btnLabel.textContent = 'Creating account...';
+      }
+      requestAnimationFrame(drawApiConnectors);
+    }
+    function toggleDevView() {
+      var isClean = document.body.classList.toggle('clean-ui');
+      var label = document.getElementById('dev-view-label');
+      if (label) label.textContent = isClean ? 'Clean UI' : 'Developer View';
+      requestAnimationFrame(drawApiConnectors);
+    }
+    function drawApiConnectors() {
+      var svg = document.getElementById('api-connectors-svg');
+      var root = document.getElementById('api-canvas-root');
+      var uiCol = document.getElementById('main-ui-column');
+      var rail = document.getElementById('api-annotation-rail');
+      if (!svg || !root || !uiCol || !rail) return;
+
+      while (svg.lastChild && svg.lastChild.tagName !== 'defs') {
+        svg.removeChild(svg.lastChild);
+      }
+      if (document.body.classList.contains('clean-ui') || window.innerWidth < 1024) return;
+
+      var cards = Array.prototype.slice.call(rail.querySelectorAll('[data-api-for]'));
+      cards.forEach(function(c) { c.style.marginTop = '0px'; });
+
+      var rootRect = root.getBoundingClientRect();
+      var uiRect = uiCol.getBoundingClientRect();
+      var gutterBase = (uiRect.right - rootRect.left) + 12;
+
+      cards.forEach(function(card) {
+        if (card.offsetParent === null) return;
+        var target = document.querySelector('[data-api-target="' + card.getAttribute('data-api-for') + '"]');
+        if (!target || target.offsetParent === null) return;
+        var delta = target.getBoundingClientRect().top - card.getBoundingClientRect().top;
+        if (delta > 4) card.style.marginTop = Math.round(delta) + 'px';
+      });
+
+      rootRect = root.getBoundingClientRect();
+      svg.setAttribute('viewBox', '0 0 ' + Math.round(rootRect.width) + ' ' + Math.round(root.height));
+
+      var colors = { get: '#2563EB', post: '#10B981', patch: '#CA8100', delete: '#DE3730', client: '#64748B' };
+      cards.forEach(function(card, idx) {
+        if (card.offsetParent === null) return;
+        var kind = card.getAttribute('data-api-kind') || 'client';
+        var dir = card.getAttribute('data-api-dir') || 'ui-to-api';
+        var color = colors[kind] || colors.client;
+        var target = document.querySelector('[data-api-target="' + card.getAttribute('data-api-for') + '"]');
+        if (!target || target.offsetParent === null) return;
+
+        var tRect = target.getBoundingClientRect();
+        var cRect = card.getBoundingClientRect();
+        var targetX = tRect.right - rootRect.left;
+        var targetY = tRect.top + Math.min(tRect.height / 2, 22) - rootRect.top;
+        var cardX = cRect.left - rootRect.left;
+        var cardY = cRect.top + Math.min(cRect.height / 2, 22) - rootRect.top;
+        var gutterX = gutterBase + ((idx % 4) * 6);
+
+        var d = dir === 'api-to-ui'
+          ? 'M ' + cardX + ' ' + cardY + ' L ' + gutterX + ' ' + cardY + ' L ' + gutterX + ' ' + targetY + ' L ' + targetX + ' ' + targetY
+          : 'M ' + targetX + ' ' + targetY + ' L ' + gutterX + ' ' + targetY + ' L ' + gutterX + ' ' + cardY + ' L ' + cardX + ' ' + cardY;
+
+        var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', color);
+        path.setAttribute('stroke-width', '1.5');
+        path.setAttribute('stroke-linejoin', 'round');
+        if (kind === 'client') path.setAttribute('stroke-dasharray', '4 3');
+        path.setAttribute('marker-end', 'url(#arrow-' + kind + ')');
+        svg.appendChild(path);
+
+        var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('cx', dir === 'api-to-ui' ? cardX : targetX);
+        dot.setAttribute('cy', dir === 'api-to-ui' ? cardY : targetY);
+        dot.setAttribute('r', '2.5');
+        dot.setAttribute('fill', color);
+        svg.appendChild(dot);
+      });
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+      lucide.createIcons();
+      drawApiConnectors();
+    });
+    window.addEventListener('resize', drawApiConnectors);
+    window.addEventListener('load', drawApiConnectors);
+  </script>
+  <style>
+    body.clean-ui .api-spec-badge { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div id="api-canvas-root" class="relative min-h-[1024px] max-w-7xl w-full mx-auto flex flex-col lg:flex-row lg:gap-2xl p-md md:p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- SVG Connector Overlay -->
+    <svg id="api-connectors-svg" class="api-spec-badge hidden lg:block pointer-events-none absolute inset-0 w-full h-full z-20 overflow-visible" aria-hidden="true">
+      <defs>
+        <marker id="arrow-get" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB"></path></marker>
+        <marker id="arrow-post" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#10B981"></path></marker>
+        <marker id="arrow-patch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#CA8100"></path></marker>
+        <marker id="arrow-delete" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#DE3730"></path></marker>
+        <marker id="arrow-client" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B"></path></marker>
+      </defs>
+    </svg>
+
+    <!-- Left Zone: Main UI (70-75%) -->
+    <div id="main-ui-column" class="flex-1 min-w-0 flex flex-col justify-between">
+      <!-- Top Bar -->
+      <div class="w-full flex items-center justify-between">
+        <a href="../01-home/Home.html" data-api-type="frontend-only" data-api-action="navigate:/" class="flex items-center gap-sm text-light-on-surface dark:text-dark-on-surface">
+          <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center">
+            <i data-lucide="terminal" class="w-4 h-4"></i>
+          </span>
+          <span data-design-text-token="title-md" class="font-title text-title-md">TalentFit</span>
+        </a>
+        <div class="flex items-center gap-sm">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" data-api-type="frontend-only" data-api-action="toggle-theme" type="button" onclick="toggleTheme()" aria-label="Toggle theme" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change shrink-0">
+            <i data-lucide="sun" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Centered Authentication Form -->
+      <main class="w-full max-w-md mx-auto my-xl">
+        <div class="p-lg md:p-xl rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-lg">
+          <div class="flex flex-col items-center text-center gap-xs">
+            <span class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center mb-xs">
+              <i data-lucide="terminal" class="w-5 h-5"></i>
+            </span>
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Create your account</h1>
+            <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Start preparing for technical interviews</p>
+          </div>
+
+          <div id="signup-error" role="alert" class="hidden p-sm px-md rounded bg-error-tint text-on-error-tint border border-error/30 text-body-sm">
+            Please check your details and try again.
+          </div>
+
+          <form onsubmit="handleSignUp(event)" class="flex flex-col gap-md" novalidate>
+            <!-- Full Name -->
+            <label data-api-target="signup-fields" data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-xs w-full">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Full name</span>
+              <input id="full-name" type="text" placeholder="Alex Rivera" required class="w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors duration-state-change">
+            </label>
+
+            <!-- Email Address -->
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="email" class="flex flex-col gap-xs w-full">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Email address</span>
+              <input id="email" type="email" placeholder="alex@example.dev" required class="w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors duration-state-change">
+            </label>
+
+            <!-- Password -->
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-xs w-full">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Password</span>
+              <input id="password" type="password" placeholder="Minimum 8 characters" required class="w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors duration-state-change">
+            </label>
+
+            <!-- Confirm Password -->
+            <label data-api-target="signup-validation" data-component-id="input-field-text" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-xs w-full">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Confirm password</span>
+              <input id="confirm-password" type="password" placeholder="Re-enter your password" required class="w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors duration-state-change">
+            </label>
+
+            <!-- Terms Checkbox -->
+            <label class="flex items-start gap-sm cursor-pointer pt-xs">
+              <input id="terms" type="checkbox" class="mt-0.5 rounded border-light-outline dark:border-dark-outline text-primary focus:ring-primary bg-light-surface-container dark:bg-dark-surface-container">
+              <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                I agree to the <a href="../01-home/Home.html#terms" class="text-primary hover:underline">Terms of Service</a> and <a href="../01-home/Home.html#privacy" class="text-primary hover:underline">Privacy Policy</a>.
+              </span>
+            </label>
+
+            <button id="submit-btn" data-api-target="signup-submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" data-api-method="POST" data-api-endpoint="/api/v1/auth/register" type="submit" class="w-full inline-flex items-center justify-center gap-sm px-md py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change disabled:opacity-50 disabled:cursor-not-allowed mt-xs">
+              <i id="submit-spinner" data-lucide="loader-2" class="w-4 h-4 animate-spin hidden" aria-hidden="true"></i>
+              <span id="submit-label" data-design-text-token="label-lg">Create Account</span>
+            </button>
+          </form>
+
+          <p data-api-target="signup-signin-link" data-design-text-token="body-sm" class="text-body-sm text-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Already have an account?
+            <a href="../03-sign-in/SignIn.html" class="text-primary font-medium hover:underline">Sign In</a>
+          </p>
+        </div>
+
+        <!-- Variant State Switcher -->
+        <div class="mt-md flex flex-wrap items-center justify-center gap-xs">
+          <span data-design-text-token="label-sm" class="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Preview state:</span>
+          <button type="button" onclick="previewState(&#39;default&#39;)" data-design-text-token="label-sm" class="text-label-sm px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Default</button>
+          <button type="button" onclick="previewState(&#39;loading&#39;)" data-design-text-token="label-sm" class="text-label-sm px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Loading</button>
+          <button type="button" onclick="previewState(&#39;error&#39;)" data-design-text-token="label-sm" class="text-label-sm px-sm py-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container">Error</button>
+        </div>
+      </main>
+
+      <div class="h-4"></div>
+    </div>
+
+    <!-- Right Zone: API Annotations (25-30%) -->
+    <aside id="api-annotation-rail" class="api-spec-badge lg:w-[290px] xl:w-[310px] shrink-0 py-md lg:py-lg flex flex-col gap-sm border-t lg:border-t-0 lg:border-l border-light-outline-variant dark:border-dark-outline-variant lg:pl-md">
+      <div class="flex items-center justify-between gap-sm pb-xs border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <span class="font-mono text-mono-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">API &amp; Action Specs</span>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">/sign-up</span>
+      </div>
+
+      <div data-api-for="signup-fields" data-api-kind="client" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-light-outline font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <span class="px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface self-start">CLIENT</span>
+        <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Role &amp; Profile Fields</span>
+        <span>Default role: TALENT · Full name &amp; email state</span>
+      </div>
+
+      <div data-api-for="signup-validation" data-api-kind="client" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-light-outline font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <span class="px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface self-start">CLIENT</span>
+        <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Password Validation</span>
+        <span>Trigger: On input/submit · Min 8 chars &amp; match check</span>
+      </div>
+
+      <div data-api-for="signup-submit" data-api-kind="post" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-success font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-success-tint text-on-success-tint font-medium">POST</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">/api/v1/auth/register</span>
+        </div>
+        <span>Trigger: On submit · Body: { role, fullName, email, password }</span>
+        <span>Success: Set HttpOnly cookie → /talent/dashboard</span>
+      </div>
+
+      <div data-api-for="signup-signin-link" data-api-kind="client" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-light-outline font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <span class="px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface self-start">CLIENT</span>
+        <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Sign In Link</span>
+        <span>Trigger: On click · Navigate /sign-in</span>
+      </div>
+    </aside>
+
+  </div>
+
+
+</body></html>

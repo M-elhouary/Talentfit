@@ -1,0 +1,615 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile — TalentFit</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-tint': '#EEF0FF',
+        'on-primary-tint': '#003EA8',
+        'accent': '#8B5CF6',
+        'on-accent': '#06101C',
+        'accent-tint': '#F6EDFF',
+        'on-accent-tint': '#5516BE',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-tint': '#BEFFDB',
+        'on-success-tint': '#005236',
+        'error': '#DE3730',
+        'on-error': '#070707',
+        'error-tint': '#FFEDEA',
+        'on-error-tint': '#93000A',
+        'warning': '#CA8100',
+        'on-warning': '#2A2A2A',
+        'warning-tint': '#FFEEDE',
+        'on-warning-tint': '#653E00',
+        'light-surface': '#F9FAFB',
+        'light-surface-container': '#FFFFFF',
+        'light-surface-container-low': '#F3F4F6',
+        'light-surface-container-high': '#E5E7EB',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#CBD5E1',
+        'light-outline-variant': '#E2E8F0',
+        'dark-surface': '#0F172A',
+        'dark-surface-container': '#1E293B',
+        'dark-surface-container-low': '#162032',
+        'dark-surface-container-high': '#334155',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-variant': '#94A3B8',
+        'dark-outline': '#334155',
+        'dark-outline-variant': '#1E293B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-1px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    (function() {
+      try {
+        if (localStorage.getItem('talentfit-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+    function toggleTheme() {
+      var isDark = document.documentElement.classList.toggle('dark');
+      try {
+        localStorage.setItem('talentfit-theme', isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+    function toggleProfileMenu() {
+      var menu = document.getElementById('profile-dropdown');
+      var btn = document.getElementById('profile-menu-btn');
+      var isHidden = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+    }
+    document.addEventListener('click', function(e) {
+      var container = document.getElementById('profile-menu-container');
+      var menu = document.getElementById('profile-dropdown');
+      if (container && !container.contains(e.target)) {
+        menu.classList.add('hidden');
+        document.getElementById('profile-menu-btn').setAttribute('aria-expanded', 'false');
+      }
+    });
+    function setEditMode(editing) {
+      var inputs = document.querySelectorAll('.profile-input');
+      inputs.forEach(function(el) { el.disabled = !editing; });
+      if (editing) {
+        document.getElementById('edit-btn').classList.add('hidden');
+        document.getElementById('save-actions').classList.remove('hidden');
+        document.getElementById('resume-upload-zone').classList.remove('opacity-60', 'pointer-events-none');
+      } else {
+        document.getElementById('edit-btn').classList.remove('hidden');
+        document.getElementById('save-actions').classList.add('hidden');
+        document.getElementById('resume-upload-zone').classList.add('opacity-60', 'pointer-events-none');
+      }
+      requestAnimationFrame(drawApiConnectors);
+    }
+    function saveProfile() {
+      document.getElementById('profile-error').classList.add('hidden');
+      setEditMode(false);
+      var toast = document.getElementById('profile-toast');
+      toast.classList.remove('hidden');
+      setTimeout(function() { toast.classList.add('hidden'); }, 2800);
+    }
+    function openNavTalentModal() {
+      var modal = document.getElementById('nav-talent-modal');
+      var input = document.getElementById('nav-talent-search');
+      if (input) input.value = '';
+      filterNavTalent();
+      if (modal) modal.showModal();
+    }
+    function closeNavTalentModal() {
+      var modal = document.getElementById('nav-talent-modal');
+      if (modal) modal.close();
+    }
+    function filterNavTalent() {
+      var input = document.getElementById('nav-talent-search');
+      var modal = document.getElementById('nav-talent-modal');
+      if (!input || !modal) return;
+      var q = input.value.toLowerCase().trim();
+      var rows = modal.querySelectorAll('.nav-talent-item');
+      var visible = 0;
+      rows.forEach(function(row) {
+        var text = row.getAttribute('data-talent').toLowerCase();
+        if (!q || text.indexOf(q) !== -1) { row.classList.remove('hidden'); visible++; }
+        else { row.classList.add('hidden'); }
+      });
+      var empty = document.getElementById('nav-talent-empty');
+      if (empty) {
+        if (visible === 0) empty.classList.remove('hidden');
+        else empty.classList.add('hidden');
+      }
+    }
+    function toggleDevView() {
+      var isClean = document.body.classList.toggle('clean-ui');
+      var label = document.getElementById('dev-view-label');
+      if (label) label.textContent = isClean ? 'Clean UI' : 'Developer View';
+      requestAnimationFrame(drawApiConnectors);
+    }
+    function drawApiConnectors() {
+      var svg = document.getElementById('api-connectors-svg');
+      var root = document.getElementById('api-canvas-root');
+      var uiCol = document.getElementById('main-ui-column');
+      var rail = document.getElementById('api-annotation-rail');
+      if (!svg || !root || !uiCol || !rail) return;
+
+      while (svg.lastChild && svg.lastChild.tagName !== 'defs') {
+        svg.removeChild(svg.lastChild);
+      }
+      if (document.body.classList.contains('clean-ui') || window.innerWidth < 1024) return;
+
+      var cards = Array.prototype.slice.call(rail.querySelectorAll('[data-api-for], [data-api-targets]'));
+      cards.forEach(function(c) { c.style.marginTop = '0px'; });
+
+      var rootRect = root.getBoundingClientRect();
+      var uiRect = uiCol.getBoundingClientRect();
+      var gutterBase = (uiRect.right - rootRect.left) + 12;
+
+      cards.forEach(function(card) {
+        if (card.offsetParent === null) return;
+        var targetId = card.getAttribute('data-api-for') || (card.getAttribute('data-api-targets') || '').split(',')[0];
+        var target = document.querySelector('[data-api-target="' + targetId + '"]');
+        if (!target || target.offsetParent === null) return;
+        var delta = target.getBoundingClientRect().top - card.getBoundingClientRect().top;
+        if (delta > 4) card.style.marginTop = Math.round(delta) + 'px';
+      });
+
+      rootRect = root.getBoundingClientRect();
+      svg.setAttribute('viewBox', '0 0 ' + Math.round(rootRect.width) + ' ' + Math.round(root.height));
+
+      var colors = { get: '#2563EB', post: '#10B981', patch: '#CA8100', delete: '#DE3730', client: '#64748B' };
+      var idx = 0;
+      cards.forEach(function(card) {
+        if (card.offsetParent === null) return;
+        var kind = card.getAttribute('data-api-kind') || 'client';
+        var dir = card.getAttribute('data-api-dir') || 'ui-to-api';
+        var color = colors[kind] || colors.client;
+        var ids = card.getAttribute('data-api-targets')
+          ? card.getAttribute('data-api-targets').split(',')
+          : [card.getAttribute('data-api-for')];
+        var cRect = card.getBoundingClientRect();
+        var cardX = cRect.left - rootRect.left;
+
+        ids.forEach(function(tid, subIdx) {
+          var target = document.querySelector('[data-api-target="' + tid.trim() + '"]');
+          if (!target || target.offsetParent === null) return;
+          var tRect = target.getBoundingClientRect();
+          var targetX = tRect.right - rootRect.left;
+          var targetY = tRect.top + Math.min(tRect.height / 2, 22) - rootRect.top;
+          var cardY = cRect.top + Math.min(18 + subIdx * 8, cRect.height - 10) - rootRect.top;
+          var gutterX = gutterBase + ((idx % 5) * 6);
+          var exitMode = target.getAttribute('data-api-exit');
+          var d;
+
+          if (exitMode === 'bottom') {
+            var dropY = tRect.bottom - rootRect.top + 8;
+            var startX = tRect.left + tRect.width / 2 - rootRect.left;
+            var startY = tRect.bottom - rootRect.top;
+            d = dir === 'api-to-ui'
+              ? 'M ' + cardX + ' ' + cardY + ' L ' + gutterX + ' ' + cardY + ' L ' + gutterX + ' ' + dropY + ' L ' + startX + ' ' + dropY + ' L ' + startX + ' ' + startY
+              : 'M ' + startX + ' ' + startY + ' L ' + startX + ' ' + dropY + ' L ' + gutterX + ' ' + dropY + ' L ' + gutterX + ' ' + cardY + ' L ' + cardX + ' ' + cardY;
+          } else {
+            d = dir === 'api-to-ui'
+              ? 'M ' + cardX + ' ' + cardY + ' L ' + gutterX + ' ' + cardY + ' L ' + gutterX + ' ' + targetY + ' L ' + targetX + ' ' + targetY
+              : 'M ' + targetX + ' ' + targetY + ' L ' + gutterX + ' ' + targetY + ' L ' + gutterX + ' ' + cardY + ' L ' + cardX + ' ' + cardY;
+          }
+
+          var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', color);
+          path.setAttribute('stroke-width', '1.5');
+          path.setAttribute('stroke-linejoin', 'round');
+          if (kind === 'client') path.setAttribute('stroke-dasharray', '4 3');
+          path.setAttribute('marker-end', 'url(#arrow-' + kind + ')');
+          svg.appendChild(path);
+
+          var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          dot.setAttribute('cx', dir === 'api-to-ui' ? cardX : (exitMode === 'bottom' ? (tRect.left + tRect.width / 2 - rootRect.left) : targetX));
+          dot.setAttribute('cy', dir === 'api-to-ui' ? cardY : (exitMode === 'bottom' ? (tRect.bottom - rootRect.top) : targetY));
+          dot.setAttribute('r', '2.5');
+          dot.setAttribute('fill', color);
+          svg.appendChild(dot);
+          idx++;
+        });
+      });
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+      lucide.createIcons();
+      drawApiConnectors();
+    });
+    window.addEventListener('resize', drawApiConnectors);
+    window.addEventListener('load', drawApiConnectors);
+  </script>
+  <style>
+    body.clean-ui .api-spec-badge { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div id="api-canvas-root" class="relative min-h-[1024px] max-w-7xl w-full mx-auto flex flex-col lg:flex-row lg:gap-2xl px-md md:px-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- SVG Connector Overlay -->
+    <svg id="api-connectors-svg" class="api-spec-badge hidden lg:block pointer-events-none absolute inset-0 w-full h-full z-20 overflow-visible" aria-hidden="true">
+      <defs>
+        <marker id="arrow-get" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563EB"></path></marker>
+        <marker id="arrow-post" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#10B981"></path></marker>
+        <marker id="arrow-patch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#CA8100"></path></marker>
+        <marker id="arrow-delete" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#DE3730"></path></marker>
+        <marker id="arrow-client" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748B"></path></marker>
+      </defs>
+    </svg>
+
+    <!-- Left Zone: Main UI (70-75%) -->
+    <div id="main-ui-column" class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Talent Navbar -->
+      <header class="sticky top-0 z-30 border-b border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface">
+        <div class="h-14 flex items-center justify-between gap-md">
+          <a href="../06-talent-dashboard/TalentDashboard.html" data-api-type="frontend-only" data-api-action="navigate:/talent/dashboard" class="flex items-center gap-sm text-light-on-surface dark:text-dark-on-surface shrink-0">
+            <span class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center">
+              <i data-lucide="terminal" class="w-4 h-4"></i>
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md">TalentFit</span>
+          </a>
+
+          <nav data-api-target="nav-links" data-api-exit="bottom" class="flex items-center gap-xs sm:gap-sm" aria-label="Main">
+            <a href="../08-messages/Messages.html" data-api-type="frontend-only" data-api-action="navigate:/talent/messages" class="px-sm sm:px-md py-xs rounded text-label-lg font-label text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Messages</span>
+            </a>
+            <a href="../09-interview-preparation/InterviewPreparation.html" data-api-type="frontend-only" data-api-action="navigate:/talent/interview" class="px-sm sm:px-md py-xs rounded text-label-lg font-label text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low transition-colors duration-state-change whitespace-nowrap">
+              <span data-design-text-token="label-lg">Interview Preparation</span>
+            </a>
+          </nav>
+
+          <div class="flex items-center gap-sm">
+
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" data-api-type="frontend-only" data-api-action="open-modal:nav-talent-modal" type="button" onclick="openNavTalentModal()" aria-label="Search talent" class="inline-flex items-center justify-center gap-xs h-9 px-sm md:px-md rounded border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change whitespace-nowrap shrink-0">
+              <i data-lucide="search" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg" class="hidden md:inline font-label text-label-lg">Search Talent</span>
+            </button>
+
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" data-api-type="frontend-only" data-api-action="toggle-theme" type="button" onclick="toggleTheme()" aria-label="Toggle theme" class="inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change shrink-0">
+              <i data-lucide="sun" class="w-4 h-4 dark:hidden"></i>
+              <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+            </button>
+
+            <div id="profile-menu-container" class="relative shrink-0">
+              <button id="profile-menu-btn" data-api-target="nav-avatar" type="button" data-api-type="frontend-only" data-api-action="toggle-profile-menu" onclick="toggleProfileMenu()" aria-haspopup="menu" aria-expanded="false" aria-label="Open profile menu" class="flex items-center gap-xs rounded-full focus:outline-none focus:ring-2 focus:ring-primary">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrA3wzhyTGd_EXrG9jDNMLuZmGLXjo8HtJV9Iplf9rAgvEpBiZnJVXxMyjoOFTRrrzUDtaYkiHAQgpRnWD1W9jcNZj2pwLdTzuU27ZSBrtuVKzyxh15_RSzp5CrmMcIWBFBOySy9HJ7kW_T5LOtNYb3Ste9sV8LG9WXhrKuVXJlUNu5Bsvwoqxb1ZIntsftoIb8h006PGMGPiEjVpdz7aRiSjSfrv1Zsdty6Spxoj8DT0oB97_pVgg" alt="Alex Rivera" class="w-8 h-8 rounded-full object-cover border border-light-outline dark:border-dark-outline">
+              </button>
+              <div id="profile-dropdown" role="menu" class="hidden absolute right-0 mt-sm w-48 py-xs rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline shadow-md z-40">
+                <a href="../07-talent-profile/TalentProfile.html" data-api-type="frontend-only" data-api-action="navigate:/talent/profile" role="menuitem" class="flex items-center gap-sm px-md py-sm text-body-md text-primary bg-primary-tint/50">
+                  <i data-lucide="user" class="w-4 h-4"></i>
+                  <span data-design-text-token="body-md">My Profile</span>
+                </a>
+                <a href="../10-settings/Settings.html" data-api-type="frontend-only" data-api-action="navigate:/talent/settings" role="menuitem" class="flex items-center gap-sm px-md py-sm text-body-md text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                  <i data-lucide="settings" class="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant"></i>
+                  <span data-design-text-token="body-md">Settings</span>
+                </a>
+                <div class="my-xs border-t border-light-outline-variant dark:border-dark-outline-variant"></div>
+                <a href="../03-sign-in/SignIn.html" data-api-method="POST" data-api-endpoint="/api/v1/auth/logout" role="menuitem" class="flex items-center gap-sm px-md py-sm text-body-md text-error hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                  <i data-lucide="log-out" class="w-4 h-4"></i>
+                  <span data-design-text-token="body-md">Sign Out</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 py-xl flex flex-col gap-xl">
+
+        <div id="profile-error" role="alert" class="hidden p-sm px-md rounded bg-error-tint text-on-error-tint border border-error/30 text-body-sm">
+          Failed to save profile changes. Your unsaved edits have been preserved.
+        </div>
+
+        <!-- Page Header & Actions -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Talent Profile</h1>
+            <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Manage the details hiring teams see when you connect.</p>
+          </div>
+
+          <div data-api-target="profile-save-action" class="flex flex-wrap items-center gap-sm">
+            <button id="edit-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" data-api-type="frontend-only" data-api-action="enter-edit-mode" type="button" onclick="setEditMode(true)" class="inline-flex items-center justify-center gap-sm px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change whitespace-nowrap shrink-0">
+              <i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg">Edit Profile</span>
+            </button>
+
+            <div id="save-actions" class="hidden flex items-center gap-sm">
+              <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" data-api-type="frontend-only" data-api-action="cancel-edit-mode" type="button" onclick="setEditMode(false)" class="inline-flex items-center justify-center px-md py-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-low font-label text-label-lg whitespace-nowrap shrink-0">
+                <span data-design-text-token="label-lg">Cancel</span>
+              </button>
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" data-api-method="PATCH" data-api-endpoint="/api/v1/talent/profile" type="button" onclick="saveProfile()" class="inline-flex items-center justify-center gap-sm px-md py-sm rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 whitespace-nowrap shrink-0">
+                <span data-design-text-token="label-lg">Save Changes</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 1: Personal Information -->
+        <section data-api-target="profile-personal" class="p-lg rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-lg">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Personal Information</h2>
+
+          <div data-api-target="profile-avatar" class="flex items-center gap-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA3wzhyTGd_EXrG9jDNMLuZmGLXjo8HtJV9Iplf9rAgvEpBiZnJVXxMyjoOFTRrrzUDtaYkiHAQgpRnWD1W9jcNZj2pwLdTzuU27ZSBrtuVKzyxh15_RSzp5CrmMcIWBFBOySy9HJ7kW_T5LOtNYb3Ste9sV8LG9WXhrKuVXJlUNu5Bsvwoqxb1ZIntsftoIb8h006PGMGPiEjVpdz7aRiSjSfrv1Zsdty6Spxoj8DT0oB97_pVgg" alt="Alex Rivera" class="w-16 h-16 rounded-full object-cover border border-light-outline dark:border-dark-outline shrink-0">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Profile picture</span>
+              <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">JPG or PNG, square aspect ratio recommended.</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Full name</span>
+              <input type="text" value="Alex Rivera" disabled class="profile-input w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-low disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+            </label>
+
+            <label class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Professional title</span>
+              <input type="text" value="Senior Frontend Engineer" disabled class="profile-input w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-low disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+            </label>
+
+            <label class="flex flex-col gap-xs md:col-span-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Location</span>
+              <input type="text" value="San Francisco, CA (Remote-friendly)" disabled class="profile-input w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-low disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+            </label>
+
+            <label class="flex flex-col gap-xs md:col-span-2">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Short biography</span>
+              <textarea rows="3" disabled class="profile-input w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-low disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">Product-minded frontend engineer with 6 years of experience building TypeScript and React web applications, design systems, and developer tooling.</textarea>
+            </label>
+          </div>
+        </section>
+
+        <!-- Section 2: Professional Information -->
+        <section data-api-target="profile-professional" class="p-lg rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-lg">
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Professional Information</h2>
+
+          <div class="flex flex-col gap-md">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Technical skills</span>
+              <div class="flex flex-wrap gap-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant">TypeScript</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant">React</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant">Next.js</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant">PostgreSQL</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant">GraphQL</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-sm py-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant">Tailwind CSS</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+              <label class="flex flex-col gap-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Experience</span>
+                <input type="text" value="6 years · Staff/Senior Frontend" disabled class="profile-input w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-low disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              </label>
+
+              <label class="flex flex-col gap-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Education</span>
+                <input type="text" value="B.S. Computer Science, UC Berkeley" disabled class="profile-input w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-low disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              </label>
+
+              <label class="flex flex-col gap-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">GitHub URL</span>
+                <input type="url" value="https://github.com/alexrivera-dev" disabled class="profile-input w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-low disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              </label>
+
+              <label class="flex flex-col gap-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">LinkedIn URL</span>
+                <input type="url" value="https://linkedin.com/in/alexrivera" disabled class="profile-input w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-low disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              </label>
+
+              <label class="flex flex-col gap-xs md:col-span-2">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Portfolio URL</span>
+                <input type="url" placeholder="https://yourportfolio.dev" disabled class="profile-input w-full px-md py-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 disabled:bg-light-surface-container-low dark:disabled:bg-dark-surface-container-low disabled:text-light-on-surface-variant dark:disabled:text-dark-on-surface-variant focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+              </label>
+            </div>
+
+            <!-- Resume Upload -->
+            <div data-api-target="profile-resume" class="flex flex-col gap-xs pt-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Resume upload</span>
+              <label id="resume-upload-zone" class="pointer-events-none flex flex-col items-center justify-center gap-xs p-lg rounded border border-dashed border-light-outline dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container-low cursor-pointer hover:border-primary transition-colors duration-state-change">
+                <i data-lucide="upload-cloud" class="w-5 h-5 text-light-on-surface-variant dark:text-dark-on-surface-variant"></i>
+                <span data-design-text-token="body-md" class="text-body-md text-light-on-surface dark:text-dark-on-surface">Drop your PDF resume here, or click to browse</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">PDF up to 5 MB</span>
+                <input type="file" accept=".pdf" class="sr-only">
+              </label>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Right Zone: API Annotations (25-30%) -->
+    <aside id="api-annotation-rail" class="api-spec-badge lg:w-[290px] xl:w-[310px] shrink-0 py-md lg:py-lg flex flex-col gap-sm border-t lg:border-t-0 lg:border-l border-light-outline-variant dark:border-dark-outline-variant lg:pl-md">
+      <div class="flex items-center justify-between gap-sm pb-xs border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <span class="font-mono text-mono-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">API &amp; Action Specs</span>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">/talent/profile</span>
+      </div>
+
+      <div data-api-for="nav-avatar" data-api-kind="get" data-api-dir="api-to-ui" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-primary font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-primary-tint text-on-primary-tint font-medium">GET</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">/api/v1/auth/me</span>
+        </div>
+        <span>Trigger: On mount · Avatar &amp; TALENT session</span>
+      </div>
+
+      <div data-api-for="nav-links" data-api-kind="client" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-light-outline font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <span class="px-1.5 py-0.5 rounded bg-light-surface-container-high dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface self-start">CLIENT</span>
+        <span class="text-light-on-surface dark:text-dark-on-surface font-medium">Navbar Navigation</span>
+        <span>Messages, Interview, Search Talent modal</span>
+      </div>
+
+      <div data-api-for="profile-save-action" data-api-kind="patch" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-warning font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-warning-tint text-on-warning-tint font-medium">PATCH</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">/api/v1/talent/profile</span>
+        </div>
+        <span>Trigger: Save Changes click · Persist edited fields</span>
+      </div>
+
+      <div data-api-targets="profile-personal,profile-professional" data-api-kind="get" data-api-dir="api-to-ui" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-primary font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-primary-tint text-on-primary-tint font-medium">GET</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">/api/v1/talent/profile</span>
+        </div>
+        <span>Trigger: On mount · Hydrate Personal &amp; Professional info</span>
+      </div>
+
+      <div data-api-for="profile-avatar" data-api-kind="post" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-success font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-success-tint text-on-success-tint font-medium">POST</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">/api/v1/talent/profile/avatar</span>
+        </div>
+        <span>Trigger: On avatar upload · multipart JPG/PNG ≤ 2MB</span>
+      </div>
+
+      <div data-api-for="profile-resume" data-api-kind="post" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-success font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-success-tint text-on-success-tint font-medium">POST</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">/api/v1/talent/profile/resume</span>
+        </div>
+        <span>Trigger: On PDF drop/select · multipart ≤ 5MB</span>
+      </div>
+
+      <div data-api-for="profile-resume" data-api-kind="delete" data-api-dir="ui-to-api" class="p-sm rounded bg-light-surface-container-low dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant border-l-2 border-l-error font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant flex flex-col gap-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded bg-error-tint text-on-error-tint font-medium">DELETE</span>
+          <span class="text-light-on-surface dark:text-dark-on-surface font-medium">/api/v1/talent/profile/resume</span>
+        </div>
+        <span>Trigger: Remove resume action · Clear stored PDF</span>
+      </div>
+    </aside>
+
+    <!-- Toast Notification -->
+    <div id="profile-toast" role="status" class="hidden fixed bottom-lg right-lg z-50 flex items-center gap-sm px-md py-sm rounded bg-light-on-surface dark:bg-dark-surface-container-high text-light-surface dark:text-dark-on-surface border border-light-outline dark:border-dark-outline shadow-md">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-success"></i>
+      <span data-design-text-token="body-sm" class="text-body-sm">Profile changes saved</span>
+    </div>
+
+    <!-- Search Talent Modal -->
+    <dialog id="nav-talent-modal" class="m-auto w-full max-w-md rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline p-lg text-light-on-surface dark:text-dark-on-surface backdrop:bg-dark-surface/60">
+      <header class="flex items-start justify-between gap-md mb-md">
+        <div>
+          <h2 data-design-text-token="title-lg" class="font-title text-title-lg">Search Talent</h2>
+          <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Find other talent by name, role, or skills.</p>
+        </div>
+        <button type="button" onclick="closeNavTalentModal()" aria-label="Close" class="p-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </header>
+      <div class="flex flex-col gap-md">
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="absolute left-3 text-light-on-surface-variant dark:text-dark-on-surface-variant pointer-events-none flex items-center">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </span>
+          <input id="nav-talent-search" type="search" oninput="filterNavTalent()" placeholder="Search by name, role, or skill..." aria-label="Search other talent" class="w-full h-10 pl-9 pr-md rounded bg-light-surface dark:bg-dark-surface border border-light-outline dark:border-dark-outline text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant/60 dark:placeholder:text-dark-on-surface-variant/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+        </div>
+        <div class="flex flex-col divide-y divide-light-outline-variant dark:divide-dark-outline-variant max-h-64 overflow-y-auto border border-light-outline-variant dark:border-dark-outline-variant rounded">
+          <div class="nav-talent-item flex items-center justify-between gap-sm p-sm px-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high" data-talent="Maya Lin Staff Frontend Engineer React TypeScript">
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Maya Lin</p>
+              <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Staff Frontend · React, TS</p>
+            </div>
+            <a href="../08-messages/Messages.html" class="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <span data-design-text-token="label-md">Message</span>
+            </a>
+          </div>
+          <div class="nav-talent-item flex items-center justify-between gap-sm p-sm px-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high" data-talent="Jordan Chen Backend Engineer SQL Go">
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Jordan Chen</p>
+              <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Backend · SQL, Go</p>
+            </div>
+            <a href="../08-messages/Messages.html" class="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <span data-design-text-token="label-md">Message</span>
+            </a>
+          </div>
+          <div class="nav-talent-item flex items-center justify-between gap-sm p-sm px-md hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high" data-talent="Priya Nair Full-Stack Engineer Node React">
+            <div class="min-w-0">
+              <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Priya Nair</p>
+              <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Full-Stack · Node, React</p>
+            </div>
+            <a href="../08-messages/Messages.html" class="px-sm py-xs rounded bg-primary text-on-primary font-label text-label-md hover:opacity-90 shrink-0">
+              <span data-design-text-token="label-md">Message</span>
+            </a>
+          </div>
+        </div>
+        <p id="nav-talent-empty" class="hidden text-center py-md text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No matching talent found.</p>
+      </div>
+    </dialog>
+  </div>
+
+
+</body></html>
