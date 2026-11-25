@@ -308,7 +308,7 @@ if (!authTestDatabaseUrl) {
       verifyEmail({ token: validToken }),
       InvalidEmailVerificationTokenError,
     );
-
+1
     const expiredAccount = await registerTalent(expiredRegistration.data);
     const expiredStoredData = await prisma.user.findUniqueOrThrow({
       where: { id: expiredAccount.user.id },
