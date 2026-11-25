@@ -52,4 +52,4 @@ grafana-data/
 /infrastructure/docs
 
 .venv/
-/infrastructure/monitoring/prometheus/secrets/discrod_webhook_URL
+/infrastructure/monitoring/prometheus/secrets/*
