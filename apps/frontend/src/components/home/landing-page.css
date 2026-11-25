@@ -1,0 +1,335 @@
+.tf-landing {
+  --home-canvas: #f9fafb;
+  --home-surface: #fff;
+  --home-inset: #f1f5f9;
+  --home-text: #0f172a;
+  --home-muted: #475569;
+  --home-border: #dbe3ed;
+  --home-blue: #2563eb;
+  --home-logo-blue: #1d4ed8;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--home-canvas);
+  color: var(--home-text);
+  color-scheme: light;
+}
+
+.tf-landing[data-theme="dark"] {
+  --home-canvas: #0f172a;
+  --home-surface: #1e293b;
+  --home-inset: #162032;
+  --home-text: #f8fafc;
+  --home-muted: #a3b1c6;
+  --home-border: #334155;
+  --home-logo-blue: #60a5fa;
+  color-scheme: dark;
+}
+
+.tf-landing :focus-visible {
+  outline: 2px solid var(--home-logo-blue);
+  outline-offset: 3px;
+}
+
+.tf-landing-brand {
+  position: relative;
+  display: block;
+  width: 10rem;
+  height: 3rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+}
+
+.tf-landing-brand img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14rem;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.tf-landing-frame {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.5rem, 4vw, 5rem);
+}
+
+.tf-landing-header,
+.tf-landing-footer,
+.tf-landing-tips {
+  background: var(--home-surface);
+}
+
+.tf-landing-header,
+.tf-landing-hero {
+  border-bottom: 1px solid var(--home-border);
+}
+
+.tf-landing-header-row,
+.tf-landing-actions,
+.tf-landing-example-header,
+.tf-landing-footer-row,
+.tf-landing-footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tf-landing-header-row,
+.tf-landing-example-header,
+.tf-landing-footer-row {
+  justify-content: space-between;
+}
+
+.tf-landing-header-row {
+  min-height: 4.5rem;
+  padding-block: 0.5rem;
+}
+
+.tf-landing-link,
+.tf-landing-secondary,
+.tf-landing-primary,
+.tf-landing-theme {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-inline: 0.85rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tf-landing-link,
+.tf-landing-footer-links {
+  color: var(--home-muted);
+}
+
+.tf-landing-secondary,
+.tf-landing-theme {
+  border: 1px solid var(--home-border);
+  background: var(--home-surface);
+  color: var(--home-text);
+  cursor: pointer;
+}
+
+.tf-landing-theme {
+  width: 2.5rem;
+  padding: 0;
+}
+
+.tf-landing-primary {
+  min-height: 2.75rem;
+  padding-inline: 1.125rem;
+  background: var(--home-blue);
+  color: #fff;
+}
+
+.tf-landing-primary:hover {
+  background: #1d4ed8;
+}
+
+.tf-landing-secondary:hover,
+.tf-landing-theme:hover,
+.tf-landing-link:hover {
+  background: var(--home-inset);
+}
+
+.tf-landing-main {
+  flex: 1;
+}
+
+.tf-landing-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(2.5rem, 5vw, 4rem);
+}
+
+.tf-landing-intro h1 {
+  max-width: 17ch;
+  margin: 0;
+  font-size: clamp(2.5rem, 4vw, 4.25rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.tf-landing-intro p,
+.tf-landing-example-body p,
+.tf-landing-tips p,
+.tf-landing-footer p,
+.tf-landing-privacy p {
+  color: var(--home-muted);
+  line-height: 1.65;
+}
+
+.tf-landing-intro p {
+  max-width: 42ch;
+  margin: 1.5rem 0 1.75rem;
+  font-size: 1.0625rem;
+}
+
+.tf-landing-example,
+.tf-landing-privacy {
+  min-width: 0;
+  border: 1px solid var(--home-border);
+  border-radius: 0.5rem;
+  background: var(--home-surface);
+  color: var(--home-text);
+}
+
+.tf-landing-example {
+  scroll-margin-top: 1.5rem;
+}
+
+.tf-landing-example-header {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--home-border);
+}
+
+.tf-landing-example-header h2,
+.tf-landing-tips h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.tf-landing-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--home-inset);
+}
+
+.tf-landing-topics button {
+  padding: 0.4rem 0.65rem;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--home-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.tf-landing-topics button[aria-pressed="true"] {
+  background: var(--home-surface);
+  color: var(--home-text);
+  box-shadow: 0 0 0 1px var(--home-border);
+}
+
+.tf-landing-example-body {
+  padding: 1.5rem;
+}
+
+.tf-landing-example-body h3 {
+  min-height: 3.25rem;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+
+.tf-landing-example pre {
+  min-height: 12.5rem;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--home-border);
+  border-radius: 0.5rem;
+  background: var(--home-inset);
+  font: 0.875rem/1.6 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.tf-landing-example-body p,
+.tf-landing-tips p,
+.tf-landing-footer p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.tf-landing-tips .tf-landing-frame {
+  padding-block: 2.5rem;
+}
+
+.tf-landing-tips h2,
+.tf-landing-privacy h2 {
+  margin: 0 0 1.25rem;
+  font-size: 1.375rem;
+}
+
+.tf-landing-tips ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tf-landing-tips li {
+  padding-left: 1rem;
+  border-left: 1px solid var(--home-border);
+}
+
+.tf-landing-tips p,
+.tf-landing-footer p {
+  margin-top: 0.5rem;
+}
+
+.tf-landing-footer {
+  border-top: 1px solid var(--home-border);
+}
+
+.tf-landing-footer-row {
+  gap: 1.5rem;
+  padding-block: 2rem;
+}
+
+.tf-landing-footer-links {
+  gap: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.tf-landing-footer-links button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tf-landing-footer-links :is(a, button):hover {
+  color: var(--home-text);
+  text-decoration: underline;
+}
+
+.tf-landing-privacy {
+  width: min(32rem, calc(100vw - 3rem));
+  padding: 1.5rem;
+}
+
+.tf-landing-privacy::backdrop {
+  background: rgb(15 23 42 / 65%);
+}
+
+@media (max-width: 56rem) {
+  .tf-landing-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .tf-landing-tips ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
