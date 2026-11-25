@@ -9,7 +9,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-//Lab, LabVersion, WorkspaceTemplate, Workspace, Opportunity, StudentProject, Submission, AIReport, AIDraft
 
 // define diff roles a user can have in platform
 enum UserRole {
@@ -72,7 +71,7 @@ model User {
   emailVerificationTokens EmailVerificationToken[]
   emailOutbox             EmailOutbox[]
   // rev relation : a user can have zero or one student profile                   
-  studentProfile          StudentProfile?
+  talentProfile           TalentProfile?
   //
   companyProfile          CompanyProfile?
   organizationMemberships OrganizationMember[]
@@ -153,7 +152,7 @@ model EmailOutbox {
 // stores personal infos , career interests , skills , biography
 // each user can have at most 1 student profile , and each profile belongs to exactly 1 user
 
-model StudentProfile {
+model TalentProfile {
   id         String      @id @default(uuid()) @db.Uuid
   userId     String      @unique @map("user_id") @db.Uuid
   firstName  String      @map("first_name")
@@ -171,7 +170,7 @@ model StudentProfile {
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // maps model to student profiles                                                                           
-  @@map("student_profiles")
+  @@map("talent_profiles")
 }
 
 // relationships
