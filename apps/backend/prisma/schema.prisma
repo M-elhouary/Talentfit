@@ -73,10 +73,7 @@ enum NotificationType {
   SYSTEM
 }
 
-enum AIDraftStatus {
-  DRAFT
-  APPROVED
-}
+
 
 enum EmailOutboxStatus {
   PENDING
@@ -89,15 +86,15 @@ enum EmailOutboxStatus {
 // stores auth infos , account status , role , timestamps
 // user can have multy sessions and optionally one student profile
 model User {
-  id                      String               @id @default(uuid()) @db.Uuid
-  email                   String               @unique
-  password                String               @map("password_hash")
-  role                    UserRole             @default(TALENT)
-  isActive                Boolean              @default(true) @map("is_active")
-  emailVerified           Boolean              @default(false) @map("email_verified")
-  lastLoginAt             DateTime?            @map("last_login_at")
-  createdAt               DateTime             @default(now()) @map("created_at")
-  updatedAt               DateTime             @updatedAt @map("updated_at")
+  id                      String                   @id @default(uuid()) @db.Uuid
+  email                   String                   @unique
+  password                String                   @map("password_hash")
+  role                    UserRole                 @default(TALENT)
+  isActive                Boolean                  @default(true) @map("is_active")
+  emailVerified           Boolean                  @default(false) @map("email_verified")
+  lastLoginAt             DateTime?                @map("last_login_at")
+  createdAt               DateTime                 @default(now()) @map("created_at")
+  updatedAt               DateTime                 @updatedAt @map("updated_at")
   // Reverse relations           
   // rev relation : a user can have multy login session                                          
   sessions                Session[]
@@ -117,7 +114,7 @@ model User {
   // user can submit 
   submissions             Submission[]
   // ai drafts
-  aiDrafts                AIDraft[]
+  // aiDrafts                AIDraft[]
 
   //
   sentMessages         Message[]
@@ -372,7 +369,7 @@ model Opportunity {
   createdAt     DateTime          @default(now()) @map("created_at")
   updatedAt     DateTime          @updatedAt @map("updated_at")
   company       CompanyProfile    @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  aiDrafts      AIDraft[]
+  // aiDrafts      AIDraft[]
   lab           Lab?
   conversations Conversation[]
 
@@ -444,44 +441,7 @@ model AIReport {
 
   @@map("ai_reports")
 }
-
-// represents an AI-generated lab draft created by a company user
-// stores the lab content, instructions, deliverables, grading rubric, and requirements
-// A draft can optionally be associated with a published opportunity
-// Company users can create multiple drafts before publishing them as labs
-
-model AIDraft {
-  id              String        @id @default(uuid()) @db.Uuid
-  companyUserId   String        @map("company_user_id") @db.Uuid
-  opportunityId   String?       @map("opportunity_id") @db.Uuid
-  status          AIDraftStatus @default(DRAFT)
-  title           String
-  scenario        String        @default("") @db.Text
-  instructions    String        @db.Text
-  deliverables    String        @db.Text
-  rubric          Json
-  requirements    Json?
-  templateId      String        @map("template_id")
-  targetRole      String?       @map("target_role")
-  level           String?
-  durationMinutes Int?          @map("duration_minutes")
-  model           String?
-  createdAt       DateTime      @default(now()) @map("created_at")
-  updatedAt       DateTime      @updatedAt @map("updated_at")
-
-  // relation to the company user who created the draft
-  // relation to the opportunity associated with this draft, if any
-  // deleting the company user also deletes their drafts
-  // deleting an opportunity keeps the draft but sets opportunityId to null
-  companyUser User         @relation(fields: [companyUserId], references: [id], onDelete: Cascade)
-  opportunity Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
-
-  // indexes optimize queries filtering drafts by company user or opportunity
-  // maps this model to the ai_drafts table
-  @@index([companyUserId])
-  @@index([opportunityId])
-  @@map("ai_drafts")
-}
+// we decided that Drafts should be removed because we don't need  draft model for  
 
 model Conversation {
   id            String   @id @default(uuid()) @db.Uuid
@@ -496,8 +456,6 @@ model Conversation {
   opportunity Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
 
   messages Message[]
-  // user     User?     @relation(fields: [userId], references: [id])
-  // userId   String?   @db.Uuid
 
   @@index([companyUserId])
   @@index([studentUserId])
