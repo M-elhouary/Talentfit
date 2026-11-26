@@ -1,8 +1,8 @@
 groups:
   - name: Talentfit_host_alerts
     rules:
-
-      # 1. Host CPU usage
+#====================================node-exporter alerts =================
+      #  Host CPU usage
       - alert: HostHighCpuUsage
         expr: |
           100 - (
@@ -18,7 +18,7 @@ groups:
           summary: "High CPU usage on {{ $labels.instance }}"
           description: "Host CPU utilization exceeded 85%. Current usage: {{ $value | printf \"%.2f\" }}%."
 
-      # 2. Host memory usage
+      #  Host memory usage
       - alert: HostOutOfMemory
         expr: |
           (
@@ -35,7 +35,7 @@ groups:
           summary: "High memory usage on {{ $labels.instance }}"
           description: "Host memory utilization exceeded 90%. Current usage: {{ $value | printf \"%.2f\" }}%."
 
-      # 3. Host disk available space
+      #  Host disk available space
       - alert: HostLowDiskSpace
         expr: |
           (
@@ -55,3 +55,4 @@ groups:
         annotations:
           summary: "Low disk space on {{ $labels.instance }}"
           description: "Root filesystem has less than 15% available space. Current available space: {{ $value | printf \"%.2f\" }}%."
+

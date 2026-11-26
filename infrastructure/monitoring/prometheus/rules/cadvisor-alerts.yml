@@ -1,0 +1,162 @@
+
+groups:
+  - name: Talentfit_container_health
+    rules:
+
+      # 1. Container stopped reporting — dead or unreachable
+      - alert: ContainerDown
+        expr: |
+          time() - container_last_seen{job="cadvisor", name!=""} > 60
+        for: 60s
+        labels:
+          severity: critical
+          layer: containers
+        annotations:
+          summary: "Container {{ $labels.name }} is down"
+          description: "cAdvisor has not seen a heartbeat from {{ $labels.name }} (image={{ $labels.image }}) for over 60 seconds."
+
+      # 2. Container was killed by the OOM killer
+      - alert: ContainerOOMKilled
+        expr: |
+          increase(container_oom_events_total{job="cadvisor", name!=""}[1h]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          layer: containers
+        annotations:
+          summary: "Container {{ $labels.name }} was OOM killed"
+          description: "{{ $labels.name }} exceeded its memory limit and was terminated by the kernel OOM killer."
+
+      # 3. Container restart loop — possible crash or misconfiguration
+      - alert: ContainerCrashLoop
+        expr: |
+          increase(container_start_time_seconds{job="cadvisor", name!=""}[15m]) > 5
+        for: 5m
+        labels:
+          severity: warning
+          layer: containers
+        annotations:
+          summary: "Container {{ $labels.name }} is crash-looping"
+          description: "{{ $labels.name }} has started more than 5 times in the last 15 minutes."
+
+  - name: Talentfit_container_resources
+    rules:
+
+      # 4. HIGH CPU THROTTLING
+      # CFS throttling: percentage of scheduling periods where the container was blocked waiting for CPU.
+      # A container at 40% CPU but 60% throttled is more stressed than one at 80% CPU with 0% throttling.
+      - alert: ContainerHighCPUThrottling
+        expr: |
+          (
+            rate(container_cpu_cfs_throttled_periods_total{name!=""}[5m])
+            /
+            rate(container_cpu_cfs_periods_total{name!=""}[5m])
+          ) * 100 > 25
+        for: 5m
+        labels:
+          severity: warning
+          layer: containers
+        annotations:
+          summary: "Container {{ $labels.name }} is experiencing high CPU throttling"
+          description: "{{ $value | printf \"%.2f\" }}% of CPU scheduling periods are being throttled."
+
+      # 5. Container raw CPU usage above quota — process is compute-bound
+      - alert: ContainerCPUUsageHigh
+        expr: |
+          (
+            rate(container_cpu_usage_seconds_total{name!=""}[5m])
+            /
+            container_spec_cpu_quota{name!=""}
+          ) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          layer: containers
+        annotations:
+          summary: "Container {{ $labels.name }} CPU usage is high"
+          description: "{{ $labels.name }} CPU usage is at {{ $value | printf \"%.1f\" }}% of its CPU quota."
+
+      # 6. HIGH MEMORY USAGE — warning threshold (85%)
+      # working_set = RSS + page cache that cannot be freely reclaimed.
+      # The denominator uses the actual mem_limit from compose, so alerts adapt when limits change.
+      # Guard clauses exclude unlimited containers (> 1 PB) which would produce misleadingly low percentages.
+      - alert: ContainerHighMemoryUsage
+        expr: |
+          (
+            container_memory_working_set_bytes{name!=""}
+            /
+            (
+              container_spec_memory_limit_bytes{name!=""} > 0
+              and
+              container_spec_memory_limit_bytes{name!=""} < 1e15
+            )
+          ) * 100 > 85
+        for: 2m
+        labels:
+          severity: warning
+          layer: containers
+        annotations:
+          summary: "Container {{ $labels.name }} memory usage is high"
+          description: "Container working set memory is at {{ $value | printf \"%.2f\" }}% of its configured limit."
+
+      # 7. HIGH MEMORY USAGE — critical threshold (95%), fires before OOM kill
+      # This sits between the warning at 85% and the OOM event, giving a final escalation.
+      - alert: ContainerMemoryCritical
+        expr: |
+          (
+            container_memory_working_set_bytes{name!=""}
+            /
+            (
+              container_spec_memory_limit_bytes{name!=""} > 0
+              and
+              container_spec_memory_limit_bytes{name!=""} < 1e15
+            )
+          ) * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+          layer: containers
+        annotations:
+          summary: "Container {{ $labels.name }} memory usage is critical"
+          description: "Container working set memory is at {{ $value | printf \"%.2f\" }}% of its configured limit. OOM kill imminent."
+
+      # 8. NETWORK PACKET ERRORS only (drops removed — they are normal under Docker bridge congestion)
+      # Errors indicate real transmission failures (CRC, protocol errors). Drops are benign congestion signals.
+      - alert: ContainerNetworkErrors
+        expr: |
+          (
+            sum by (name) (
+              rate(container_network_receive_errors_total{name!="", interface!="lo"}[5m])
+            )
+            +
+            sum by (name) (
+              rate(container_network_transmit_errors_total{name!="", interface!="lo"}[5m])
+            )
+          ) > 0
+        for: 2m
+        labels:
+          severity: warning
+          layer: containers
+        annotations:
+          summary: "Network errors on container {{ $labels.name }}"
+          description: "Container is experiencing {{ $value | printf \"%.2f\" }} network error events per second."
+
+      # 9. FILESYSTEM INODE EXHAUSTION
+      # Replaces the broken container_fs_usage_bytes / container_fs_limit_bytes rule.
+      # Those two metrics require custom cAdvisor build flags and are unavailable in the stock image.
+      # Inode metrics are always available and catch the same problem (too many small files) from the other angle.
+      - alert: ContainerFilesystemInodeExhaustion
+        expr: |
+          (
+            container_fs_inodes_free{name!=""}
+            /
+            container_fs_inodes_total{name!=""}
+          ) * 100 < 15
+        for: 5m
+        labels:
+          severity: warning
+          layer: containers
+        annotations:
+          summary: "Container {{ $labels.name }} inode pool nearly exhausted"
+          description: "Only {{ $value | printf \"%.1f\" }}% of inodes remain available. Too many small files may fill the filesystem."
+
