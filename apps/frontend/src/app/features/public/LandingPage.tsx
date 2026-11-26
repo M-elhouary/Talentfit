@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import heroVideo from "../../../assets/leadpage.mp4";
 import BrandLogo from "../../../components/BrandLogo";
+import InterviewPractice from "./InterviewPractice";
 
 const TALENT_HOLD_VIEWPORTS = 0.3;
 const PANEL_SLIDE_VIEWPORTS = 0.85;
@@ -125,6 +126,9 @@ export default function LandingPage() {
           >
             For companies
           </a>
+          <a href="#practice-example" onClick={() => setMenuOpen(false)}>
+            Practice
+          </a>
           <a className="nav-sign-in" href="/sign-in">Sign in</a>
           <a
             className="nav-cta"
@@ -140,6 +144,7 @@ export default function LandingPage() {
         <Hero />
         <Intro />
         <Pathways ref={pathwaysRef} />
+        <InterviewPractice />
         <ClosingCallToAction />
       </main>
       <Footer />
@@ -332,13 +337,54 @@ function ClosingCallToAction() {
 }
 
 function Footer() {
+  const privacyDialog = useRef<HTMLDialogElement>(null);
+
   return (
     <footer className="site-footer">
-      <a className="wordmark footer-wordmark" href="#top">
-        <BrandLogo />
-      </a>
-      <p>Learn with purpose. Show what you can do.</p>
-      <span className="copyright">(c) 2026 TalentFit</span>
+      <div className="site-footer-content">
+        <div className="site-footer-intro">
+          <a className="wordmark footer-wordmark" href="/" aria-label="TalentFit home">
+            <BrandLogo />
+          </a>
+          <p>
+            Prepare for technical interviews with React, JavaScript, SQL, and
+            Git questions. Use the code snippets and explanations to check
+            your reasoning.
+          </p>
+        </div>
+        <nav className="site-footer-links" aria-label="Footer">
+          <div>
+            <h2>Interview prep</h2>
+            <ul>
+              <li><a href="#practice-example">Practice questions</a></li>
+              <li><a href="#practice-tips">Interview checklist</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2>Site information</h2>
+            <ul>
+              <li><a href="/sign-in">Sign in</a></li>
+              <li><a href="/sign-up">Create account</a></li>
+              <li>
+                <button type="button" onClick={() => privacyDialog.current?.showModal()}>
+                  Practice privacy
+                </button>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <p className="site-footer-copyright">© {new Date().getFullYear()} TalentFit</p>
+      <dialog className="practice-privacy" ref={privacyDialog} aria-labelledby="practice-privacy-title">
+        <h2 id="practice-privacy-title">Practice privacy</h2>
+        <p>
+          The practice questions and explanations are built into this page.
+          Switching topics and opening explanations happen in your browser.
+        </p>
+        <form method="dialog">
+          <button type="submit">Close</button>
+        </form>
+      </dialog>
     </footer>
   );
 }
