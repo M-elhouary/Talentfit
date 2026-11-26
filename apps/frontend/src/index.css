@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+
+  --color-primary: #2563eb;
+  --color-primary-tint: #eef0ff;
+  --color-on-primary-tint: #003ea8;
+  --color-accent: #8b5cf6;
+  --color-accent-tint: #f6edff;
+  --color-on-accent-tint: #5516be;
+  --color-success: #10b981;
+  --color-success-tint: #beffdb;
+  --color-on-success-tint: #005236;
+  --color-warning: #ca8100;
+  --color-warning-tint: #ffeede;
+  --color-on-warning-tint: #653e00;
+  --color-error: #de3730;
+  --color-error-tint: #ffedea;
+  --color-on-error-tint: #93000a;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --text-display: 40px;
+  --text-display--line-height: 48px;
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -1px;
+  --text-headline: 28px;
+  --text-headline--line-height: 34px;
+  --text-headline--font-weight: 600;
+  --text-headline--letter-spacing: -0.5px;
+  --text-subhead: 22px;
+  --text-subhead--line-height: 28px;
+  --text-subhead--font-weight: 600;
+  --text-subhead--letter-spacing: -0.3px;
+  --text-title: 18px;
+  --text-title--line-height: 24px;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.2px;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-inset: var(--inset);
+  --color-track: var(--track);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-outline: var(--outline);
+}
+
+:root {
+  --canvas: #f9fafb;
+  --panel: #ffffff;
+  --inset: #f3f4f6;
+  --track: #e5e7eb;
+  --ink: #0f172a;
+  --muted: #475569;
+  --line: #e2e8f0;
+  --outline: #cbd5e1;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0f172a;
+  --panel: #1e293b;
+  --inset: #162032;
+  --track: #334155;
+  --ink: #f8fafc;
+  --muted: #94a3b8;
+  --line: #1e293b;
+  --outline: #334155;
+  color-scheme: dark;
+}
+
+body {
+  @apply min-w-[320px] bg-canvas font-sans text-ink antialiased;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
