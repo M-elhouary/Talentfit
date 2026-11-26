@@ -1,7 +1,9 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
 import { secondaryButton } from "../assets/components/ui";
+import { authErrorMessage, getSession, signOut } from "../services/api";
+import type { AuthUser } from "../services/api";
 
 export const publicFrame = "mx-auto w-full max-w-[100rem] px-6 lg:px-[clamp(2rem,4vw,5rem)]";
 
@@ -9,20 +11,87 @@ const footerLink = "rounded-sm hover:text-ink hover:underline focus-visible:outl
 
 type PublicLayoutProps = {
   children: ReactNode;
+  isHome: boolean;
   onToggleTheme: () => void;
 };
 
-export default function PublicLayout({ children, onToggleTheme }: PublicLayoutProps) {
+export default function PublicLayout({ children, isHome, onToggleTheme }: PublicLayoutProps) {
   const privacyDialog = useRef<HTMLDialogElement>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getSession(controller.signal)
+      .then((sessionUser) => {
+        if (!controller.signal.aborted) setUser(sessionUser);
+      })
+      .catch(() => {
+        // Keep public navigation available when the session endpoint is unavailable.
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    function openPrivacyFromLink() {
+      const dialog = privacyDialog.current;
+      if (window.location.hash === "#privacy-policy" && dialog && !dialog.open) {
+        dialog.showModal();
+      }
+    }
+
+    openPrivacyFromLink();
+    window.addEventListener("hashchange", openPrivacyFromLink);
+    return () => window.removeEventListener("hashchange", openPrivacyFromLink);
+  }, []);
+
+  function closePrivacy() {
+    if (window.location.hash === "#privacy-policy") {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      await signOut();
+      setUser(null);
+    } catch (error) {
+      setSignOutError(authErrorMessage(error));
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-line bg-panel">
         <div className={publicFrame + " flex min-h-18 items-center justify-between gap-4 py-2"}>
           <BrandLink />
-          <ThemeButton onToggleTheme={onToggleTheme} />
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <nav aria-label="Account" className="flex flex-wrap items-center gap-3 text-sm">
+              {user ? (
+                <>
+                  <span className="max-w-40 truncate text-muted" title={user.email}>{user.email}</span>
+                  <button type="button" className={secondaryButton} disabled={signingOut} onClick={handleSignOut}>
+                    {signingOut ? "Signing out…" : "Sign out"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <a href="/sign-in" className={footerLink}>Sign in</a>
+                  <a href="/sign-up" className={secondaryButton}>Create account</a>
+                </>
+              )}
+            </nav>
+            <ThemeButton onToggleTheme={onToggleTheme} />
+          </div>
         </div>
       </header>
+
+      {signOutError && <p role="alert" className={publicFrame + " py-3 text-sm text-error"}>{signOutError}</p>}
 
       {children}
 
@@ -40,8 +109,8 @@ export default function PublicLayout({ children, onToggleTheme }: PublicLayoutPr
               <div>
                 <h2 className="font-semibold text-ink">Interview prep</h2>
                 <ul className="mt-3 space-y-3 text-muted">
-                  <li><a href="#practice-example" className={footerLink}>Practice questions</a></li>
-                  <li><a href="#practice-tips" className={footerLink}>Interview checklist</a></li>
+                  <li><a href={isHome ? "#practice-example" : "/#practice-example"} className={footerLink}>Practice questions</a></li>
+                  <li><a href={isHome ? "#practice-tips" : "/#practice-tips"} className={footerLink}>Interview checklist</a></li>
                 </ul>
               </div>
               <div>
@@ -67,6 +136,7 @@ export default function PublicLayout({ children, onToggleTheme }: PublicLayoutPr
 
       <dialog
         ref={privacyDialog}
+        onClose={closePrivacy}
         aria-labelledby="home-privacy-title"
         className="fixed inset-0 m-auto w-11/12 max-w-lg rounded-md border border-line bg-panel p-6 text-ink backdrop:bg-slate-950/65"
       >
@@ -74,6 +144,10 @@ export default function PublicLayout({ children, onToggleTheme }: PublicLayoutPr
         <p className="mt-3 text-sm leading-6 text-muted">
           The TalentFit Home preview contains built-in practice examples. Switching topics stays in this browser.
           Your theme preference is saved in browser storage and can be removed by clearing site data.
+        </p>
+        <p className="mt-3 text-sm leading-6 text-muted">
+          Registration uses your name, email address, and password to create your Talent account.
+          TalentFit stores a password hash, sends a verification email, and uses a session cookie when you sign in.
         </p>
         <form method="dialog" className="mt-5 flex justify-end">
           <button className={secondaryButton} type="submit">Close</button>

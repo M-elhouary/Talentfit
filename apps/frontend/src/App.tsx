@@ -2,6 +2,16 @@ import { useEffect, useState } from "react";
 import type { Theme } from "./assets/components/ThemeButton";
 import PublicLayout from "./layouts/PublicLayout";
 import Home from "./pages/Home/Home";
+import SignIn from "./pages/SignIn/SignIn";
+import SignUp from "./pages/SignUp/SignUp";
+import VerifyEmail from "./pages/VerifyEmail/VerifyEmail";
+
+const pages = {
+  "/": Home,
+  "/sign-in": SignIn,
+  "/sign-up": SignUp,
+  "/verify-email": VerifyEmail,
+} as const;
 
 const themeStorageKey = "talentfit-theme";
 
@@ -47,7 +57,10 @@ export default function App() {
     setTheme(isDark ? "light" : "dark");
   }
 
-  if (window.location.pathname !== "/") {
+  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  const Page = Object.hasOwn(pages, pathname) ? pages[pathname as keyof typeof pages] : undefined;
+
+  if (!Page) {
     return (
       <main className="mx-auto w-full max-w-2xl px-6 py-16">
         <h1 className="text-headline">Page not found</h1>
@@ -59,8 +72,8 @@ export default function App() {
   }
 
   return (
-    <PublicLayout onToggleTheme={toggleTheme}>
-      <Home />
+    <PublicLayout onToggleTheme={toggleTheme} isHome={pathname === "/"}>
+      <Page />
     </PublicLayout>
   );
 }

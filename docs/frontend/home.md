@@ -21,7 +21,7 @@
 | Toggle theme | `toggleTheme()` f `App` | — | — | — | L-colors w logo kaytbeddlo. |
 | Privacy policy | `privacyDialog.current?.showModal()` f `PublicLayout` | — | — | — | Privacy notice katban f nafs page. |
 
-Home ma katsift 7tta request l-API.
+L-amtila ma kaydirouch API calls. `PublicLayout` kaychecki compte b `GET /api/v1/auth/session`; Sign out kaydir `POST /api/v1/auth/logout`. Chof [Sign in](sign-in.md).
 
 ## 4. Chno kaydouz?
 
@@ -41,4 +41,4 @@ Home ma katsift 7tta request l-API.
 1. 7ell `/` w klik **Try a practice question**. Beddel topic l-SQL w checki `LEFT JOIN`. Klik **Show explanation**, bddel l-Git w chof explanation tseddat.
 2. Beddel theme w reload. Checki belli logo f dark mode bayn byed w theme kayb9a.
 3. Klik **Privacy policy**. Sedd dialog b Escape ola Close. Khas tb9a f `/`.
-4. 7ell `/sign-in` ola `/talent/dashboard`. Khas tban **Page not found** w link kayrje3 l-Home.
+4. 7ell `/talent/dashboard`. Khas tban **Page not found** w link kayrje3 l-Home.

@@ -1,12 +1,16 @@
 # Frontend TalentFit
 
-- [Home](home.md) — l-page active f had l-phase. Fiha amtila dyal interview, thème w privacy notice f footer.
+- [Home](home.md) — landing page publique. Fiha amtila dyal interview, thème w privacy notice f footer.
 
-Mn root dyal repo, khddem `npm run dev:frontend` w 7ell `http://localhost:5173/`. Home ma kat7tajch backend bach tkhdem.
+- [Sign in](sign-in.md) — login b session cookie.
+- [Create account](sign-up.md) — inscription Talent.
+- [Verify email](verify-email.md) — activation mn lien d’email.
+
+Mn root dyal repo, khddem `npm run dev:frontend` w 7ell `http://localhost:5173/`. Home katrendera bla backend. Bach ttesti comptes, sta3mel `make dev-up` w `http://localhost:8081/` bach Nginx yforwardi `/api` l-backend.
 
 ```bash
 npm run typecheck --workspace=apps/frontend
 npm run build:frontend
 ```
 
-Raccord dyal comptes, verification dyal email, w les pages l-okhrin ghadi yrj3o f phases jayin. Repo ma fihch frontend lint script.
+Password recovery, dashboard w messaging ba9yin pending. Repo ma fihch frontend lint script.
