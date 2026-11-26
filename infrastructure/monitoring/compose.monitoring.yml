@@ -8,7 +8,8 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
-      - ./prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+      - ./prometheus/rules/cadvisor-alerts.yml:/etc/prometheus/rules/cadvisor-alerts.yml:ro
+      - ./prometheus/rules/host-alerts.yml:/etc/prometheus/rules/host-alerts.yml:ro
       - prometheus_data:/prometheus
 
     networks:
@@ -85,7 +86,6 @@ services:
 networks:
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
-    external: true
 
 
 
