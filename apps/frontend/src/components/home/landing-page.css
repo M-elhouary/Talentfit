@@ -7,6 +7,10 @@
   --home-border: #dbe3ed;
   --home-blue: #2563eb;
   --home-logo-blue: #1d4ed8;
+  --home-footer: #eef0ff;
+  --home-footer-rule: rgb(37 99 235 / 35%);
+  --home-feedback: #f6edff;
+  --home-feedback-title: #5516be;
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
@@ -23,6 +27,10 @@
   --home-muted: #a3b1c6;
   --home-border: #334155;
   --home-logo-blue: #60a5fa;
+  --home-footer: var(--home-canvas);
+  --home-footer-rule: rgb(96 165 250 / 45%);
+  --home-feedback: var(--home-surface);
+  --home-feedback-title: #c4b5fd;
   color-scheme: dark;
 }
 
@@ -58,9 +66,7 @@
   padding-inline: clamp(1.5rem, 4vw, 5rem);
 }
 
-.tf-landing-header,
-.tf-landing-footer,
-.tf-landing-tips {
+.tf-landing-header {
   background: var(--home-surface);
 }
 
@@ -71,9 +77,7 @@
 
 .tf-landing-header-row,
 .tf-landing-actions,
-.tf-landing-example-header,
-.tf-landing-footer-row,
-.tf-landing-footer-links {
+.tf-landing-example-header {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -81,8 +85,7 @@
 }
 
 .tf-landing-header-row,
-.tf-landing-example-header,
-.tf-landing-footer-row {
+.tf-landing-example-header {
   justify-content: space-between;
 }
 
@@ -166,6 +169,8 @@
 .tf-landing-intro p,
 .tf-landing-example-body p,
 .tf-landing-tips p,
+.tf-landing-feedback p,
+.tf-landing-feedback blockquote,
 .tf-landing-footer p,
 .tf-landing-privacy p {
   color: var(--home-muted);
@@ -253,16 +258,49 @@
 
 .tf-landing-example-body p,
 .tf-landing-tips p,
+.tf-landing-feedback p,
+.tf-landing-feedback blockquote,
 .tf-landing-footer p {
   margin: 0;
   font-size: 0.9rem;
 }
 
-.tf-landing-tips .tf-landing-frame {
-  padding-block: 2.5rem;
+.tf-landing-explanation summary {
+  width: fit-content;
+  min-height: 2.75rem;
+  list-style: none;
+}
+
+.tf-landing-explanation summary::-webkit-details-marker {
+  display: none;
+}
+
+.tf-landing-explanation:not([open]) summary span:nth-child(2),
+.tf-landing-explanation[open] summary span:first-child {
+  display: none;
+}
+
+.tf-landing-explanation[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.tf-landing-explanation p {
+  margin-top: 1rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--home-footer-rule);
+}
+
+.tf-landing-tips {
+  scroll-margin-top: 1.5rem;
+}
+
+.tf-landing-tips .tf-landing-frame,
+.tf-landing-feedback .tf-landing-frame {
+  padding-block: clamp(2.5rem, 5vw, 3.5rem);
 }
 
 .tf-landing-tips h2,
+.tf-landing-feedback h2,
 .tf-landing-privacy h2 {
   margin: 0 0 1.25rem;
   font-size: 1.375rem;
@@ -282,23 +320,93 @@
   border-left: 1px solid var(--home-border);
 }
 
-.tf-landing-tips p,
-.tf-landing-footer p {
+.tf-landing-tips p {
   margin-top: 0.5rem;
 }
 
-.tf-landing-footer {
+.tf-landing-feedback {
   border-top: 1px solid var(--home-border);
 }
 
-.tf-landing-footer-row {
+.tf-landing-feedback-grid,
+.tf-landing-footer-row,
+.tf-landing-footer-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
+}
+
+.tf-landing-feedback-grid {
+  margin-top: 1.5rem;
+}
+
+.tf-landing-feedback-card {
+  padding: clamp(1.25rem, 3vw, 1.5rem);
+  border: 1px solid var(--home-border);
+  border-radius: 0.5rem;
+  background: var(--home-surface);
+}
+
+.tf-landing-feedback-card h3,
+.tf-landing-footer-links h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.tf-landing-feedback-card p,
+.tf-landing-feedback-card blockquote {
+  margin-top: 0.5rem;
+}
+
+.tf-landing-feedback-card p + h3 {
+  margin-top: 1rem;
+}
+
+.tf-landing-feedback-card code {
+  overflow-wrap: anywhere;
+}
+
+.tf-landing-feedback-notes {
+  border-color: rgb(139 92 246 / 40%);
+  background: var(--home-feedback);
+}
+
+.tf-landing-feedback-notes h3 {
+  color: var(--home-feedback-title);
+}
+
+.tf-landing-footer {
+  border-top: 2px solid var(--home-footer-rule);
+  background: var(--home-footer);
+}
+
+.tf-landing-footer-row {
   padding-block: 2rem;
 }
 
+.tf-landing-footer-intro p {
+  max-width: 42ch;
+  margin-top: 0.5rem;
+}
+
 .tf-landing-footer-links {
-  gap: 1.25rem;
+  color: var(--home-text);
   font-size: 0.875rem;
+}
+
+.tf-landing-footer-links ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  color: var(--home-muted);
+  list-style: none;
+}
+
+.tf-landing-copyright {
+  padding-block: 1rem;
+  border-top: 1px solid var(--home-border);
 }
 
 .tf-landing-footer-links button {
@@ -323,7 +431,9 @@
 }
 
 @media (max-width: 56rem) {
-  .tf-landing-hero-grid {
+  .tf-landing-hero-grid,
+  .tf-landing-feedback-grid,
+  .tf-landing-footer-row {
     grid-template-columns: minmax(0, 1fr);
   }
 }
