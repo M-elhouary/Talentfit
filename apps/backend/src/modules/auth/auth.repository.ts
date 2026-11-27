@@ -17,7 +17,7 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
       email: input.email,
       password: input.passwordHash,
       role: "TALENT",
-      studentProfile: {
+      talentProfile: {
         create: {
           firstName: input.firstName,
           lastName: input.lastName,

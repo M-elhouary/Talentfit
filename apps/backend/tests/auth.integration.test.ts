@@ -160,16 +160,16 @@ if (!authTestDatabaseUrl) {
     const talent = await prisma.user.findUniqueOrThrow({
       where: { id: talentResult.user.id },
       include: {
-        studentProfile: true,
+        talentProfile: true,
         sessions: true,
         emailVerificationTokens: true,
         emailOutbox: true,
       },
     });
     assert.equal(talent.role, "TALENT");
-    assert.equal(talent.studentProfile?.firstName, "Ada");
-    assert.equal(talent.studentProfile?.lastName, "Lovelace");
-    assert.equal(talent.studentProfile?.careerPath, null);
+    assert.equal(talent.talentProfile?.firstName, "Ada");
+    assert.equal(talent.talentProfile?.lastName, "Lovelace");
+    assert.equal(talent.talentProfile?.careerPath, null);
     assert.equal(talent.sessions.length, 0);
     assert.equal(talent.emailVerificationTokens.length, 1);
     assert.equal(talent.emailOutbox.length, 1);
@@ -439,7 +439,7 @@ if (!authTestDatabaseUrl) {
 
     assert.equal(await prisma.user.findUnique({ where: { email: talentEmail } }), null);
     assert.equal(await prisma.user.findUnique({ where: { email: companyEmail } }), null);
-    assert.equal(await prisma.studentProfile.count({ where: { firstName: talentFirstName } }), 0);
+    assert.equal(await prisma.talentProfile.count({ where: { firstName: talentFirstName } }), 0);
     assert.equal(await prisma.companyProfile.count({ where: { companyName } }), 0);
     assert.equal(await prisma.session.count({ where: { user: { email: { in: [talentEmail, companyEmail] } } } }), 0);
     assert.equal(
