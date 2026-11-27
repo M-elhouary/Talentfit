@@ -161,6 +161,7 @@ services:
       - "127.0.0.1:8025:8025"
     networks:
       - talentfit-app-net
+      - talentfit-front-net
 
   db:
     image: postgres:18-alpine
