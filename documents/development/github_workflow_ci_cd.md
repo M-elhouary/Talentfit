@@ -12,18 +12,18 @@ This document outlines how contributors use Git, GitHub, and GitHub Actions to c
 We use a Gitflow-inspired branching model to keep our code stable.
 
 *   **`main` branch:** This is the **Production/Evaluation** branch. Code here MUST ALWAYS compile, run via a single `docker-compose up`, and be fully functional. Nobody pushes directly to `main`.
-*   **`dev` branch:** This is the **Integration** branch. All completed features are merged here first. This allows us to test how the Frontend, Backend, and shared Infrastructure work together before putting it into `main`.
-*   **Feature Branches:** All active development happens here. Branch off of `dev`.
+*   **`devolop` branch:** This is the **Integration** branch. All completed features are merged here first. This allows us to test how the Frontend, Backend, and shared Infrastructure work together before putting it into `main`.
+*   **Feature Branches:** All active development happens here. Branch off of `develop`.
     *   Format: `feature/<feature-name>`
     *   Examples: `feature/talent-profile`, `feature/infra-elk`, `feature/oauth-integration`
-*   **Bugfix Branches:** For fixing issues found in `dev` or `main`.
+*   **Bugfix Branches:** For fixing issues found in `develop` or `main`.
     *   Format: `bugfix/<bug-name>`
     *   Example: `bugfix/chat-unread-state`
 
 **How to start a new feature:**
 ```bash
-git checkout dev
-git pull origin dev
+git checkout develop
+git pull origin develop
 git checkout -b feature/my-new-feature
 ```
 
@@ -48,20 +48,20 @@ We use structured commit messages. This makes our repository history clean and e
 
 ## 3. Pull Request (PR) Workflow
 
-Direct pushes to `dev` and `main` are blocked by branch protection rules. All code must go through a Pull Request.
+Direct pushes to `develop` and `main` are blocked by branch protection rules. All code must go through a Pull Request.
 
 1.  **Draft Early:** Open a Draft PR as soon as you push your first commit. This lets the team know what you are working on.
 2.  **Keep it Small:** Do not combine multiple unrelated features in one PR. 
 3.  **Cross-Role Reviews:** Require at least **one approving review** from a teammate before merging. 
-4.  **Resolve Conflicts Locally:** If your branch is out of date with `dev`, you must pull `dev` into your feature branch and resolve conflicts locally before merging.
+4.  **Resolve Conflicts Locally:** If your branch is out of date with `develop`, you must pull `develop` into your feature branch and resolve conflicts locally before merging.
 
 ---
 
 ## 4. GitHub Actions (CI/CD)
 
-GitHub Actions configuration is maintained with the repository. CI/CD does not replace the `dev` branch; it *protects* it.
+GitHub Actions configuration is maintained with the repository. CI/CD does not replace the `develop` branch; it *protects* it.
 
-The GitHub Actions workflow runs on pushes and Pull Requests targeting `dev` and `main`. It currently performs:
+The GitHub Actions workflow runs on pushes and Pull Requests targeting `develop` and `main`. It currently performs:
 *   **Code checks:** Typechecks and builds the backend and frontend.
 *   **Tests:** Runs the AI-service tests and backend auth tests against a temporary PostgreSQL database after applying Prisma migrations.
 *   **Docker smoke tests:** Builds production images, validates the development, production, and monitoring Compose configurations, then checks the production services and Nginx routes.
