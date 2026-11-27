@@ -8,7 +8,7 @@
 
 - [App.tsx](../../apps/frontend/src/App.tsx) kayrenderi `Home` dakhla f `PublicLayout` ila `window.location.pathname` howa `/`. Ay path akhor kaybeyyen **Page not found**.
 - [Home.tsx](../../apps/frontend/src/pages/Home/Home.tsx) fih l-hero, `PracticeExample()` w checklist mn `practiceTips`. State `example` f `PracticeExample` katbda b React. `setExample(item)` katbeddel sou2al w code. `<details>` katkhlli l-user y7ell explanation f kol topic. Sample interview feedback kaybeyyen exemple statique dyal answer w feedback.
-- [PublicLayout.tsx](../../apps/frontend/src/layouts/PublicLayout.tsx) kayrenderi logo, theme button w footer. `publicFrame` kayw7ed l-width w les marges. `privacyDialog` kaychd reference l-`<dialog>` bach y7ello mn footer.
+- [PublicLayout.tsx](../../apps/frontend/src/layouts/PublicLayout.tsx) kayrenderi logo w theme button. Footer kayban ghir f Home. `publicFrame` kayw7ed l-width w les marges. `privacyDialog` kaychd reference l-`<dialog>` bach y7ello mn footer.
 - `theme` f `App` katbda b `readSavedTheme()`. `toggleTheme()` katbeddel state, w `useEffect` kayapply class `dark` f `<html>` w kay7fed l-choice.
 
 ## 3. Kifach mrbouta b backend?
