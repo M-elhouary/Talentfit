@@ -4,13 +4,23 @@ import {
   createLoginSession,
   createTalentAccount,
   consumeEmailVerificationToken,
+  createPasswordResetEmailOutbox,
+  findActiveVerifiedUserForPasswordReset,
   findUserForSession,
   findUserForLogin,
   revokeSessionByTokenHash,
 } from "./auth.repository.js";
 import { EmailDeliveryConfigurationError, getEmailDeliveryConfig } from "../email/email-config.js";
+import { createPasswordResetEmailPayload } from "../email/password-reset-email.js";
 import { createVerificationEmailPayload } from "../email/verification-email.js";
-import type { CompanyRegistrationInput, LoginInput, TalentRegistrationInput, VerifyEmailInput } from "./auth.schemas.js";
+import { createPasswordResetToken, getPasswordResetTokenKey } from "./password-reset-token.js";
+import type {
+  CompanyRegistrationInput,
+  ForgotPasswordInput,
+  LoginInput,
+  TalentRegistrationInput,
+  VerifyEmailInput,
+} from "./auth.schemas.js";
 
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 const emailVerificationTokenLifetimeMs = 24 * 60 * 60 * 1000;
@@ -144,6 +154,33 @@ export async function registerCompany(input: CompanyRegistrationInput) {
     }
     throw error;
   }
+}
+
+export async function requestPasswordReset(input: ForgotPasswordInput): Promise<void> {
+  const emailConfig = getEmailDeliveryConfig(true);
+  if (!emailConfig) {
+    throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
+  }
+  const passwordResetTokenKey = getPasswordResetTokenKey();
+  const user = await findActiveVerifiedUserForPasswordReset(input.email);
+
+  if (!user) {
+    return;
+  }
+
+  const { token, expiresAt } = createPasswordResetToken(
+    user.id,
+    user.password,
+    passwordResetTokenKey,
+  );
+  const encryptedPayload = createPasswordResetEmailPayload(token, emailConfig);
+
+  await createPasswordResetEmailOutbox({
+    userId: user.id,
+    recipient: user.email,
+    encryptedPayload,
+    expiresAt,
+  });
 }
 
 export async function signIn(input: LoginInput) {

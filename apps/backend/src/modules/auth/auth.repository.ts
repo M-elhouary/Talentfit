@@ -110,6 +110,38 @@ export async function findUserForLogin(email: LoginInput["email"]) {
   };
 }
 
+export async function findActiveVerifiedUserForPasswordReset(email: string) {
+  return prisma.user.findFirst({
+    where: {
+      email,
+      isActive: true,
+      emailVerified: true,
+    },
+    select: {
+      id: true,
+      email: true,
+      password: true,
+    },
+  });
+}
+
+export async function createPasswordResetEmailOutbox(input: {
+  userId: string;
+  recipient: string;
+  encryptedPayload: string;
+  expiresAt: Date;
+}): Promise<void> {
+  await prisma.emailOutbox.create({
+    data: {
+      userId: input.userId,
+      recipient: input.recipient,
+      encryptedPayload: input.encryptedPayload,
+      expiresAt: input.expiresAt,
+    },
+    select: { id: true },
+  });
+}
+
 export async function consumeEmailVerificationToken(tokenHash: string, now: Date): Promise<boolean> {
   return prisma.$transaction(async (transaction: any) => {
     const token = await transaction.emailVerificationToken.findFirst({
