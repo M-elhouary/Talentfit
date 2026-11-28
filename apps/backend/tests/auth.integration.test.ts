@@ -4,7 +4,9 @@ import { after, test } from "node:test";
 import { decryptEmailPayload } from "../src/modules/email/email-outbox-crypto.js";
 import {
   parseCompanyRegistrationBody,
+  parseForgotPasswordBody,
   parseLoginBody,
+  parseResetPasswordBody,
   parseTalentRegistrationBody,
   parseVerifyEmailBody,
 } from "../src/modules/auth/auth.schemas.js";
@@ -91,6 +93,31 @@ test("registration and verification validators reject invalid or unknown input",
   });
   assert.equal(parseVerifyEmailBody({ token: "invalid" }).success, false);
   assert.equal(parseVerifyEmailBody({ token: "A".repeat(43), email: "ada@example.test" }).success, false);
+});
+
+test("forgot and reset password validators normalize email and reject invalid input", () => {
+  assert.deepEqual(parseForgotPasswordBody({ email: " ADA@EXAMPLE.TEST " }), {
+    success: true,
+    data: { email: "ada@example.test" },
+  });
+  assert.equal(parseForgotPasswordBody({ email: "invalid" }).success, false);
+  assert.equal(parseForgotPasswordBody({ email: "ada@example.test", extra: true }).success, false);
+
+  assert.deepEqual(parseResetPasswordBody({
+    token: " signed-reset-token ",
+    newPassword: "StrongPass123",
+  }), {
+    success: true,
+    data: { token: "signed-reset-token", newPassword: "StrongPass123" },
+  });
+  assert.equal(parseResetPasswordBody({ token: "", newPassword: "StrongPass123" }).success, false);
+  assert.equal(parseResetPasswordBody({ token: "token", newPassword: "weakpass123" }).success, false);
+  assert.equal(parseResetPasswordBody({ token: "token", newPassword: "StrongPass" }).success, false);
+  assert.equal(parseResetPasswordBody({
+    token: "token",
+    newPassword: "StrongPass123",
+    confirmPassword: "StrongPass123",
+  }).success, false);
 });
 
 const authTestDatabaseUrl = process.env.AUTH_TEST_DATABASE_URL;
