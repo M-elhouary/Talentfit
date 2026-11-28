@@ -55,13 +55,13 @@ documents/        Product, architecture, database, and development documentation
 
 ## Development
 
-Use the existing Compose files for local infrastructure:
+Copy `.env.example` to `.env` for a new setup. Generate a local email outbox key with `openssl rand -hex 32` and set `EMAIL_OUTBOX_ENCRYPTION_KEY` in `.env` before testing sign-up.
 
 ```bash
-docker compose -f compose.dev.yaml up -d --build --wait
-docker compose -f compose.dev.yaml ps
-docker compose -f compose.dev.yaml logs -f frontend backend
-docker compose -f compose.dev.yaml down
+docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
+docker compose -p talentfit_dev -f compose.dev.yaml exec backend npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 ```
+
+Open the app at `http://localhost:8081` and use Mailpit at `http://localhost:8025` to read local verification emails. `npm run dev:frontend` starts Vite at `http://localhost:5173` and forwards `/api` to the Compose reverse proxy. Set `VITE_API_PROXY_TARGET` in your shell if the API uses a different address.
 
 See [Stitch Remix Product Specification](documents/product/stitch-remix-spec.md) for the source-of-truth feature scope.
