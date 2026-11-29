@@ -122,9 +122,9 @@ services:
 
     entrypoint: ['/entrypoint.sh']
       
-    # compose.yml dosent expose port 5432 to host , only expose it inside docker net  
+    # Expose Postgres only on loopback; use POSTGRES_HOST_PORT if the host already uses 5432.
     ports:
-      - "127.0.0.1:${POSTGRES_PORT}:${POSTGRES_PORT}"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:${POSTGRES_PORT}"
 
     healthcheck:
       test:
