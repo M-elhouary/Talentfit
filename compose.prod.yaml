@@ -100,6 +100,11 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    command: 
+      - sh
+      - -c
+      - npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma && npm run dev --workspace=apps/backend
+
     networks:
       - talentfit-app-net
       - talentfit-prometheus-net

@@ -34,7 +34,7 @@ FROM base AS production
 
 ENV NODE_ENV=production
 
-RUN  --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
+RUN  --mount=type=cache,targeoccurredt=/home/node/.npm,uid=1000,gid=1000 \
 	npm ci  --omit=dev --include-workspace-root=false --ignore-scripts
 
 COPY --from=build --chown=node:node /app/node_modules/.prisma ./node_modules/.prisma

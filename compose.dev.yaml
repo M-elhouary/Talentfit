@@ -148,6 +148,10 @@ services:
       timeout: 3s
       retries: 10
       start_period: 10s
+    command: 
+      - sh
+      - -c
+      - npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma && npm run dev --workspace=apps/backend
     networks:
       - talentfit-app-net 
       - talentfit-front-net
