@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Theme } from "./assets/components/ThemeButton";
 import PublicLayout from "./layouts/PublicLayout";
+import TalentLayout from "./layouts/TalentLayout";
+import { isTalentPage } from "./layouts/talentNavigation";
 import Home from "./pages/Home/Home";
 import SignIn from "./pages/SignIn/SignIn";
 import SignUp from "./pages/SignUp/SignUp";
@@ -58,6 +60,8 @@ export default function App() {
   }
 
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (isTalentPage(pathname)) return <TalentLayout onToggleTheme={toggleTheme} />;
+
   const Page = Object.hasOwn(pages, pathname) ? pages[pathname as keyof typeof pages] : undefined;
 
   if (!Page) {

@@ -255,16 +255,21 @@ These must be set in `.env` at the project root. The `db` service reads them:
 | `POSTGRES_PASSWORD` | `<strong random>` | Postgres | Superuser password |
 | `APP_DB_USER` | `transcendence_api` | Init scripts, backend | Runtime application role |
 | `APP_DB_PASSWORD` | `<strong random>` | Init scripts, backend | Runtime role password |
-| `POSTGRES_PORT` | `5432` | Compose, backend | Postgres port |
+| `POSTGRES_PORT` | `5432` | Compose, backend | Postgres port inside the Docker network (keep at `5432`; the image listens there) |
+| `POSTGRES_HOST_PORT` | `5432` | Compose, host tools | Host port mapped to the container, e.g. `5433` when the host already runs Postgres |
 
 > [!CAUTION]
 > Never use the default `change_me` passwords in any deployed environment. Generate strong passwords with: `openssl rand -hex 32`
 
-The backend also needs `DATABASE_URL` which combines these values:
+The backend (inside Compose) needs `DATABASE_URL` using the **internal** port:
 
 ```
 DATABASE_URL=postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
 ```
+
+For tools running on the **host** (e.g. Prisma Studio, local backend), `.env` uses
+`localhost:${POSTGRES_HOST_PORT}` instead. Compose overrides `DATABASE_URL` for the
+backend container, so the two URLs can safely differ.
 
 ---
 
@@ -557,14 +562,22 @@ docker compose -p talentfit_dev -f compose.dev.yaml exec db \
 
 ### Port already in use
 
-If port 5432 is taken by a local Postgres installation:
+If port 5432 is taken by a local Postgres installation, change **only** the host
+side port in `.env` (e.g. `POSTGRES_HOST_PORT=5433`) and restart the stack.
+`POSTGRES_PORT` must stay `5432` because that is the port the postgres image
+listens on inside the container; changing it breaks the backend's internal
+connections and the healthcheck.
 
 ```bash
-# Stop local Postgres
-sudo systemctl stop postgresql
+# .env
+POSTGRES_PORT=5432        # container / Docker-network port, keep as is
+POSTGRES_HOST_PORT=5433   # host port, free on your machine
 
-# Or change POSTGRES_PORT in .env to a different port (e.g., 5433)
+make dev-down && make dev-up
 ```
+
+Alternatively, stop the local Postgres (`sudo systemctl stop postgresql`) and
+leave `POSTGRES_HOST_PORT=5432`.
 
 ---
 
