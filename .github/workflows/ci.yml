@@ -34,6 +34,17 @@ jobs:
           echo "$RUNNER_TEMP/prometheus-${VERSION}.linux-amd64" >> "$GITHUB_PATH"
 
 
+      - name: Install amtool
+        run: |
+          VERSION=0.35.1
+          ARCHIVE="alertmanager-${VERSION}.linux-amd64.tar.gz"
+          curl -fsSL \
+            "https://github.com/prometheus/alertmanager/releases/download/v${VERSION}/${ARCHIVE}" \
+            -o "$RUNNER_TEMP/$ARCHIVE"
+          tar -xzf "$RUNNER_TEMP/$ARCHIVE" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/alertmanager-${VERSION}.linux-amd64" >> "$GITHUB_PATH"
+
+
       - name: Install dependencies
         run: npm ci --include=dev
 
@@ -58,8 +69,8 @@ jobs:
 
       - name: check Prometheus  rules
         run : promtool  check rules infrastructure/monitoring/prometheus/rules/*.yml
-      - name: check alertmanager config
-        run : promtool  check config infrastructure/monitoring/prometheus/alertmanager.yml
+      - name: Check Alertmanager config
+        run: amtool check-config infrastructure/monitoring/prometheus/alertmanager.yml
 
         
   ai-tests:
