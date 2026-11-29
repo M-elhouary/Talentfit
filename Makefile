@@ -94,8 +94,8 @@ dev-clean:
 	@echo "═════════════════════════════════════════════ "
 	@echo "development && monitoring environment is cleaning..."
 	@echo "═════════════════════════════════════════════ "
-	@$(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(COMPOSE_FILE_DEV) down -v --remove-orphans --rmi  all
-	@$(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(MON_COMPOSE) down -v --remove-orphans --rmi  all
+	@$(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(COMPOSE_FILE_DEV) down -v  --remove-orphans --rmi  all 
+	@$(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(MON_COMPOSE) down -v  --remove-orphans --rmi  all
 
 dev-net:
 	@echo "═════════════════════════════════════════════ "

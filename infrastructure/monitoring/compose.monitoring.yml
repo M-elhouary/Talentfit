@@ -16,8 +16,6 @@ services:
       - talentfit-monitoring-net
 
 
-
-
   grafana:
     image: grafana/grafana:latest
     container_name: grafana
@@ -27,8 +25,8 @@ services:
     environment:
       - GF_SERVER_HTTP_PORT=3000
       - GF_SERVER_ROOT_URL=http://localhost:3001
-      - GF_SECURITY_ADMIN_USER= ${GRAFANA_ADMIN_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD= ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
@@ -103,6 +101,9 @@ services:
         - '--config.file=/etc/prometheus/alertmanager.yml'
      networks:
         - talentfit-monitoring-net
+
+
+    
 
 
 
