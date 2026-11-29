@@ -4,6 +4,36 @@ export type AuthUser = {
   role: "TALENT" | "COMPANY" | "ADMIN";
 };
 
+export type TalentDashboardData = {
+  firstName: string | null;
+  profile: { completion: number; missingFields: string[] };
+  preparation: { completedSessions: number; averageScore: number | null; overallProgress: number };
+  topics: {
+    id: string;
+    name: string;
+    description: string;
+    progress: number;
+    status: "completed" | "in-progress" | "available";
+  }[];
+};
+
+export type TalentProfileData = {
+  firstName: string;
+  lastName: string;
+  careerPath: string | null;
+  skills: string[];
+  education: string | null;
+  bio: string | null;
+};
+
+type TalentProfileUpdate = Omit<TalentProfileData, "education" | "bio"> & {
+  education: string;
+  bio: string;
+};
+
+export type PracticeQuestions = { name: string; questions: { prompt: string; choices: string[] }[] };
+export type PracticeResult = { score: number; review: { correct: boolean; answer: number; explanation: string }[] };
+
 type SignInDetails = { email: string; password: string };
 type SignUpDetails = SignInDetails & { firstName: string; lastName: string };
 
@@ -14,16 +44,16 @@ type ErrorBody = {
   };
 };
 
-class AuthRequestError extends Error {
+export class ApiRequestError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
   }
 }
 
-async function authRequest(path: string, options: RequestInit = {}) {
+async function apiRequest(path: string, options: RequestInit = {}) {
   let response: Response;
   try {
-    response = await fetch("/api/v1/auth" + path, {
+    response = await fetch("/api/v1" + path, {
       ...options,
       credentials: "include",
     });
@@ -39,10 +69,14 @@ async function authRequest(path: string, options: RequestInit = {}) {
       return `${label} ${message}.`;
     });
     const message = issues?.length ? issues.join(" ") : body?.error?.message;
-    throw new AuthRequestError(message || "The request failed. Try again in a moment.", response.status);
+    throw new ApiRequestError(message || "The request failed. Try again in a moment.", response.status);
   }
 
   return response;
+}
+
+function authRequest(path: string, options: RequestInit = {}) {
+  return apiRequest("/auth" + path, options);
 }
 
 async function readJson<T>(response: Response): Promise<T> {
@@ -83,9 +117,30 @@ export async function getSession(signal: AbortSignal) {
     const { user } = await readJson<{ user: AuthUser }>(response);
     return user;
   } catch (error) {
-    if (error instanceof AuthRequestError && error.status === 401) return null;
+    if (error instanceof ApiRequestError && error.status === 401) return null;
     throw error;
   }
+}
+
+export async function getTalentDashboard(signal: AbortSignal) {
+  const response = await apiRequest("/talent/dashboard", { signal, cache: "no-store" });
+  return readJson<TalentDashboardData>(response);
+}
+
+export async function getTalentProfile(signal: AbortSignal) {
+  return readJson<TalentProfileData>(await apiRequest("/talent/profile", { signal, cache: "no-store" }));
+}
+
+export async function saveTalentProfile(profile: TalentProfileUpdate) {
+  return readJson<TalentProfileData>(await apiRequest("/talent/profile", { ...jsonPost(profile), method: "PUT" }));
+}
+
+export async function getPracticeQuestions(topicId: string, signal: AbortSignal) {
+  return readJson<PracticeQuestions>(await apiRequest(`/talent/practice/${encodeURIComponent(topicId)}`, { signal, cache: "no-store" }));
+}
+
+export async function submitPractice(topicId: string, attemptId: string, answers: number[]) {
+  return readJson<PracticeResult>(await apiRequest(`/talent/practice/${encodeURIComponent(topicId)}`, jsonPost({ attemptId, answers })));
 }
 
 export async function signOut() {
