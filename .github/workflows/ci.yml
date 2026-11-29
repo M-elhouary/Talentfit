@@ -57,7 +57,7 @@ jobs:
         run : promtool  check config infrastructure/monitoring/prometheus/prometheus-conf.yml
 
       - name: check Prometheus  rules
-        run : promtool  check rule infrastructure/monitoring/prometheus/rules/*.yml
+        run : promtool  check rules infrastructure/monitoring/prometheus/rules/*.yml
       - name: check alertmanager config
         run : promtool  check config infrastructure/monitoring/prometheus/alertmanager.yml
 
