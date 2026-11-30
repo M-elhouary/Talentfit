@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
@@ -81,8 +82,8 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
                 </>
               ) : (
                 <>
-                  <a href="/sign-in" className={footerLink}>Sign in</a>
-                  <a href="/sign-up" className={primaryButton}>Create account</a>
+                  <Link to="/sign-in" className={footerLink}>Sign in</Link>
+                  <Link to="/sign-up" className={primaryButton}>Create account</Link>
                 </>
               )}
             </nav>

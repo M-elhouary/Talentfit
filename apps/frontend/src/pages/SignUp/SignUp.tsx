@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
@@ -43,7 +44,7 @@ export default function SignUp() {
               A verification email was requested for <strong className="break-all">{registeredEmail}</strong>.
               Open the link in the email, then sign in.
             </p>
-            <a href="/sign-in" className={primaryButton + " mt-5 min-h-11"}>Go to sign in</a>
+            <Link to="/sign-in" className={primaryButton + " mt-5 min-h-11"}>Go to sign in</Link>
           </div>
         ) : (
           <>
@@ -87,7 +88,7 @@ export default function SignUp() {
                 {submitting ? "Creating account…" : "Create account"}
               </button>
             </form>
-            <p className="text-sm text-muted">Already have an account? <a href="/sign-in" className={textLink}>Sign in</a></p>
+            <p className="text-sm text-muted">Already have an account? <Link to="/sign-in" className={textLink}>Sign in</Link></p>
           </>
         )}
       </AuthCard>
