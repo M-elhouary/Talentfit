@@ -3,39 +3,33 @@ services:
     image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
     container_name: elasticsearch
     environment:
-      - discovry.type=single-node
+      - discovery.type=single-node
       - xpack.security.enabled=true
       - xpack.security.http.ssl.enabled=false
-      - ELASTIC_PASSWORD={ELASTIC_PASSWORD}
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
       - ES_JAVA_OPTS=-Xms1g -Xmx1g
     ports:
-      - "9200:9200"
+      - "127.0.0.1:9200:9200"
     volumes:
-      - es_data:/user/share/elasticsearch
+      - es_data:/usr/share/elasticsearch/data
     networks:
       - elk
     restart: unless-stopped
 
-
-
-
-
+# for log collection and processing
   logstash:
-     image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
-     container_name: logstash
-     depends_on:
-      elasticsearch:
-        condition: service_healthy
-     environment:
+    image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
+    container_name: logstash
+    environment:
       - LS_JAVA_OPTS=-Xms512m -Xmx512m
       - XPACK_MONITORING_ENABLED=false
       - ELASTICSEARCH_USERNAME=elastic
       - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD}
-     ports:
-      - "5044:5044"
-      - "5000:5000/tcp"
-      - "5000:5000/udp"
-     volumes:
+    ports:
+      - "127.0.0.1:5044:5044"
+      - "127.0.0.1:5000:5000/tcp"
+      - "127.0.0.1:5000:5000/udp"
+    volumes:
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
       - logstash_data:/usr/share/logstash/data
      networks:
@@ -43,13 +37,10 @@ services:
      restart: unless-stopped
 
 
-
+# for initial setup and configuration
   setup:
     image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
     container_name: elk-setup
-    depends_on:
-      elasticsearch:
-        condition: service_healthy
     command: >
       bash -c '
         curl -sf -X POST -u "elastic:${ELASTIC_PASSWORD}" \
@@ -61,34 +52,29 @@ services:
       - elk
     restart: "no"
 
-
-
-
+# for visualization and exploration
   kibana:
-     image: docker.elastic.co/kibana:${STACK_VERSION}
-     container_name: kibana
-     depends_on:
-       elasticsearch:
-         condition: service_healthy
-     environment:
+    image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
+    container_name: kibana
+    environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
       - ELASTICSEARCH_USERNAME=kibana_system
       - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
-     ports:
-       - "5601:5601"
-     volumes:
-       - kibana_data:/usr/share/kibana/data
-     networks:
-        - elk
-     restart: unless-stopped
+    ports:
+      - "127.0.0.1:5601:5601"
+    volumes:
+      - kibana_data:/usr/share/kibana/data
+    networks:
+      - elk
+    restart: unless-stopped
 
 
 networks:
-    elk:
-      driver: bridge
+  elk:
+    driver: bridge
 
 
 volumes:
-    es_data:
-    logstash_data:
-    kibana_data:
+  es_data:
+  logstash_data:
+  kibana_data:
