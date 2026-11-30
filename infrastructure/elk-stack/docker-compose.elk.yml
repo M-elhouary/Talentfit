@@ -1,17 +1,18 @@
 service:
+# for search and analytics
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
     container_name: elasticsearch
     environment:
-      - discovry.type=single-node
+      - discovery.type=single-node
       - xpack.security.enabled=true
       - xpack.security.http.ssl.enabled=false
-      - ELASTIC_PASSWORD={ELASTIC_PASSWORD}
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
       - ES_JAVA_OPTS=-Xms1g -Xmx1g
     ports:
-      - "9200:9200"
+      - "127.0.0.1:9200:9200"
     volumes:
-      - es_data:/user/share/elasticsearch
+      - es_data:/usr/share/elasticsearch
     networks:
       - elk
     restart: unless-stopped
@@ -19,7 +20,7 @@ service:
 
 
 
-
+# for log collection and processing
 logstash:
     image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
     container_name: logstash
@@ -32,9 +33,9 @@ logstash:
       - ELASTICSEARCH_USERNAME=elastic
       - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD}
     ports:
-      - "5044:5044"
-      - "5000:5000/tcp"
-      - "5000:5000/udp"
+      - "127.0.0.1:5044:5044"
+      - "127.0.0.1:5000:5000/tcp"
+      - "127.0.0.1:5000:5000/udp"
     volumes:
       - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
       - logstash_data:/usr/share/logstash/data
@@ -43,7 +44,7 @@ logstash:
     restart: unless-stopped
 
 
-
+# for initial setup and configuration
 setup:
     image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
     container_name: elk-setup
@@ -61,9 +62,7 @@ setup:
       - elk
     restart: "no"
 
-
-
-
+# for visualization and exploration
 kibana:
   images: docker.elastic.co/kibana:${STACK_VERSION}
   container_name: kibana
@@ -75,7 +74,7 @@ kibana:
     - ELASTICSEARCH_USERNAME=kibana_system
     - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
   ports:
-    - "5601:5601"
+    - "127.0.0.1:5601:5601"
   volumes:
     - kibana_data:/usr/share/kibana/data
   networks:

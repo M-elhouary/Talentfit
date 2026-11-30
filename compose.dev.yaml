@@ -30,6 +30,8 @@ services:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service_dev
+    env_file:
+      - ./apps/ai-service/.env
     init: true
     restart: unless-stopped
     logging:
@@ -40,10 +42,6 @@ services:
     mem_limit: 512m
     cpus: "1"
     environment:
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
-      OPENROUTER_SITE_URL: ${OPENROUTER_SITE_URL:-http://localhost:${RV_PRX_HTTP_PORT}}
-      OPENROUTER_APP_NAME: ${OPENROUTER_APP_NAME:-talentfit}
       AI_SERVICE_PORT: ${AI_SERVICE_PORT}
     ports:
       - "127.0.0.1:${AI_SERVICE_PORT}:${AI_SERVICE_PORT}"
@@ -69,6 +67,10 @@ services:
       dockerfile: infrastructure/docker/frontend/dockerfile.dev
     container_name: frontend_dev
     init: true
+    env_file:
+      - ./apps/frontend/.env
+    environment:
+      VITE_API_PROXY_TARGET: http://reverse-proxy:${RV_PRX_HTTP_PORT}
     restart: unless-stopped
     logging:
       driver: json-file
@@ -101,6 +103,8 @@ services:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile.dev
     container_name: backend_dev
+    env_file:
+      - ./apps/backend/.env
     init: true
     restart: unless-stopped
     logging:
@@ -119,15 +123,8 @@ services:
       PGUSER: ${APP_DB_USER:?Set APP_DB_USER in .env}
       PGPASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
       DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
-      REDIS_URL: ${REDIS_URL:-redis://redis:${REDIS_SERVER_PORT}}
-      SMTP_HOST: ${SMTP_HOST:-mailpit}
-      SMTP_PORT: ${SMTP_PORT:-1025}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      EMAIL_FROM: ${EMAIL_FROM:-Talentfit <no-reply@talentfit.local>}
-      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${RV_PRX_HTTP_HOST_PORT}}
-      EMAIL_OUTBOX_ENCRYPTION_KEY: ${EMAIL_OUTBOX_ENCRYPTION_KEY:-}
+      REDIS_URL: redis://redis:${REDIS_SERVER_PORT}
+      SMTP_HOST: mailpit
     volumes:
       - ./apps/backend:/app/apps/backend:ro
       - backend_node_modules:/app/backend/node_modules
