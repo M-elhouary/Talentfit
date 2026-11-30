@@ -6,4 +6,4 @@ providers:
     type: file
     editable: true
     options:
-      path: /var/lib/grafana/dashboards1
+      path: /var/lib/grafana/dashboards
