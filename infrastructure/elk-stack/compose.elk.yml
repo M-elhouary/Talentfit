@@ -1,5 +1,4 @@
-service:
-# for search and analytics
+services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
     container_name: elasticsearch
@@ -12,21 +11,15 @@ service:
     ports:
       - "127.0.0.1:9200:9200"
     volumes:
-      - es_data:/usr/share/elasticsearch
+      - es_data:/usr/share/elasticsearch/data
     networks:
       - elk
     restart: unless-stopped
 
-
-
-
 # for log collection and processing
-logstash:
+  logstash:
     image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
     container_name: logstash
-    depends_on:
-      elasticsearch:
-        condition: service_healthy
     environment:
       - LS_JAVA_OPTS=-Xms512m -Xmx512m
       - XPACK_MONITORING_ENABLED=false
@@ -45,12 +38,9 @@ logstash:
 
 
 # for initial setup and configuration
-setup:
+  setup:
     image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
     container_name: elk-setup
-    depends_on:
-      elasticsearch:
-        condition: service_healthy
     command: >
       bash -c '
         curl -sf -X POST -u "elastic:${ELASTIC_PASSWORD}" \
@@ -63,31 +53,28 @@ setup:
     restart: "no"
 
 # for visualization and exploration
-kibana:
-  images: docker.elastic.co/kibana:${STACK_VERSION}
-  container_name: kibana
-  depends_on:
-    elasticsearch:
-      condition: service_healthy
-  environment:
-    - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
-    - ELASTICSEARCH_USERNAME=kibana_system
-    - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
-  ports:
-    - "127.0.0.1:5601:5601"
-  volumes:
-    - kibana_data:/usr/share/kibana/data
-  networks:
-    - elk
-  restart: unless-stopped
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
+    container_name: kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
+    ports:
+      - "127.0.0.1:5601:5601"
+    volumes:
+      - kibana_data:/usr/share/kibana/data
+    networks:
+      - elk
+    restart: unless-stopped
 
 
 networks:
-    elk:
-      driver: bridge
+  elk:
+    driver: bridge
 
 
 volumes:
-    es_data:
-    logstach_data:
-    kibana_data:
+  es_data:
+  logstash_data:
+  kibana_data:
