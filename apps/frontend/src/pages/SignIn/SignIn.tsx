@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
 import { field, primaryButton, textLink } from "../../assets/components/ui";
+import { talentRoutes } from "../../layouts/talentNavigation";
 import { authErrorMessage, signIn } from "../../services/api";
 
 export default function SignIn() {
@@ -15,11 +16,11 @@ export default function SignIn() {
     setSubmitting(true);
 
     try {
-      await signIn({
+      const user = await signIn({
         email: String(values.get("email")).trim(),
         password: String(values.get("password")),
       });
-      window.location.replace("/");
+      window.location.replace(user.role === "TALENT" ? talentRoutes.dashboard : "/");
     } catch (requestError) {
       setError(authErrorMessage(requestError));
     } finally {
