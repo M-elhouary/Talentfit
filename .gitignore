@@ -9,6 +9,7 @@ build/
 
 # Environment - never commit secrets
 .env
+**/.env
 .env.*
 !.env.example
 

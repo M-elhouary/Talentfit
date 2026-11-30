@@ -70,7 +70,7 @@ services:
     container_name: postgres-exporter
     restart : unless-stopped
     environment:
-      - DATA_SOURCE_NAME=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@data_base:5432/${POSTGRES_DB}?sslmode=disable
+      - DATA_SOURCE_NAME=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@data_base_dev:5432/${POSTGRES_DB}?sslmode=disable
     networks:
       - talentfit-monitoring-net
       - talentfit-shared-net
