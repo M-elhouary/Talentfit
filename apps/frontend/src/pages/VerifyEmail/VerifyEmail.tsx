@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useState } from "react";
 import AuthCard from "../../assets/components/AuthCard";
 import { primaryButton, textLink } from "../../assets/components/ui";
@@ -33,7 +34,7 @@ export default function VerifyEmail() {
           <div role="status">
             <h1 className="text-headline">Email verified</h1>
             <p className="mt-2 text-sm text-muted">You can now sign in with your email address and password.</p>
-            <a href="/sign-in" className={primaryButton + " mt-5 min-h-11"}>Sign in</a>
+            <Link to="/sign-in" className={primaryButton + " mt-5 min-h-11"}>Sign in</Link>
           </div>
         ) : (
           <div>
@@ -49,7 +50,7 @@ export default function VerifyEmail() {
             ) : (
               <p role="alert" className="mt-2 text-sm text-muted">This link is missing a verification token. Open the full link from your email.</p>
             )}
-            <p className="mt-4 text-sm"><a href="/sign-in" className={textLink}>Back to sign in</a></p>
+            <p className="mt-4 text-sm"><Link to="/sign-in" className={textLink}>Back to sign in</Link></p>
           </div>
         )}
       </AuthCard>
