@@ -137,11 +137,13 @@ if (!authTestDatabaseUrl) {
   process.env.EMAIL_FROM = "Talentfit <no-reply@example.test>";
   process.env.APP_PUBLIC_URL = "https://talentfit.example.test";
   process.env.EMAIL_OUTBOX_ENCRYPTION_KEY = "a".repeat(64);
+  process.env.PASSWORD_RESET_TOKEN_SECRET = "b".repeat(64);
 
-  const [{ prisma }, authRepository, authService] = await Promise.all([
+  const [{ prisma }, authRepository, authService, passwordResetTokens] = await Promise.all([
     import("../src/database/client.js"),
     import("../src/modules/auth/auth.repository.js"),
     import("../src/modules/auth/auth.service.js"),
+    import("../src/modules/auth/password-reset-token.js"),
   ]);
   const { createCompanyAccount, createTalentAccount } = authRepository;
   const {
@@ -150,11 +152,13 @@ if (!authTestDatabaseUrl) {
     InvalidCredentialsError,
     registerCompany,
     registerTalent,
+    requestPasswordReset,
     signIn,
     verifyEmail,
     getSessionUser,
     InvalidEmailVerificationTokenError,
   } = authService;
+  const { getPasswordResetTokenKey, verifyPasswordResetToken } = passwordResetTokens;
 
   after(async () => {
     await prisma.$disconnect();
@@ -226,6 +230,85 @@ if (!authTestDatabaseUrl) {
         emailVerificationTokens: true,
         emailOutbox: true,
       },
+    });
+
+    test("password reset queues email only for active verified users", async (context) => {
+      const activeVerifiedEmail = uniqueEmail();
+      const inactiveEmail = uniqueEmail();
+      const unverifiedEmail = uniqueEmail();
+      const storedPasswordHash = "test-stored-password-hash";
+      context.after(async () => {
+        await prisma.user.deleteMany({
+          where: { email: { in: [activeVerifiedEmail, inactiveEmail, unverifiedEmail] } },
+        });
+      });
+
+      const activeVerifiedUser = await prisma.user.create({
+        data: {
+          email: activeVerifiedEmail,
+          password: storedPasswordHash,
+          emailVerified: true,
+        },
+      });
+      await prisma.user.create({
+        data: {
+          email: inactiveEmail,
+          password: storedPasswordHash,
+          isActive: false,
+          emailVerified: true,
+        },
+      });
+      await prisma.user.create({
+        data: {
+          email: unverifiedEmail,
+          password: storedPasswordHash,
+        },
+      });
+
+      await requestPasswordReset({ email: activeVerifiedEmail });
+      await requestPasswordReset({ email: inactiveEmail });
+      await requestPasswordReset({ email: unverifiedEmail });
+      await requestPasswordReset({ email: uniqueEmail() });
+
+      const queuedEmails = await prisma.emailOutbox.findMany({
+        where: { userId: activeVerifiedUser.id },
+      });
+      assert.equal(queuedEmails.length, 1);
+      assert.ok(queuedEmails[0].expiresAt > new Date());
+      assert.ok(queuedEmails[0].expiresAt.getTime() <= Date.now() + 30 * 60 * 1000);
+
+      const emailPayload: unknown = JSON.parse(
+        decryptEmailPayload(
+          queuedEmails[0].encryptedPayload ?? "",
+          Buffer.from(process.env.EMAIL_OUTBOX_ENCRYPTION_KEY ?? "", "hex"),
+        ),
+      );
+      if (
+        typeof emailPayload !== "object"
+        || emailPayload === null
+        || !("type" in emailPayload)
+        || emailPayload.type !== "PASSWORD_RESET"
+        || !("resetUrl" in emailPayload)
+        || typeof emailPayload.resetUrl !== "string"
+      ) {
+        assert.fail("Expected the outbox payload to contain a password reset link.");
+      }
+
+      const resetUrl = new URL(emailPayload.resetUrl);
+      const token = resetUrl.searchParams.get("token");
+      assert.ok(token);
+      assert.equal(
+        verifyPasswordResetToken(
+          token,
+          storedPasswordHash,
+          getPasswordResetTokenKey(),
+        )?.userId,
+        activeVerifiedUser.id,
+      );
+
+      assert.equal(await prisma.emailOutbox.count({ where: { userId: activeVerifiedUser.id } }), 1);
+      assert.equal(await prisma.emailOutbox.count({ where: { recipient: inactiveEmail } }), 0);
+      assert.equal(await prisma.emailOutbox.count({ where: { recipient: unverifiedEmail } }), 0);
     });
     assert.equal(company.role, "COMPANY");
     assert.equal(company.companyProfile?.companyName, parsedCompany.data.companyName);
