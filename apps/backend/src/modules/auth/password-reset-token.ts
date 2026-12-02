@@ -64,12 +64,11 @@ export function createPasswordResetToken(
   return { token: `${encodedClaims}.${signature}`, expiresAt };
 }
 
-export function verifyPasswordResetToken(
+export function readPasswordResetTokenClaims(
   token: string,
-  passwordHash: string,
   key: Buffer,
   now = new Date(),
-): { userId: string; expiresAt: Date } | null {
+): { userId: string; expiresAt: Date; passwordFingerprint: string } | null {
   if (key.length !== 32 || token.length > 4096) {
     return null;
   }
@@ -113,6 +112,29 @@ export function verifyPasswordResetToken(
     return null;
   }
 
+  const fingerprint = Buffer.from(claims.passwordFingerprint, "base64url");
+  if (fingerprint.length !== 32) {
+    return null;
+  }
+
+  return {
+    userId: claims.userId,
+    expiresAt: new Date(claims.expiresAt),
+    passwordFingerprint: claims.passwordFingerprint,
+  };
+}
+
+export function verifyPasswordResetToken(
+  token: string,
+  passwordHash: string,
+  key: Buffer,
+  now = new Date(),
+): { userId: string; expiresAt: Date } | null {
+  const claims = readPasswordResetTokenClaims(token, key, now);
+  if (!claims) {
+    return null;
+  }
+
   const actualFingerprint = Buffer.from(claims.passwordFingerprint, "base64url");
   const expectedFingerprint = getPasswordFingerprint(passwordHash, key);
   if (
@@ -124,6 +146,6 @@ export function verifyPasswordResetToken(
 
   return {
     userId: claims.userId,
-    expiresAt: new Date(claims.expiresAt),
+    expiresAt: claims.expiresAt,
   };
 }

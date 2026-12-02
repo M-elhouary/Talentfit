@@ -125,6 +125,20 @@ export async function findActiveVerifiedUserForPasswordReset(email: string) {
   });
 }
 
+export async function findActiveVerifiedUserById(userId: string) {
+  return prisma.user.findFirst({
+    where: {
+      id: userId,
+      isActive: true,
+      emailVerified: true,
+    },
+    select: {
+      id: true,
+      password: true,
+    },
+  });
+}
+
 export async function createPasswordResetEmailOutbox(input: {
   userId: string;
   recipient: string;
@@ -139,6 +153,35 @@ export async function createPasswordResetEmailOutbox(input: {
       expiresAt: input.expiresAt,
     },
     select: { id: true },
+  });
+}
+
+export async function updatePasswordIfCurrentHashMatches(input: {
+  userId: string;
+  currentPasswordHash: string;
+  newPasswordHash: string;
+}): Promise<boolean> {
+  return prisma.$transaction(async (transaction: any) => {
+    const updatedUser = await transaction.user.updateMany({
+      where: {
+        id: input.userId,
+        password: input.currentPasswordHash,
+        isActive: true,
+        emailVerified: true,
+      },
+      data: { password: input.newPasswordHash },
+    });
+
+    if (updatedUser.count !== 1) {
+      return false;
+    }
+
+    await transaction.session.updateMany({
+      where: { userId: input.userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    return true;
   });
 }
 

@@ -149,16 +149,19 @@ if (!authTestDatabaseUrl) {
   const {
     EmailAlreadyRegisteredError,
     EmailNotVerifiedError,
+    InvalidPasswordResetTokenError,
     InvalidCredentialsError,
     registerCompany,
     registerTalent,
     requestPasswordReset,
+    resetPassword,
     signIn,
     verifyEmail,
     getSessionUser,
     InvalidEmailVerificationTokenError,
   } = authService;
   const { getPasswordResetTokenKey, verifyPasswordResetToken } = passwordResetTokens;
+  const { createPasswordResetToken } = passwordResetTokens;
 
   after(async () => {
     await prisma.$disconnect();
@@ -232,84 +235,6 @@ if (!authTestDatabaseUrl) {
       },
     });
 
-    test("password reset queues email only for active verified users", async (context) => {
-      const activeVerifiedEmail = uniqueEmail();
-      const inactiveEmail = uniqueEmail();
-      const unverifiedEmail = uniqueEmail();
-      const storedPasswordHash = "test-stored-password-hash";
-      context.after(async () => {
-        await prisma.user.deleteMany({
-          where: { email: { in: [activeVerifiedEmail, inactiveEmail, unverifiedEmail] } },
-        });
-      });
-
-      const activeVerifiedUser = await prisma.user.create({
-        data: {
-          email: activeVerifiedEmail,
-          password: storedPasswordHash,
-          emailVerified: true,
-        },
-      });
-      await prisma.user.create({
-        data: {
-          email: inactiveEmail,
-          password: storedPasswordHash,
-          isActive: false,
-          emailVerified: true,
-        },
-      });
-      await prisma.user.create({
-        data: {
-          email: unverifiedEmail,
-          password: storedPasswordHash,
-        },
-      });
-
-      await requestPasswordReset({ email: activeVerifiedEmail });
-      await requestPasswordReset({ email: inactiveEmail });
-      await requestPasswordReset({ email: unverifiedEmail });
-      await requestPasswordReset({ email: uniqueEmail() });
-
-      const queuedEmails = await prisma.emailOutbox.findMany({
-        where: { userId: activeVerifiedUser.id },
-      });
-      assert.equal(queuedEmails.length, 1);
-      assert.ok(queuedEmails[0].expiresAt > new Date());
-      assert.ok(queuedEmails[0].expiresAt.getTime() <= Date.now() + 30 * 60 * 1000);
-
-      const emailPayload: unknown = JSON.parse(
-        decryptEmailPayload(
-          queuedEmails[0].encryptedPayload ?? "",
-          Buffer.from(process.env.EMAIL_OUTBOX_ENCRYPTION_KEY ?? "", "hex"),
-        ),
-      );
-      if (
-        typeof emailPayload !== "object"
-        || emailPayload === null
-        || !("type" in emailPayload)
-        || emailPayload.type !== "PASSWORD_RESET"
-        || !("resetUrl" in emailPayload)
-        || typeof emailPayload.resetUrl !== "string"
-      ) {
-        assert.fail("Expected the outbox payload to contain a password reset link.");
-      }
-
-      const resetUrl = new URL(emailPayload.resetUrl);
-      const token = resetUrl.searchParams.get("token");
-      assert.ok(token);
-      assert.equal(
-        verifyPasswordResetToken(
-          token,
-          storedPasswordHash,
-          getPasswordResetTokenKey(),
-        )?.userId,
-        activeVerifiedUser.id,
-      );
-
-      assert.equal(await prisma.emailOutbox.count({ where: { userId: activeVerifiedUser.id } }), 1);
-      assert.equal(await prisma.emailOutbox.count({ where: { recipient: inactiveEmail } }), 0);
-      assert.equal(await prisma.emailOutbox.count({ where: { recipient: unverifiedEmail } }), 0);
-    });
     assert.equal(company.role, "COMPANY");
     assert.equal(company.companyProfile?.companyName, parsedCompany.data.companyName);
     assert.equal(company.companyProfile?.contactName, "Grace Hopper");
@@ -331,6 +256,135 @@ if (!authTestDatabaseUrl) {
     );
     assert.ok(company.emailVerificationTokens[0].expiresAt > new Date());
     assert.ok(company.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
+  });
+
+  test("password reset queues email only for active verified users", async (context) => {
+    const activeVerifiedEmail = uniqueEmail();
+    const inactiveEmail = uniqueEmail();
+    const unverifiedEmail = uniqueEmail();
+    const storedPasswordHash = "test-stored-password-hash";
+    context.after(async () => {
+      await prisma.user.deleteMany({
+        where: { email: { in: [activeVerifiedEmail, inactiveEmail, unverifiedEmail] } },
+      });
+    });
+
+    const activeVerifiedUser = await prisma.user.create({
+      data: {
+        email: activeVerifiedEmail,
+        password: storedPasswordHash,
+        emailVerified: true,
+      },
+    });
+    await prisma.user.create({
+      data: {
+        email: inactiveEmail,
+        password: storedPasswordHash,
+        isActive: false,
+        emailVerified: true,
+      },
+    });
+    await prisma.user.create({
+      data: {
+        email: unverifiedEmail,
+        password: storedPasswordHash,
+      },
+    });
+
+    await requestPasswordReset({ email: activeVerifiedEmail });
+    await requestPasswordReset({ email: inactiveEmail });
+    await requestPasswordReset({ email: unverifiedEmail });
+    await requestPasswordReset({ email: uniqueEmail() });
+
+    const queuedEmails = await prisma.emailOutbox.findMany({
+      where: { userId: activeVerifiedUser.id },
+    });
+    assert.equal(queuedEmails.length, 1);
+    assert.ok(queuedEmails[0].expiresAt > new Date());
+    assert.ok(queuedEmails[0].expiresAt.getTime() <= Date.now() + 30 * 60 * 1000);
+
+    const emailPayload: unknown = JSON.parse(
+      decryptEmailPayload(
+        queuedEmails[0].encryptedPayload ?? "",
+        Buffer.from(process.env.EMAIL_OUTBOX_ENCRYPTION_KEY ?? "", "hex"),
+      ),
+    );
+    if (
+      typeof emailPayload !== "object"
+      || emailPayload === null
+      || !("type" in emailPayload)
+      || emailPayload.type !== "PASSWORD_RESET"
+      || !("resetUrl" in emailPayload)
+      || typeof emailPayload.resetUrl !== "string"
+    ) {
+      assert.fail("Expected the outbox payload to contain a password reset link.");
+    }
+
+    const resetUrl = new URL(emailPayload.resetUrl);
+    const token = resetUrl.searchParams.get("token");
+    assert.ok(token);
+    assert.equal(
+      verifyPasswordResetToken(
+        token,
+        storedPasswordHash,
+        getPasswordResetTokenKey(),
+      )?.userId,
+      activeVerifiedUser.id,
+    );
+
+    assert.equal(await prisma.emailOutbox.count({ where: { userId: activeVerifiedUser.id } }), 1);
+    assert.equal(await prisma.emailOutbox.count({ where: { recipient: inactiveEmail } }), 0);
+    assert.equal(await prisma.emailOutbox.count({ where: { recipient: unverifiedEmail } }), 0);
+  });
+
+  test("password reset conditionally updates the password once and revokes sessions", async (context) => {
+    const email = uniqueEmail();
+    const currentPasswordHash = "existing-password-hash";
+    const sessionTokenHash = createHash("sha256").update(randomUUID()).digest("hex");
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: currentPasswordHash,
+        emailVerified: true,
+        sessions: {
+          create: {
+            token: sessionTokenHash,
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          },
+        },
+      },
+    });
+    context.after(async () => {
+      await prisma.user.delete({ where: { id: user.id } });
+    });
+
+    const { token } = createPasswordResetToken(
+      user.id,
+      currentPasswordHash,
+      getPasswordResetTokenKey(),
+    );
+    const resetAttempts = await Promise.allSettled([
+      resetPassword({ token, newPassword: "FirstNewPassword123" }),
+      resetPassword({ token, newPassword: "SecondNewPassword123" }),
+    ]);
+
+    assert.equal(resetAttempts.filter(result => result.status === "fulfilled").length, 1);
+    const rejectedAttempt = resetAttempts.find(result => result.status === "rejected");
+    assert.ok(rejectedAttempt && rejectedAttempt.status === "rejected");
+    assert.ok(rejectedAttempt.reason instanceof InvalidPasswordResetTokenError);
+
+    const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.match(updatedUser.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
+    assert.notEqual(updatedUser.password, currentPasswordHash);
+    assert.equal(
+      await prisma.session.count({ where: { userId: user.id, revokedAt: { not: null } } }),
+      1,
+    );
+
+    await assert.rejects(
+      resetPassword({ token, newPassword: "ThirdNewPassword123" }),
+      InvalidPasswordResetTokenError,
+    );
   });
 
   test("duplicate normalized email is rejected without creating a second account", async (context) => {

@@ -12,6 +12,8 @@ test("password reset tokens are signed, expire, and bind to the current password
   const now = new Date("2026-01-01T00:00:00.000Z");
   const { token, expiresAt } = createPasswordResetToken("user-id", "stored-password-hash", key, now);
 
+  const encodedClaims = token.split(".")[0] ?? "";
+  assert.ok(!Buffer.from(encodedClaims, "base64url").toString("utf8").includes("stored-password-hash"));
   assert.equal(expiresAt.getTime(), now.getTime() + 30 * 60 * 1000);
   assert.deepEqual(
     verifyPasswordResetToken(token, "stored-password-hash", key, now),

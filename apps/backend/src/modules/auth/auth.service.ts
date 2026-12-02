@@ -5,19 +5,27 @@ import {
   createTalentAccount,
   consumeEmailVerificationToken,
   createPasswordResetEmailOutbox,
+  findActiveVerifiedUserById,
   findActiveVerifiedUserForPasswordReset,
   findUserForSession,
   findUserForLogin,
   revokeSessionByTokenHash,
+  updatePasswordIfCurrentHashMatches,
 } from "./auth.repository.js";
 import { EmailDeliveryConfigurationError, getEmailDeliveryConfig } from "../email/email-config.js";
 import { createPasswordResetEmailPayload } from "../email/password-reset-email.js";
 import { createVerificationEmailPayload } from "../email/verification-email.js";
-import { createPasswordResetToken, getPasswordResetTokenKey } from "./password-reset-token.js";
+import {
+  createPasswordResetToken,
+  getPasswordResetTokenKey,
+  readPasswordResetTokenClaims,
+  verifyPasswordResetToken,
+} from "./password-reset-token.js";
 import type {
   CompanyRegistrationInput,
   ForgotPasswordInput,
   LoginInput,
+  ResetPasswordInput,
   TalentRegistrationInput,
   VerifyEmailInput,
 } from "./auth.schemas.js";
@@ -52,6 +60,13 @@ export class InvalidEmailVerificationTokenError extends Error {
   constructor() {
     super("The verification token is invalid, expired, or already used.");
     this.name = "InvalidEmailVerificationTokenError";
+  }
+}
+
+export class InvalidPasswordResetTokenError extends Error {
+  constructor() {
+    super("The password reset token is invalid or expired.");
+    this.name = "InvalidPasswordResetTokenError";
   }
 }
 
@@ -181,6 +196,29 @@ export async function requestPasswordReset(input: ForgotPasswordInput): Promise<
     encryptedPayload,
     expiresAt,
   });
+}
+
+export async function resetPassword(input: ResetPasswordInput): Promise<void> {
+  const passwordResetTokenKey = getPasswordResetTokenKey();
+  const tokenClaims = readPasswordResetTokenClaims(input.token, passwordResetTokenKey);
+  if (!tokenClaims) {
+    throw new InvalidPasswordResetTokenError();
+  }
+
+  const user = await findActiveVerifiedUserById(tokenClaims.userId);
+  if (!user || !verifyPasswordResetToken(input.token, user.password, passwordResetTokenKey)) {
+    throw new InvalidPasswordResetTokenError();
+  }
+
+  const newPasswordHash = await hashPassword(input.newPassword);
+  const updated = await updatePasswordIfCurrentHashMatches({
+    userId: user.id,
+    currentPasswordHash: user.password,
+    newPasswordHash,
+  });
+  if (!updated) {
+    throw new InvalidPasswordResetTokenError();
+  }
 }
 
 export async function signIn(input: LoginInput) {
