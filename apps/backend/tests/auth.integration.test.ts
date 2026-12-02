@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { after, test } from "node:test";
+import express from "express";
 import { decryptEmailPayload } from "../src/modules/email/email-outbox-crypto.js";
+import { requestIdMiddleware } from "../src/middleware/request-id.js";
 import {
   parseCompanyRegistrationBody,
   parseForgotPasswordBody,
@@ -139,11 +143,12 @@ if (!authTestDatabaseUrl) {
   process.env.EMAIL_OUTBOX_ENCRYPTION_KEY = "a".repeat(64);
   process.env.PASSWORD_RESET_TOKEN_SECRET = "b".repeat(64);
 
-  const [{ prisma }, authRepository, authService, passwordResetTokens] = await Promise.all([
+  const [{ prisma }, authRepository, authService, passwordResetTokens, authController] = await Promise.all([
     import("../src/database/client.js"),
     import("../src/modules/auth/auth.repository.js"),
     import("../src/modules/auth/auth.service.js"),
     import("../src/modules/auth/password-reset-token.js"),
+    import("../src/modules/auth/auth.controller.js"),
   ]);
   const { createCompanyAccount, createTalentAccount } = authRepository;
   const {
@@ -162,6 +167,7 @@ if (!authTestDatabaseUrl) {
   } = authService;
   const { getPasswordResetTokenKey, verifyPasswordResetToken } = passwordResetTokens;
   const { createPasswordResetToken } = passwordResetTokens;
+  const { forgotPasswordController } = authController;
 
   after(async () => {
     await prisma.$disconnect();
@@ -267,6 +273,57 @@ if (!authTestDatabaseUrl) {
       await prisma.user.deleteMany({
         where: { email: { in: [activeVerifiedEmail, inactiveEmail, unverifiedEmail] } },
       });
+    });
+
+    test("forgot password endpoint returns the same generic response for known and unknown emails", async (context) => {
+      const knownEmail = uniqueEmail();
+      const user = await prisma.user.create({
+        data: {
+          email: knownEmail,
+          password: "existing-password-hash",
+          emailVerified: true,
+        },
+      });
+      context.after(async () => {
+        await prisma.user.delete({ where: { id: user.id } });
+      });
+
+      const app = express();
+      app.use(express.json());
+      app.use(requestIdMiddleware);
+      app.post("/forgot-password", forgotPasswordController);
+
+      const server = createServer(app);
+      server.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      context.after(async () => {
+        server.closeAllConnections();
+        await new Promise<void>((resolve, reject) => {
+          server.close(error => error ? reject(error) : resolve());
+        });
+      });
+
+      const address = server.address();
+      assert.ok(address && typeof address !== "string");
+      const url = `http://127.0.0.1:${address.port}/forgot-password`;
+      const sendRequest = (email: string) => fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      const knownResponse = await sendRequest(knownEmail);
+      const unknownResponse = await sendRequest(uniqueEmail());
+      const knownBody = await knownResponse.json() as { message?: string; requestId?: string };
+      const unknownBody = await unknownResponse.json() as { message?: string; requestId?: string };
+
+      assert.equal(knownResponse.status, 200);
+      assert.equal(unknownResponse.status, 200);
+      assert.equal(knownBody.message, "If an account exists for this email, password reset instructions will be sent.");
+      assert.equal(unknownBody.message, knownBody.message);
+      assert.ok(knownBody.requestId);
+      assert.ok(unknownBody.requestId);
+      assert.equal(await prisma.emailOutbox.count({ where: { userId: user.id } }), 1);
     });
 
     const activeVerifiedUser = await prisma.user.create({
