@@ -1,7 +1,7 @@
 import { createTransport } from "nodemailer";
 import { prisma } from "../../database/client.js";
 import { getEmailDeliveryConfig } from "./email-config.js";
-import { decryptEmailPayload } from "./email-outbox-crypto.js";
+import { getEmailMessageContent } from "./email-outbox-content.js";
 
 const pollIntervalMs = 5_000;
 const batchSize = 10;
@@ -64,43 +64,6 @@ async function claimPendingEmails(): Promise<ClaimedEmail[]> {
   `;
 }
 
-function getVerificationUrl(encryptedPayload: string, encryptionKey: Buffer): string {
-  const payload: unknown = JSON.parse(decryptEmailPayload(encryptedPayload, encryptionKey));
-  if (
-    typeof payload !== "object"
-    || payload === null
-    || !("verificationUrl" in payload)
-    || typeof payload.verificationUrl !== "string"
-  ) {
-    throw new Error("Email outbox payload is invalid.");
-  }
-
-  const verificationUrl = new URL(payload.verificationUrl);
-  if (!["http:", "https:"].includes(verificationUrl.protocol)) {
-    throw new Error("Email verification URL must use HTTP or HTTPS.");
-  }
-  return verificationUrl.toString();
-}
-
-function getVerificationEmailContent(verificationUrl: string): { text: string; html: string } {
-  const escapedUrl = verificationUrl.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
-  return {
-    text: [
-      "Verify your Talentfit email address",
-      "",
-      "Open this link to verify your email address:",
-      verificationUrl,
-      "",
-      "This link expires in 24 hours. If you did not create this account, you can ignore this email.",
-    ].join("\n"),
-    html: [
-      "<p>Verify your Talentfit email address.</p>",
-      `<p><a href="${escapedUrl}">Verify your email address</a></p>`,
-      "<p>This link expires in 24 hours. If you did not create this account, you can ignore this email.</p>",
-    ].join(""),
-  };
-}
-
 function getRetryDelayMs(attempts: number): number {
   return Math.min(retryBaseDelayMs * 2 ** Math.min(attempts - 1, 9), retryMaxDelayMs);
 }
@@ -127,12 +90,10 @@ async function deliverEmail(
     throw new Error("Email outbox payload is missing.");
   }
 
-  const verificationUrl = getVerificationUrl(email.encryptedPayload, encryptionKey);
-  const content = getVerificationEmailContent(verificationUrl);
+  const content = getEmailMessageContent(email.encryptedPayload, encryptionKey);
   await transporter.sendMail({
     from,
     to: email.recipient,
-    subject: "Verify your Talentfit email address",
     ...content,
   });
 
