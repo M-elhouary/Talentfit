@@ -167,7 +167,7 @@ if (!authTestDatabaseUrl) {
   } = authService;
   const { getPasswordResetTokenKey, verifyPasswordResetToken } = passwordResetTokens;
   const { createPasswordResetToken } = passwordResetTokens;
-  const { forgotPasswordController } = authController;
+  const { forgotPasswordController, resetPasswordController } = authController;
 
   after(async () => {
     await prisma.$disconnect();
@@ -442,6 +442,66 @@ if (!authTestDatabaseUrl) {
       resetPassword({ token, newPassword: "ThirdNewPassword123" }),
       InvalidPasswordResetTokenError,
     );
+  });
+
+  test("reset-password endpoint handles success, reused tokens, and invalid input", async (context) => {
+    const email = uniqueEmail();
+    const currentPasswordHash = "existing-password-hash";
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: currentPasswordHash,
+        emailVerified: true,
+      },
+    });
+    context.after(async () => {
+      await prisma.user.delete({ where: { id: user.id } });
+    });
+
+    const { token } = createPasswordResetToken(
+      user.id,
+      currentPasswordHash,
+      getPasswordResetTokenKey(),
+    );
+    const app = express();
+    app.use(express.json());
+    app.use(requestIdMiddleware);
+    app.post("/reset-password", resetPasswordController);
+
+    const server = createServer(app);
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    context.after(async () => {
+      server.closeAllConnections();
+      await new Promise<void>((resolve, reject) => {
+        server.close(error => error ? reject(error) : resolve());
+      });
+    });
+
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const url = `http://127.0.0.1:${address.port}/reset-password`;
+    const sendRequest = (body: object) => fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    const successResponse = await sendRequest({ token, newPassword: "NewPassword123" });
+    const successBody = await successResponse.json() as { message?: string; requestId?: string };
+    assert.equal(successResponse.status, 200);
+    assert.equal(successBody.message, "Password has been reset.");
+    assert.ok(successBody.requestId);
+
+    const reusedTokenResponse = await sendRequest({ token, newPassword: "AnotherPassword123" });
+    assert.equal(reusedTokenResponse.status, 400);
+    const reusedTokenBody = await reusedTokenResponse.json() as { error?: { code?: string } };
+    assert.equal(reusedTokenBody.error?.code, "BAD_REQUEST");
+
+    const invalidBodyResponse = await sendRequest({ token, newPassword: "weak" });
+    assert.equal(invalidBodyResponse.status, 422);
+    const invalidBody = await invalidBodyResponse.json() as { error?: { code?: string } };
+    assert.equal(invalidBody.error?.code, "VALIDATION_ERROR");
   });
 
   test("duplicate normalized email is rejected without creating a second account", async (context) => {
