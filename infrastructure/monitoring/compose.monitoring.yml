@@ -7,8 +7,8 @@ services:
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
-      - ./prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
-      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - ./infrastructure/monitoring/prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/monitoring/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus_data:/prometheus
 
     networks:
@@ -29,9 +29,9 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./infrastructure/monitoring/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
 
     networks:
       - talentfit-prometheus-net
@@ -95,7 +95,7 @@ services:
      secrets:
        - discord_webhook_url
      volumes:
-       - ./prometheus/alertmanager.yml:/etc/prometheus/alertmanager.yml:ro
+       - ./infrastructure/monitoring/prometheus/alertmanager.yml:/etc/prometheus/alertmanager.yml:ro
        - alertmanager_data:/alertmanager
      command:
         - '--config.file=/etc/prometheus/alertmanager.yml'
@@ -105,7 +105,9 @@ services:
 
     
   stack-exporter:
-    build: ./stack-exporter
+    build:
+      context: ./infrastructure/monitoring/stack-exporter
+      dockerfile: ../../docker/stack-exporter/dockerfile
     container_name: python-exporter
     networks:
       - talentfit-app-net 
@@ -130,6 +132,7 @@ networks:
   talentfit-app-net:
     name: talentfit-app-net
     driver: bridge
+    internal: true
 
 volumes:
   prometheus_data:
@@ -138,5 +141,5 @@ volumes:
 
 secrets:
     discord_webhook_url:
-      file: ./prometheus/secrets/discord_webhook_url.txt
+      file: ./infrastructure/monitoring/prometheus/secrets/discord_webhook_url.txt
 

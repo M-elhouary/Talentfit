@@ -30,7 +30,7 @@ services:
       - "127.0.0.1:5000:5000/tcp"
       - "127.0.0.1:5000:5000/udp"
     volumes:
-      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./infrastructure/elk-stack/logstash/pipeline:/usr/share/logstash/pipeline:ro
       - logstash_data:/usr/share/logstash/data
     networks:
       - elk
@@ -43,11 +43,16 @@ services:
     container_name: elk-setup
     command: >
       bash -c '
+        until curl -sf -u "elastic:${ELASTIC_PASSWORD}" http://elasticsearch:9200 >/dev/null; do sleep 2; done;
         curl -sf -X POST -u "elastic:${ELASTIC_PASSWORD}" \
           -H "Content-Type: application/json" \
           http://elasticsearch:9200/_security/user/kibana_system/_password \
           -d "{\"password\":\"${KIBANA_PASSWORD}\"}"
       '
+    depends_on:
+      - elasticsearch
+    profiles:
+      - init
     networks:
       - elk
     restart: "no"

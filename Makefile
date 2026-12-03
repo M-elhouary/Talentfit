@@ -10,7 +10,7 @@ ai_env_file = ai-service/.env
 
 
 # short cmd
-DC                     = docker compose
+DC                     = docker compose --project-directory $(CURDIR)
 DN                     = docker network
 DV                     = docker volume
 PROJECT_NAME_DEV       = talentfit_dev
@@ -96,6 +96,8 @@ dev-up:
 	@echo "══════════════════════════════════════════ "
 	@echo "development + monitoring + elk is starting..."
 	@echo "══════════════════════════════════════════ "
+	@$(DEV_COMPOSE) up -d elasticsearch
+	@$(DEV_COMPOSE) --profile init up --force-recreate --no-deps setup
 	@$(DEV_COMPOSE) up --build -d --wait
 
 dev-down:
@@ -148,6 +150,15 @@ dev-app-logs:
 
 dev-app-ps:
 	@$(DEV_APP) ps
+dev-app-clean:
+	@$(DEV_APP) down -v --remove-orphans --rmi all
+
+dev-app-re: dev-app-clean dev-app-up
+
+dev-app-net:
+	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=backend
+dev-app-v:
+	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=backend
 
 # monitoring only
 dev-mon-up:
@@ -164,6 +175,8 @@ dev-mon-ps:
 
 # elk only
 dev-elk-up:
+	@$(DEV_ELK) up -d elasticsearch
+	@$(DEV_ELK) --profile init up --force-recreate --no-deps setup
 	@$(DEV_ELK) up -d --wait
 
 dev-elk-down:
@@ -188,6 +201,8 @@ prod-up:
 	@echo "═════════════════════════════════════════════ "
 	@echo "production + monitoring + elk is starting..."
 	@echo "═════════════════════════════════════════════ "
+	@$(PROD_COMPOSE) up -d elasticsearch
+	@$(PROD_COMPOSE) --profile init up --force-recreate --no-deps setup
 	@$(PROD_COMPOSE) up --build -d --wait
 
 prod-down:
@@ -256,6 +271,8 @@ prod-mon-ps:
 
 # elk only
 prod-elk-up:
+	@$(PROD_ELK) up -d elasticsearch
+	@$(PROD_ELK) --profile init up --force-recreate --no-deps setup
 	@$(PROD_ELK) up -d --wait
 
 prod-elk-down:
