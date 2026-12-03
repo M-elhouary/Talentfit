@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
-import { parseCompanyRegistrationBody, parseLoginBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
-import { EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, registerCompany, registerTalent, signIn, signOut, verifyEmail } from "./auth.service.js";
+import { parseCompanyRegistrationBody, parseForgotPasswordBody, parseLoginBody, parseResetPasswordBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
+import { EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerCompany, registerTalent, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
 import { EmailDeliveryConfigurationError } from "../email/email-config.js";
 import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
@@ -79,6 +79,76 @@ export const registerCompanyController: RequestHandler = async (req, res, next) 
         error: {
           code: "SERVICE_UNAVAILABLE",
           message: "Email verification delivery is unavailable.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
+};
+
+export const forgotPasswordController: RequestHandler = async (req, res, next) => {
+  const parsedBody = parseForgotPasswordBody(req.body);
+  if (!parsedBody.success) {
+    res.status(422).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request body is invalid.",
+        requestId: res.locals.requestId,
+        details: parsedBody.details,
+      },
+    });
+    return;
+  }
+
+  try {
+    await requestPasswordReset(parsedBody.data);
+    res.status(200).json({
+      message: "If an account exists for this email, password reset instructions will be sent.",
+      requestId: res.locals.requestId,
+    });
+  } catch (error) {
+    if (error instanceof EmailDeliveryConfigurationError) {
+      res.status(503).json({
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: "Password reset email delivery is unavailable.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
+};
+
+export const resetPasswordController: RequestHandler = async (req, res, next) => {
+  const parsedBody = parseResetPasswordBody(req.body);
+  if (!parsedBody.success) {
+    res.status(422).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request body is invalid.",
+        requestId: res.locals.requestId,
+        details: parsedBody.details,
+      },
+    });
+    return;
+  }
+
+  try {
+    await resetPassword(parsedBody.data);
+    res.status(200).json({
+      message: "Password has been reset.",
+      requestId: res.locals.requestId,
+    });
+  } catch (error) {
+    if (error instanceof InvalidPasswordResetTokenError) {
+      res.status(400).json({
+        error: {
+          code: "BAD_REQUEST",
+          message: error.message,
           requestId: res.locals.requestId,
         },
       });

@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import lightLogo from "../talentfit-logo-light.png";
 import darkLogo from "../talentfit-logo-dark.png";
 
@@ -6,13 +7,13 @@ export function BrandLink({ compact = false, href = "/", label = "TalentFit home
   const imageSize = compact ? "w-40" : "w-48";
   const imagePosition = "pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2";
   return (
-    <a
-      href={href}
+    <Link
+      to={href}
       aria-label={label}
       className={"relative block shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-primary " + linkSize}
     >
       <img src={lightLogo} alt="" className={imagePosition + " " + imageSize + " dark:hidden"} />
       <img src={darkLogo} alt="" className={imagePosition + " " + imageSize + " hidden dark:block"} />
-    </a>
+    </Link>
   );
 }

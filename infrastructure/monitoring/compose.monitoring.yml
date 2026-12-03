@@ -104,7 +104,13 @@ services:
 
 
     
-
+  stack-exporter:
+    build: ./stack-exporter
+    container_name: python-exporter
+    networks:
+      - talentfit-app-net 
+      - talentfit-monitoring-net
+    restart: unless-stopped
 
 
 networks:
@@ -120,6 +126,9 @@ networks:
 
   talentfit-monitoring-net:
     name: talentfit-monitoring-net
+    driver: bridge
+  talentfit-app-net:
+    name: talentfit-app-net
     driver: bridge
 
 volumes:

@@ -1,0 +1,40 @@
+@theme {
+  --text-stitch-heading: 28px;
+  --text-stitch-heading--line-height: 34px;
+  --text-stitch-heading--font-weight: 600;
+  --text-stitch-heading--letter-spacing: -0.5px;
+  --text-stitch-subheading: 22px;
+  --text-stitch-subheading--line-height: 28px;
+  --text-stitch-subheading--font-weight: 600;
+  --text-stitch-subheading--letter-spacing: -0.3px;
+  --text-stitch-title: 18px;
+  --text-stitch-title--line-height: 24px;
+  --text-stitch-title--font-weight: 600;
+  --text-stitch-title--letter-spacing: -0.2px;
+  --text-stitch-title-sm: 15px;
+  --text-stitch-title-sm--line-height: 22px;
+  --text-stitch-title-sm--font-weight: 600;
+  --text-stitch-title-sm--letter-spacing: -0.1px;
+  --text-stitch-small: 13px;
+  --text-stitch-small--line-height: 18px;
+  --text-stitch-label: 12px;
+  --text-stitch-label--line-height: 16px;
+  --text-stitch-label--font-weight: 500;
+  --text-stitch-label--letter-spacing: 0.1px;
+  --text-stitch-label-sm: 11px;
+  --text-stitch-label-sm--line-height: 14px;
+  --text-stitch-label-sm--font-weight: 500;
+  --text-stitch-label-sm--letter-spacing: 0.2px;
+}
+
+@layer components {
+  .stitch-page { @apply flex min-w-0 flex-col gap-6 px-6 py-8; }
+  .stitch-card { @apply rounded-md border border-line bg-panel p-6; }
+  .stitch-button { @apply inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50; }
+  .stitch-secondary { @apply border border-outline bg-panel hover:bg-inset dark:hover:bg-track; }
+  .stitch-primary { @apply bg-primary text-white hover:opacity-90; }
+  .stitch-field { @apply w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20; }
+  .stitch-dialog { @apply m-auto w-full max-w-md rounded-md border border-outline bg-panel p-6 text-ink backdrop:bg-slate-900/60; }
+  .stitch-toast { @apply fixed right-6 bottom-6 z-50 flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-stitch-small text-canvas shadow-md dark:bg-track dark:text-ink; }
+  .stitch-step { @apply rounded-md bg-primary-tint px-2 py-0.5 font-mono text-xs font-medium text-on-primary-tint; }
+}

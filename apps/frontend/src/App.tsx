@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
+import { BrandLink } from "./assets/components/BrandLink";
+import ThemeButton from "./assets/components/ThemeButton";
 import type { Theme } from "./assets/components/ThemeButton";
 import PublicLayout from "./layouts/PublicLayout";
 import TalentLayout from "./layouts/TalentLayout";
@@ -6,6 +9,8 @@ import { isTalentPage } from "./layouts/talentNavigation";
 import Home from "./pages/Home/Home";
 import SignIn from "./pages/SignIn/SignIn";
 import SignUp from "./pages/SignUp/SignUp";
+import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail/VerifyEmail";
 
 const pages = {
@@ -32,6 +37,7 @@ function readSavedTheme(): Theme {
 }
 
 export default function App() {
+  const location = useLocation();
   const [theme, setTheme] = useState<Theme>(readSavedTheme);
 
   useEffect(() => {
@@ -59,8 +65,26 @@ export default function App() {
     setTheme(isDark ? "light" : "dark");
   }
 
-  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
-  if (isTalentPage(pathname)) return <TalentLayout onToggleTheme={toggleTheme} />;
+  useEffect(() => {
+    if (!location.hash) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location.pathname, location.hash]);
+
+  const pathname = location.pathname.replace(/\/+$/, "") || "/";
+  if (isTalentPage(pathname)) return <TalentLayout theme={theme} onThemeChange={setTheme} onToggleTheme={toggleTheme} />;
+
+  if (pathname === "/forgot-password" || pathname === "/reset-password") {
+    return (
+      <div className="flex min-h-dvh flex-col bg-canvas">
+        <header className="flex items-center justify-between px-6 pt-6">
+          <BrandLink />
+          <ThemeButton onToggleTheme={toggleTheme} />
+        </header>
+        <div className="flex grow items-center justify-center px-6 pt-8 pb-20">
+          {pathname === "/forgot-password" ? <ForgotPassword /> : <ResetPassword key={location.search} />}
+        </div>
+      </div>
+    );
+  }
 
   const Page = Object.hasOwn(pages, pathname) ? pages[pathname as keyof typeof pages] : undefined;
 
@@ -68,16 +92,16 @@ export default function App() {
     return (
       <main className="mx-auto w-full max-w-2xl px-6 py-16">
         <h1 className="text-headline">Page not found</h1>
-        <a href="/" className="mt-4 inline-block font-medium text-primary hover:underline dark:text-blue-300">
+        <Link to="/" className="mt-4 inline-block font-medium text-primary hover:underline dark:text-blue-300">
           Back to TalentFit
-        </a>
+        </Link>
       </main>
     );
   }
 
   return (
-    <PublicLayout onToggleTheme={toggleTheme} isHome={pathname === "/"}>
-      <Page />
+    <PublicLayout key={pathname} onToggleTheme={toggleTheme} isHome={pathname === "/"}>
+      <Page key={location.search} />
     </PublicLayout>
   );
 }

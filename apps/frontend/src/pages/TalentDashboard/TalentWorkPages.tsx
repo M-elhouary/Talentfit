@@ -1,15 +1,16 @@
+import { Link, useNavigate, type NavigateFunction } from "react-router";
 import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { card, field, primaryButton, secondaryButton, textLink } from "../../assets/components/ui";
+import { card, primaryButton, secondaryButton, textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { ApiRequestError, authErrorMessage, getPracticeQuestions, getTalentDashboard, getTalentProfile, saveTalentProfile, submitPractice } from "../../services/api";
-import type { PracticeQuestions, PracticeResult, TalentProfileData } from "../../services/api";
+import { ApiRequestError, authErrorMessage, getPracticeQuestions, getTalentDashboard, submitPractice } from "../../services/api";
+import type { PracticeQuestions, PracticeResult } from "../../services/api";
 
 const formPanel = `${card} space-y-5 p-5 sm:p-6`;
 
-function errorMessage(error: unknown) {
-  if (error instanceof ApiRequestError && error.status === 401) window.location.replace("/sign-in");
+function errorMessage(error: unknown, navigate: NavigateFunction) {
+  if (error instanceof ApiRequestError && error.status === 401) navigate("/sign-in", { replace: true });
   return authErrorMessage(error);
 }
 
@@ -18,6 +19,7 @@ function TalentResource<T>({ load, title, children }: {
   title: string;
   children: (data: T) => ReactNode;
 }) {
+  const navigate = useNavigate();
   const [state, setState] = useState<{ data: T } | { error: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -26,7 +28,7 @@ function TalentResource<T>({ load, title, children }: {
     load(controller.signal).then((data) => {
       if (!controller.signal.aborted) setState({ data });
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setState({ error: errorMessage(error) });
+      if (!controller.signal.aborted) setState({ error: errorMessage(error, navigate) });
     });
     return () => controller.abort();
   }, [load, attempt]);
@@ -47,56 +49,8 @@ function TalentResource<T>({ load, title, children }: {
   );
 }
 
-const careerPaths = [["FRONTEND", "Frontend"], ["BACKEND", "Backend"], ["FULLSTACK", "Full-Stack"], ["DEVOPS", "DevOps"], ["SECURITY", "Security"], ["AI", "Machine learning"]];
-
-function ProfileForm({ profile, onSaved }: { profile: TalentProfileData; onSaved: () => void }) {
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const text = (name: string) => String(values.get(name) ?? "").trim();
-    setSaving(true);
-    setError("");
-    try {
-      await saveTalentProfile({
-        firstName: text("firstName"), lastName: text("lastName"), careerPath: text("careerPath") || null,
-        skills: text("skills").split(",").map((skill) => skill.trim()).filter(Boolean), education: text("education"), bio: text("bio"),
-      });
-      onSaved();
-    } catch (error) {
-      setError(errorMessage(error));
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form onSubmit={save} className={formPanel}>
-      <fieldset disabled={saving} className="grid gap-5 sm:grid-cols-2">
-        <label className="grid gap-2 text-sm font-medium">First name<input className={field} name="firstName" autoComplete="given-name" defaultValue={profile.firstName} maxLength={100} required /></label>
-        <label className="grid gap-2 text-sm font-medium">Last name<input className={field} name="lastName" autoComplete="family-name" defaultValue={profile.lastName} maxLength={100} required /></label>
-        <label className="grid gap-2 text-sm font-medium">Career path<select className={field} name="careerPath" defaultValue={profile.careerPath ?? ""}>
-          <option value="">Choose a career path</option>
-          {careerPaths.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></label>
-        <label className="grid gap-2 text-sm font-medium">Education<input className={field} name="education" defaultValue={profile.education ?? ""} maxLength={300} /></label>
-        <label className="grid gap-2 text-sm font-medium sm:col-span-2">Technical skills<input className={field} name="skills" defaultValue={profile.skills.join(", ")} aria-describedby="skills-hint" />
-          <span id="skills-hint" className="text-xs font-normal text-muted">Separate skills with commas.</span>
-        </label>
-        <label className="grid gap-2 text-sm font-medium sm:col-span-2">Biography<textarea className={field} name="bio" defaultValue={profile.bio ?? ""} rows={4} maxLength={1500} /></label>
-      </fieldset>
-      {error && <p role="alert" className="text-sm text-error">{error}</p>}
-      <button type="submit" className={primaryButton} disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
-    </form>
-  );
-}
-
-export function TalentProfile({ onSaved }: { onSaved: () => void }) {
-  return <TalentResource title="Your profile" load={getTalentProfile}>{(profile) => <ProfileForm profile={profile} onSaved={onSaved} />}</TalentResource>;
-}
-
 function PracticeForm({ topicId, practice }: { topicId: string; practice: PracticeQuestions }) {
+  const navigate = useNavigate();
   const [result, setResult] = useState<PracticeResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -113,7 +67,7 @@ function PracticeForm({ topicId, practice }: { topicId: string; practice: Practi
     try {
       setResult(await submitPractice(topicId, attempt.current.key, answers));
     } catch (error) {
-      setError(errorMessage(error));
+      setError(errorMessage(error, navigate));
     } finally {
       setSubmitting(false);
     }
@@ -123,7 +77,7 @@ function PracticeForm({ topicId, practice }: { topicId: string; practice: Practi
     <div className={formPanel}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-title">{practice.name}</h2>
-        <a href={talentRoutes.interview} className={`${textLink} text-sm`}>All topics</a>
+        <Link to={talentRoutes.interview} className={`${textLink} text-sm`}>All topics</Link>
       </div>
       {result ? (
         <div className="space-y-4">
@@ -138,7 +92,7 @@ function PracticeForm({ topicId, practice }: { topicId: string; practice: Practi
             ))}
           </ul>
           <div className="flex flex-wrap gap-3">
-            <a href={talentRoutes.dashboard} className={primaryButton}>View dashboard</a>
+            <Link to={talentRoutes.dashboard} className={primaryButton}>View dashboard</Link>
             <button type="button" className={secondaryButton} onClick={() => { attempt.current = null; setResult(null); }}>Try again</button>
           </div>
         </div>
@@ -176,10 +130,10 @@ export function TalentInterview({ topicId }: { topicId: string | null }) {
         <ul className={`${card} divide-y divide-line`}>
           {topics.map(({ id, name, description, progress }) => (
             <li key={id}>
-              <a href={`${talentRoutes.interview}?topic=${encodeURIComponent(id)}`} className="flex min-w-0 items-center justify-between gap-3 p-4 hover:bg-inset sm:px-6">
+              <Link to={`${talentRoutes.interview}?topic=${encodeURIComponent(id)}`} className="flex min-w-0 items-center justify-between gap-3 p-4 hover:bg-inset sm:px-6">
                 <div><h2 className="font-semibold">{name}</h2><p className="mt-1 text-sm text-muted">{description}</p></div>
                 <span className="flex shrink-0 items-center gap-3 font-mono text-xs">{progress}% <ArrowRight size={16} aria-hidden="true" /></span>
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
