@@ -1,6 +1,5 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import {
-  createCompanyAccount,
   createLoginSession,
   createTalentAccount,
   consumeEmailVerificationToken,
@@ -22,7 +21,6 @@ import {
   verifyPasswordResetToken,
 } from "./password-reset-token.js";
 import type {
-  CompanyRegistrationInput,
   ForgotPasswordInput,
   LoginInput,
   ResetPasswordInput,
@@ -126,35 +124,6 @@ export async function registerTalent(input: TalentRegistrationInput) {
     const user = await createTalentAccount({
       firstName: input.firstName,
       lastName: input.lastName,
-      email: input.email,
-      passwordHash,
-      verificationTokenHash: hashToken(verificationToken),
-      verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
-      emailOutboxPayloadEncrypted,
-    });
-
-    return { user };
-  } catch (error) {
-    if (isUniqueConstraintError(error)) {
-      throw new EmailAlreadyRegisteredError();
-    }
-    throw error;
-  }
-}
-
-export async function registerCompany(input: CompanyRegistrationInput) {
-  const verificationToken = randomBytes(32).toString("base64url");
-  const emailConfig = getEmailDeliveryConfig(true);
-  if (!emailConfig) {
-    throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
-  }
-  const emailOutboxPayloadEncrypted = createVerificationEmailPayload(verificationToken, emailConfig);
-  const passwordHash = await hashPassword(input.password);
-
-  try {
-    const user = await createCompanyAccount({
-      companyName: input.companyName,
-      contactName: input.contactName,
       email: input.email,
       passwordHash,
       verificationTokenHash: hashToken(verificationToken),

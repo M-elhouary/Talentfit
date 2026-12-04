@@ -7,7 +7,6 @@ import express from "express";
 import { decryptEmailPayload } from "../src/modules/email/email-outbox-crypto.js";
 import { requestIdMiddleware } from "../src/middleware/request-id.js";
 import {
-  parseCompanyRegistrationBody,
   parseForgotPasswordBody,
   parseLoginBody,
   parseResetPasswordBody,
@@ -55,22 +54,6 @@ test("registration and verification validators reject invalid or unknown input",
     },
   });
 
-  const company = parseCompanyRegistrationBody({
-    companyName: " Demo Corp ",
-    contactName: " Grace Hopper ",
-    email: " GRACE@EXAMPLE.TEST ",
-    password: "StrongPass123",
-  });
-  assert.deepEqual(company, {
-    success: true,
-    data: {
-      companyName: "Demo Corp",
-      contactName: "Grace Hopper",
-      email: "grace@example.test",
-      password: "StrongPass123",
-    },
-  });
-
   const invalidTalent = parseTalentRegistrationBody({
     firstName: " ",
     lastName: "Lovelace",
@@ -83,12 +66,6 @@ test("registration and verification validators reject invalid or unknown input",
     assert.ok(invalidTalent.details.some(issue => issue.field === "careerPath"));
   }
 
-  assert.equal(parseCompanyRegistrationBody({
-    companyName: " ",
-    contactName: "Grace",
-    email: "grace@example.test",
-    password: "StrongPass123",
-  }).success, false);
   assert.equal(parseLoginBody({ email: " USER@EXAMPLE.TEST ", password: " password " }).success, true);
   assert.equal(parseLoginBody({ email: "user@example.test", password: "" }).success, false);
   assert.deepEqual(parseVerifyEmailBody({ token: "A".repeat(43) }), {
@@ -150,13 +127,12 @@ if (!authTestDatabaseUrl) {
     import("../src/modules/auth/password-reset-token.js"),
     import("../src/modules/auth/auth.controller.js"),
   ]);
-  const { createCompanyAccount, createTalentAccount } = authRepository;
+  const { createTalentAccount } = authRepository;
   const {
     EmailAlreadyRegisteredError,
     EmailNotVerifiedError,
     InvalidPasswordResetTokenError,
     InvalidCredentialsError,
-    registerCompany,
     registerTalent,
     requestPasswordReset,
     resetPassword,
@@ -173,11 +149,10 @@ if (!authTestDatabaseUrl) {
     await prisma.$disconnect();
   });
 
-  test("Talent and Company registration atomically persist profiles and verification emails without sessions", async (context) => {
+  test("Talent registration atomically persists profile and verification email without a session", async (context) => {
     const talentEmail = uniqueEmail();
-    const companyEmail = uniqueEmail();
     context.after(async () => {
-      await prisma.user.deleteMany({ where: { email: { in: [talentEmail, companyEmail] } } });
+      await prisma.user.deleteMany({ where: { email: talentEmail } });
     });
 
     const parsedTalent = parseTalentRegistrationBody({
@@ -186,15 +161,8 @@ if (!authTestDatabaseUrl) {
       email: talentEmail,
       password: "StrongPass123",
     });
-    const parsedCompany = parseCompanyRegistrationBody({
-      companyName: `Company ${randomUUID()}`,
-      contactName: "Grace Hopper",
-      email: companyEmail,
-      password: "StrongPass123",
-    });
     assert.equal(parsedTalent.success, true);
-    assert.equal(parsedCompany.success, true);
-    if (!parsedTalent.success || !parsedCompany.success) return;
+    if (!parsedTalent.success) return;
 
     const talentResult = await registerTalent(parsedTalent.data);
     const talent = await prisma.user.findUniqueOrThrow({
@@ -230,38 +198,6 @@ if (!authTestDatabaseUrl) {
     assert.match(talent.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
     assert.notEqual(talent.password, "StrongPass123");
 
-    const companyResult = await registerCompany(parsedCompany.data);
-    const company = await prisma.user.findUniqueOrThrow({
-      where: { id: companyResult.user.id },
-      include: {
-        companyProfile: true,
-        sessions: true,
-        emailVerificationTokens: true,
-        emailOutbox: true,
-      },
-    });
-
-    assert.equal(company.role, "COMPANY");
-    assert.equal(company.companyProfile?.companyName, parsedCompany.data.companyName);
-    assert.equal(company.companyProfile?.contactName, "Grace Hopper");
-    assert.equal(company.companyProfile?.verificationStatus, "PENDING");
-    assert.equal(company.sessions.length, 0);
-    assert.equal(company.emailVerificationTokens.length, 1);
-    assert.equal(company.emailOutbox.length, 1);
-    assert.equal(company.emailOutbox[0].recipient, companyEmail);
-    assert.equal(company.emailOutbox[0].status, "PENDING");
-    assert.equal(
-      company.emailOutbox[0].expiresAt.getTime(),
-      company.emailVerificationTokens[0].expiresAt.getTime(),
-    );
-    const companyVerificationToken = getTokenFromEmailOutbox(company.emailOutbox[0].encryptedPayload);
-    assert.ok(!company.emailOutbox[0].encryptedPayload?.includes(companyVerificationToken));
-    assert.equal(
-      company.emailVerificationTokens[0].tokenHash,
-      createHash("sha256").update(companyVerificationToken).digest("hex"),
-    );
-    assert.ok(company.emailVerificationTokens[0].expiresAt > new Date());
-    assert.ok(company.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
   });
 
   test("password reset queues email only for active verified users", async (context) => {
@@ -516,9 +452,9 @@ if (!authTestDatabaseUrl) {
       email: ` ${email.toUpperCase()} `,
       password: "StrongPass123",
     });
-    const duplicate = parseCompanyRegistrationBody({
-      companyName: "Duplicate Company",
-      contactName: "Grace Hopper",
+    const duplicate = parseTalentRegistrationBody({
+      firstName: "Ada",
+      lastName: "Lovelace",
       email: email.toUpperCase(),
       password: "StrongPass123",
     });
@@ -534,9 +470,8 @@ if (!authTestDatabaseUrl) {
       where: { recipient: email },
     });
 
-    await assert.rejects(registerCompany(duplicate.data), EmailAlreadyRegisteredError);
+    await assert.rejects(registerTalent(duplicate.data), EmailAlreadyRegisteredError);
     assert.equal(await prisma.user.count({ where: { email } }), 1);
-    assert.equal(await prisma.companyProfile.count({ where: { user: { email } } }), 0);
     assert.equal(await prisma.session.count({ where: { user: { email } } }), 0);
     assert.equal(
       await prisma.emailVerificationToken.count({ where: { user: { email } } }),
@@ -675,11 +610,9 @@ if (!authTestDatabaseUrl) {
   test("failed nested account/profile/verification creation leaves no partial records", async (context) => {
     const anchorEmail = uniqueEmail();
     const talentEmail = uniqueEmail();
-    const companyEmail = uniqueEmail();
     const talentFirstName = `Rollback-${randomUUID()}`;
-    const companyName = `Rollback-${randomUUID()}`;
     context.after(async () => {
-      await prisma.user.deleteMany({ where: { email: { in: [anchorEmail, talentEmail, companyEmail] } } });
+      await prisma.user.deleteMany({ where: { email: { in: [anchorEmail, talentEmail] } } });
     });
 
     const anchorInput = parseTalentRegistrationBody({
@@ -708,23 +641,11 @@ if (!authTestDatabaseUrl) {
       verificationTokenExpiresAt,
       emailOutboxPayloadEncrypted: "encrypted-test-payload",
     }));
-    await assert.rejects(createCompanyAccount({
-      companyName,
-      contactName: "Rollback",
-      email: companyEmail,
-      passwordHash: "test-hash",
-      verificationTokenHash: existingVerificationTokenHash,
-      verificationTokenExpiresAt,
-      emailOutboxPayloadEncrypted: "encrypted-test-payload",
-    }));
-
     assert.equal(await prisma.user.findUnique({ where: { email: talentEmail } }), null);
-    assert.equal(await prisma.user.findUnique({ where: { email: companyEmail } }), null);
     assert.equal(await prisma.studentProfile.count({ where: { firstName: talentFirstName } }), 0);
-    assert.equal(await prisma.companyProfile.count({ where: { companyName } }), 0);
-    assert.equal(await prisma.session.count({ where: { user: { email: { in: [talentEmail, companyEmail] } } } }), 0);
+    assert.equal(await prisma.session.count({ where: { user: { email: talentEmail } } }), 0);
     assert.equal(
-      await prisma.emailOutbox.count({ where: { recipient: { in: [talentEmail, companyEmail] } } }),
+      await prisma.emailOutbox.count({ where: { recipient: talentEmail } }),
       0,
     );
   });

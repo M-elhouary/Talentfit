@@ -5,7 +5,6 @@ import {
   getSessionController,
   loginController,
   logoutController,
-  registerCompanyController,
   registerTalentController,
   resetPasswordController,
   verifyEmailController,
@@ -14,7 +13,6 @@ import {
 const authRouter = Router();
 
 authRouter.post("/register/talent", authRateLimit, registerTalentController);
-authRouter.post("/register/company", authRateLimit, registerCompanyController);
 authRouter.post("/forgot-password", authRateLimit, forgotPasswordController);
 authRouter.post("/reset-password", authRateLimit, resetPasswordController);
 authRouter.post("/verify-email", authRateLimit, verifyEmailController);

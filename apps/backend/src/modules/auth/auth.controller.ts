@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
-import { parseCompanyRegistrationBody, parseForgotPasswordBody, parseLoginBody, parseResetPasswordBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
-import { EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerCompany, registerTalent, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
+import { parseForgotPasswordBody, parseLoginBody, parseResetPasswordBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
+import { EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
 import { EmailDeliveryConfigurationError } from "../email/email-config.js";
 import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
@@ -20,48 +20,6 @@ export const registerTalentController: RequestHandler = async (req, res, next) =
 
   try {
     const { user } = await registerTalent(parsedBody.data);
-    res.status(201).json({ user, emailVerificationRequired: true });
-  } catch (error) {
-    if (error instanceof EmailAlreadyRegisteredError) {
-      res.status(409).json({
-        error: {
-          code: "CONFLICT",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
-      return;
-    }
-    if (error instanceof EmailDeliveryConfigurationError) {
-      res.status(503).json({
-        error: {
-          code: "SERVICE_UNAVAILABLE",
-          message: "Email verification delivery is unavailable.",
-          requestId: res.locals.requestId,
-        },
-      });
-      return;
-    }
-    next(error);
-  }
-};
-
-export const registerCompanyController: RequestHandler = async (req, res, next) => {
-  const parsedBody = parseCompanyRegistrationBody(req.body);
-  if (!parsedBody.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Request body is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedBody.details,
-      },
-    });
-    return;
-  }
-
-  try {
-    const { user } = await registerCompany(parsedBody.data);
     res.status(201).json({ user, emailVerificationRequired: true });
   } catch (error) {
     if (error instanceof EmailAlreadyRegisteredError) {
