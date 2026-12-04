@@ -105,6 +105,7 @@ model User {
   emailOutbox             EmailOutbox[]
   // rev relation : a user can have zero or one student profile                   
   studentProfile          StudentProfile?
+  practiceSessions        TalentPracticeSession[]
   //
   companyProfile          CompanyProfile?
   organizationMemberships OrganizationMember[]
@@ -204,6 +205,18 @@ model StudentProfile {
 
   // maps model to student profiles                                                                           
   @@map("student_profiles")
+}
+
+model TalentPracticeSession {
+  userId      String   @map("user_id") @db.Uuid
+  id          String   @db.Uuid
+  topicId     String   @map("topic_id")
+  score       Int
+  completedAt DateTime @default(now()) @map("completed_at")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, id])
+  @@map("talent_practice_sessions")
 }
 
 // relationships

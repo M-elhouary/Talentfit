@@ -21,6 +21,15 @@ export type VerifyEmailInput = {
   token: string;
 };
 
+export type ForgotPasswordInput = {
+  email: string;
+};
+
+export type ResetPasswordInput = {
+  token: string;
+  newPassword: string;
+};
+
 export type ValidationIssue = {
   field: string;
   message: string;
@@ -42,10 +51,20 @@ export type VerifyEmailParseResult =
   | { success: true; data: VerifyEmailInput }
   | { success: false; details: ValidationIssue[] };
 
+export type ForgotPasswordParseResult =
+  | { success: true; data: ForgotPasswordInput }
+  | { success: false; details: ValidationIssue[] };
+
+export type ResetPasswordParseResult =
+  | { success: true; data: ResetPasswordInput }
+  | { success: false; details: ValidationIssue[] };
+
 const talentFields = new Set(["firstName", "lastName", "email", "password"]);
 const companyFields = new Set(["companyName", "contactName", "email", "password"]);
 const loginFields = new Set(["email", "password"]);
 const verifyEmailFields = new Set(["token"]);
+const forgotPasswordFields = new Set(["email"]);
+const resetPasswordFields = new Set(["token", "newPassword"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function parseRegistrationObject(value: unknown):
@@ -202,4 +221,59 @@ export function parseVerifyEmailBody(value: unknown): VerifyEmailParseResult {
   }
 
   return { success: true, data: { token } };
+}
+
+export function parseForgotPasswordBody(value: unknown): ForgotPasswordParseResult {
+  const parsedObject = parseRegistrationObject(value);
+  if (!parsedObject.success) {
+    return {
+      success: false,
+      details: parsedObject.details,
+    };
+  }
+
+  const body = parsedObject.body;
+  const details = validateAllowedFields(body, forgotPasswordFields);
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+
+  if (!emailPattern.test(email)) {
+    details.push({ field: "email", message: "must be a valid email address" });
+  }
+
+  if (details.length > 0) {
+    return { success: false, details };
+  }
+
+  return { success: true, data: { email } };
+}
+
+export function parseResetPasswordBody(value: unknown): ResetPasswordParseResult {
+  const parsedObject = parseRegistrationObject(value);
+  if (!parsedObject.success) {
+    return {
+      success: false,
+      details: parsedObject.details,
+    };
+  }
+
+  const body = parsedObject.body;
+  const details = validateAllowedFields(body, resetPasswordFields);
+  const token = typeof body.token === "string" ? body.token.trim() : "";
+  const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+
+  if (token.length === 0 || token.length > 4096) {
+    details.push({ field: "token", message: "must be a valid reset token" });
+  }
+  if (newPassword.length < 8 || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+    details.push({
+      field: "newPassword",
+      message: "must be at least 8 characters and contain an uppercase letter and a number",
+    });
+  }
+
+  if (details.length > 0) {
+    return { success: false, details };
+  }
+
+  return { success: true, data: { token, newPassword } };
 }

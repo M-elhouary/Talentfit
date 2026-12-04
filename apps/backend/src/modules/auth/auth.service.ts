@@ -4,13 +4,31 @@ import {
   createLoginSession,
   createTalentAccount,
   consumeEmailVerificationToken,
+  createPasswordResetEmailOutbox,
+  findActiveVerifiedUserById,
+  findActiveVerifiedUserForPasswordReset,
   findUserForSession,
   findUserForLogin,
   revokeSessionByTokenHash,
+  updatePasswordIfCurrentHashMatches,
 } from "./auth.repository.js";
 import { EmailDeliveryConfigurationError, getEmailDeliveryConfig } from "../email/email-config.js";
+import { createPasswordResetEmailPayload } from "../email/password-reset-email.js";
 import { createVerificationEmailPayload } from "../email/verification-email.js";
-import type { CompanyRegistrationInput, LoginInput, TalentRegistrationInput, VerifyEmailInput } from "./auth.schemas.js";
+import {
+  createPasswordResetToken,
+  getPasswordResetTokenKey,
+  readPasswordResetTokenClaims,
+  verifyPasswordResetToken,
+} from "./password-reset-token.js";
+import type {
+  CompanyRegistrationInput,
+  ForgotPasswordInput,
+  LoginInput,
+  ResetPasswordInput,
+  TalentRegistrationInput,
+  VerifyEmailInput,
+} from "./auth.schemas.js";
 
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 const emailVerificationTokenLifetimeMs = 24 * 60 * 60 * 1000;
@@ -42,6 +60,13 @@ export class InvalidEmailVerificationTokenError extends Error {
   constructor() {
     super("The verification token is invalid, expired, or already used.");
     this.name = "InvalidEmailVerificationTokenError";
+  }
+}
+
+export class InvalidPasswordResetTokenError extends Error {
+  constructor() {
+    super("The password reset token is invalid or expired.");
+    this.name = "InvalidPasswordResetTokenError";
   }
 }
 
@@ -143,6 +168,56 @@ export async function registerCompany(input: CompanyRegistrationInput) {
       throw new EmailAlreadyRegisteredError();
     }
     throw error;
+  }
+}
+
+export async function requestPasswordReset(input: ForgotPasswordInput): Promise<void> {
+  const emailConfig = getEmailDeliveryConfig(true);
+  if (!emailConfig) {
+    throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
+  }
+  const passwordResetTokenKey = getPasswordResetTokenKey();
+  const user = await findActiveVerifiedUserForPasswordReset(input.email);
+
+  if (!user) {
+    return;
+  }
+
+  const { token, expiresAt } = createPasswordResetToken(
+    user.id,
+    user.password,
+    passwordResetTokenKey,
+  );
+  const encryptedPayload = createPasswordResetEmailPayload(token, emailConfig);
+
+  await createPasswordResetEmailOutbox({
+    userId: user.id,
+    recipient: user.email,
+    encryptedPayload,
+    expiresAt,
+  });
+}
+
+export async function resetPassword(input: ResetPasswordInput): Promise<void> {
+  const passwordResetTokenKey = getPasswordResetTokenKey();
+  const tokenClaims = readPasswordResetTokenClaims(input.token, passwordResetTokenKey);
+  if (!tokenClaims) {
+    throw new InvalidPasswordResetTokenError();
+  }
+
+  const user = await findActiveVerifiedUserById(tokenClaims.userId);
+  if (!user || !verifyPasswordResetToken(input.token, user.password, passwordResetTokenKey)) {
+    throw new InvalidPasswordResetTokenError();
+  }
+
+  const newPasswordHash = await hashPassword(input.newPassword);
+  const updated = await updatePasswordIfCurrentHashMatches({
+    userId: user.id,
+    currentPasswordHash: user.password,
+    newPasswordHash,
+  });
+  if (!updated) {
+    throw new InvalidPasswordResetTokenError();
   }
 }
 

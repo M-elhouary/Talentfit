@@ -120,14 +120,16 @@ services:
       PGPASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
       DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
       REDIS_URL: ${REDIS_URL:-redis://redis:${REDIS_SERVER_PORT}}
-      SMTP_HOST: ${SMTP_HOST:-mailpit}
-      SMTP_PORT: ${SMTP_PORT:-1025}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_SECURE: ${SMTP_SECURE}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
       EMAIL_FROM: ${EMAIL_FROM:-Talentfit <no-reply@talentfit.local>}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${RV_PRX_HTTP_HOST_PORT}}
-      EMAIL_OUTBOX_ENCRYPTION_KEY: ${EMAIL_OUTBOX_ENCRYPTION_KEY:-}
+      EMAIL_OUTBOX_ENCRYPTION_KEY: ${EMAIL_OUTBOX_ENCRYPTION_KEY}
+      PASSWORD_RESET_TOKEN_SECRET: ${PASSWORD_RESET_TOKEN_SECRET} 
+
     volumes:
       - ./apps/backend:/app/apps/backend:ro
       - backend_node_modules:/app/backend/node_modules
@@ -148,6 +150,10 @@ services:
       timeout: 3s
       retries: 10
       start_period: 10s
+    command: 
+      - sh
+      - -c
+      - npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma && npm run dev --workspace=apps/backend
     networks:
       - talentfit-app-net 
       - talentfit-front-net
@@ -175,7 +181,7 @@ services:
     mem_limit: 2g
     cpus: "1"
     ports:
-      - "${POSTGRES_PORT}:${POSTGRES_PORT}"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:${POSTGRES_PORT}"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}

@@ -46,7 +46,7 @@ export function getEmailDeliveryConfig(required = false): EmailDeliveryConfig | 
 
   if (!smtpHost) {
     if (required || optionalValues.some(value => value?.trim())) {
-      return configurationError("SMTP_HOST is required to send verification emails.");
+      return configurationError("SMTP_HOST is required to send email.");
     }
     return null;
   }
@@ -64,12 +64,12 @@ export function getEmailDeliveryConfig(required = false): EmailDeliveryConfig | 
 
   const from = process.env.EMAIL_FROM?.trim();
   if (!from) {
-    return configurationError("EMAIL_FROM is required to send verification emails.");
+    return configurationError("EMAIL_FROM is required to send email.");
   }
 
   const appPublicUrl = process.env.APP_PUBLIC_URL?.trim();
   if (!appPublicUrl) {
-    return configurationError("APP_PUBLIC_URL is required to build verification links.");
+    return configurationError("APP_PUBLIC_URL is required to build email links.");
   }
   let parsedAppUrl: URL;
   try {

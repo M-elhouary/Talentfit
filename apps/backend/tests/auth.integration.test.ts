@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { after, test } from "node:test";
+import express from "express";
 import { decryptEmailPayload } from "../src/modules/email/email-outbox-crypto.js";
+import { requestIdMiddleware } from "../src/middleware/request-id.js";
 import {
   parseCompanyRegistrationBody,
+  parseForgotPasswordBody,
   parseLoginBody,
+  parseResetPasswordBody,
   parseTalentRegistrationBody,
   parseVerifyEmailBody,
 } from "../src/modules/auth/auth.schemas.js";
@@ -93,6 +99,31 @@ test("registration and verification validators reject invalid or unknown input",
   assert.equal(parseVerifyEmailBody({ token: "A".repeat(43), email: "ada@example.test" }).success, false);
 });
 
+test("forgot and reset password validators normalize email and reject invalid input", () => {
+  assert.deepEqual(parseForgotPasswordBody({ email: " ADA@EXAMPLE.TEST " }), {
+    success: true,
+    data: { email: "ada@example.test" },
+  });
+  assert.equal(parseForgotPasswordBody({ email: "invalid" }).success, false);
+  assert.equal(parseForgotPasswordBody({ email: "ada@example.test", extra: true }).success, false);
+
+  assert.deepEqual(parseResetPasswordBody({
+    token: " signed-reset-token ",
+    newPassword: "StrongPass123",
+  }), {
+    success: true,
+    data: { token: "signed-reset-token", newPassword: "StrongPass123" },
+  });
+  assert.equal(parseResetPasswordBody({ token: "", newPassword: "StrongPass123" }).success, false);
+  assert.equal(parseResetPasswordBody({ token: "token", newPassword: "weakpass123" }).success, false);
+  assert.equal(parseResetPasswordBody({ token: "token", newPassword: "StrongPass" }).success, false);
+  assert.equal(parseResetPasswordBody({
+    token: "token",
+    newPassword: "StrongPass123",
+    confirmPassword: "StrongPass123",
+  }).success, false);
+});
+
 const authTestDatabaseUrl = process.env.AUTH_TEST_DATABASE_URL;
 
 if (!authTestDatabaseUrl) {
@@ -110,24 +141,33 @@ if (!authTestDatabaseUrl) {
   process.env.EMAIL_FROM = "Talentfit <no-reply@example.test>";
   process.env.APP_PUBLIC_URL = "https://talentfit.example.test";
   process.env.EMAIL_OUTBOX_ENCRYPTION_KEY = "a".repeat(64);
+  process.env.PASSWORD_RESET_TOKEN_SECRET = "b".repeat(64);
 
-  const [{ prisma }, authRepository, authService] = await Promise.all([
+  const [{ prisma }, authRepository, authService, passwordResetTokens, authController] = await Promise.all([
     import("../src/database/client.js"),
     import("../src/modules/auth/auth.repository.js"),
     import("../src/modules/auth/auth.service.js"),
+    import("../src/modules/auth/password-reset-token.js"),
+    import("../src/modules/auth/auth.controller.js"),
   ]);
   const { createCompanyAccount, createTalentAccount } = authRepository;
   const {
     EmailAlreadyRegisteredError,
     EmailNotVerifiedError,
+    InvalidPasswordResetTokenError,
     InvalidCredentialsError,
     registerCompany,
     registerTalent,
+    requestPasswordReset,
+    resetPassword,
     signIn,
     verifyEmail,
     getSessionUser,
     InvalidEmailVerificationTokenError,
   } = authService;
+  const { getPasswordResetTokenKey, verifyPasswordResetToken } = passwordResetTokens;
+  const { createPasswordResetToken } = passwordResetTokens;
+  const { forgotPasswordController, resetPasswordController } = authController;
 
   after(async () => {
     await prisma.$disconnect();
@@ -200,6 +240,7 @@ if (!authTestDatabaseUrl) {
         emailOutbox: true,
       },
     });
+
     assert.equal(company.role, "COMPANY");
     assert.equal(company.companyProfile?.companyName, parsedCompany.data.companyName);
     assert.equal(company.companyProfile?.contactName, "Grace Hopper");
@@ -221,6 +262,246 @@ if (!authTestDatabaseUrl) {
     );
     assert.ok(company.emailVerificationTokens[0].expiresAt > new Date());
     assert.ok(company.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
+  });
+
+  test("password reset queues email only for active verified users", async (context) => {
+    const activeVerifiedEmail = uniqueEmail();
+    const inactiveEmail = uniqueEmail();
+    const unverifiedEmail = uniqueEmail();
+    const storedPasswordHash = "test-stored-password-hash";
+    context.after(async () => {
+      await prisma.user.deleteMany({
+        where: { email: { in: [activeVerifiedEmail, inactiveEmail, unverifiedEmail] } },
+      });
+    });
+
+    test("forgot password endpoint returns the same generic response for known and unknown emails", async (context) => {
+      const knownEmail = uniqueEmail();
+      const user = await prisma.user.create({
+        data: {
+          email: knownEmail,
+          password: "existing-password-hash",
+          emailVerified: true,
+        },
+      });
+      context.after(async () => {
+        await prisma.user.delete({ where: { id: user.id } });
+      });
+
+      const app = express();
+      app.use(express.json());
+      app.use(requestIdMiddleware);
+      app.post("/forgot-password", forgotPasswordController);
+
+      const server = createServer(app);
+      server.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      context.after(async () => {
+        server.closeAllConnections();
+        await new Promise<void>((resolve, reject) => {
+          server.close(error => error ? reject(error) : resolve());
+        });
+      });
+
+      const address = server.address();
+      assert.ok(address && typeof address !== "string");
+      const url = `http://127.0.0.1:${address.port}/forgot-password`;
+      const sendRequest = (email: string) => fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      const knownResponse = await sendRequest(knownEmail);
+      const unknownResponse = await sendRequest(uniqueEmail());
+      const knownBody = await knownResponse.json() as { message?: string; requestId?: string };
+      const unknownBody = await unknownResponse.json() as { message?: string; requestId?: string };
+
+      assert.equal(knownResponse.status, 200);
+      assert.equal(unknownResponse.status, 200);
+      assert.equal(knownBody.message, "If an account exists for this email, password reset instructions will be sent.");
+      assert.equal(unknownBody.message, knownBody.message);
+      assert.ok(knownBody.requestId);
+      assert.ok(unknownBody.requestId);
+      assert.equal(await prisma.emailOutbox.count({ where: { userId: user.id } }), 1);
+    });
+
+    const activeVerifiedUser = await prisma.user.create({
+      data: {
+        email: activeVerifiedEmail,
+        password: storedPasswordHash,
+        emailVerified: true,
+      },
+    });
+    await prisma.user.create({
+      data: {
+        email: inactiveEmail,
+        password: storedPasswordHash,
+        isActive: false,
+        emailVerified: true,
+      },
+    });
+    await prisma.user.create({
+      data: {
+        email: unverifiedEmail,
+        password: storedPasswordHash,
+      },
+    });
+
+    await requestPasswordReset({ email: activeVerifiedEmail });
+    await requestPasswordReset({ email: inactiveEmail });
+    await requestPasswordReset({ email: unverifiedEmail });
+    await requestPasswordReset({ email: uniqueEmail() });
+
+    const queuedEmails = await prisma.emailOutbox.findMany({
+      where: { userId: activeVerifiedUser.id },
+    });
+    assert.equal(queuedEmails.length, 1);
+    assert.ok(queuedEmails[0].expiresAt > new Date());
+    assert.ok(queuedEmails[0].expiresAt.getTime() <= Date.now() + 30 * 60 * 1000);
+
+    const emailPayload: unknown = JSON.parse(
+      decryptEmailPayload(
+        queuedEmails[0].encryptedPayload ?? "",
+        Buffer.from(process.env.EMAIL_OUTBOX_ENCRYPTION_KEY ?? "", "hex"),
+      ),
+    );
+    if (
+      typeof emailPayload !== "object"
+      || emailPayload === null
+      || !("type" in emailPayload)
+      || emailPayload.type !== "PASSWORD_RESET"
+      || !("resetUrl" in emailPayload)
+      || typeof emailPayload.resetUrl !== "string"
+    ) {
+      assert.fail("Expected the outbox payload to contain a password reset link.");
+    }
+
+    const resetUrl = new URL(emailPayload.resetUrl);
+    const token = resetUrl.searchParams.get("token");
+    assert.ok(token);
+    assert.equal(
+      verifyPasswordResetToken(
+        token,
+        storedPasswordHash,
+        getPasswordResetTokenKey(),
+      )?.userId,
+      activeVerifiedUser.id,
+    );
+
+    assert.equal(await prisma.emailOutbox.count({ where: { userId: activeVerifiedUser.id } }), 1);
+    assert.equal(await prisma.emailOutbox.count({ where: { recipient: inactiveEmail } }), 0);
+    assert.equal(await prisma.emailOutbox.count({ where: { recipient: unverifiedEmail } }), 0);
+  });
+
+  test("password reset conditionally updates the password once and revokes sessions", async (context) => {
+    const email = uniqueEmail();
+    const currentPasswordHash = "existing-password-hash";
+    const sessionTokenHash = createHash("sha256").update(randomUUID()).digest("hex");
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: currentPasswordHash,
+        emailVerified: true,
+        sessions: {
+          create: {
+            token: sessionTokenHash,
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          },
+        },
+      },
+    });
+    context.after(async () => {
+      await prisma.user.delete({ where: { id: user.id } });
+    });
+
+    const { token } = createPasswordResetToken(
+      user.id,
+      currentPasswordHash,
+      getPasswordResetTokenKey(),
+    );
+    const resetAttempts = await Promise.allSettled([
+      resetPassword({ token, newPassword: "FirstNewPassword123" }),
+      resetPassword({ token, newPassword: "SecondNewPassword123" }),
+    ]);
+
+    assert.equal(resetAttempts.filter(result => result.status === "fulfilled").length, 1);
+    const rejectedAttempt = resetAttempts.find(result => result.status === "rejected");
+    assert.ok(rejectedAttempt && rejectedAttempt.status === "rejected");
+    assert.ok(rejectedAttempt.reason instanceof InvalidPasswordResetTokenError);
+
+    const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.match(updatedUser.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
+    assert.notEqual(updatedUser.password, currentPasswordHash);
+    assert.equal(
+      await prisma.session.count({ where: { userId: user.id, revokedAt: { not: null } } }),
+      1,
+    );
+
+    await assert.rejects(
+      resetPassword({ token, newPassword: "ThirdNewPassword123" }),
+      InvalidPasswordResetTokenError,
+    );
+  });
+
+  test("reset-password endpoint handles success, reused tokens, and invalid input", async (context) => {
+    const email = uniqueEmail();
+    const currentPasswordHash = "existing-password-hash";
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: currentPasswordHash,
+        emailVerified: true,
+      },
+    });
+    context.after(async () => {
+      await prisma.user.delete({ where: { id: user.id } });
+    });
+
+    const { token } = createPasswordResetToken(
+      user.id,
+      currentPasswordHash,
+      getPasswordResetTokenKey(),
+    );
+    const app = express();
+    app.use(express.json());
+    app.use(requestIdMiddleware);
+    app.post("/reset-password", resetPasswordController);
+
+    const server = createServer(app);
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    context.after(async () => {
+      server.closeAllConnections();
+      await new Promise<void>((resolve, reject) => {
+        server.close(error => error ? reject(error) : resolve());
+      });
+    });
+
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const url = `http://127.0.0.1:${address.port}/reset-password`;
+    const sendRequest = (body: object) => fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    const successResponse = await sendRequest({ token, newPassword: "NewPassword123" });
+    const successBody = await successResponse.json() as { message?: string; requestId?: string };
+    assert.equal(successResponse.status, 200);
+    assert.equal(successBody.message, "Password has been reset.");
+    assert.ok(successBody.requestId);
+
+    const reusedTokenResponse = await sendRequest({ token, newPassword: "AnotherPassword123" });
+    assert.equal(reusedTokenResponse.status, 400);
+    const reusedTokenBody = await reusedTokenResponse.json() as { error?: { code?: string } };
+    assert.equal(reusedTokenBody.error?.code, "BAD_REQUEST");
+
+    const invalidBodyResponse = await sendRequest({ token, newPassword: "weak" });
+    assert.equal(invalidBodyResponse.status, 422);
+    const invalidBody = await invalidBodyResponse.json() as { error?: { code?: string } };
+    assert.equal(invalidBody.error?.code, "VALIDATION_ERROR");
   });
 
   test("duplicate normalized email is rejected without creating a second account", async (context) => {

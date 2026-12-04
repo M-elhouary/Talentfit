@@ -1,10 +1,13 @@
+import { Link, useNavigate } from "react-router";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
 import { field, primaryButton, textLink } from "../../assets/components/ui";
+import { talentRoutes } from "../../layouts/talentNavigation";
 import { authErrorMessage, signIn } from "../../services/api";
 
 export default function SignIn() {
+  const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -15,11 +18,11 @@ export default function SignIn() {
     setSubmitting(true);
 
     try {
-      await signIn({
+      const user = await signIn({
         email: String(values.get("email")).trim(),
         password: String(values.get("password")),
       });
-      window.location.replace("/");
+      navigate(user.role === "TALENT" ? talentRoutes.dashboard : "/", { replace: true });
     } catch (requestError) {
       setError(authErrorMessage(requestError));
     } finally {
@@ -43,12 +46,13 @@ export default function SignIn() {
             Password
             <input className={field} name="password" type="password" autoComplete="current-password" required />
           </label>
+          <Link to="/forgot-password" className={textLink + " justify-self-end text-sm"}>Forgot password?</Link>
           {error && <p role="alert" className="rounded-md bg-error-tint p-3 text-sm text-on-error-tint">{error}</p>}
           <button type="submit" className={primaryButton + " min-h-11"} disabled={submitting}>
             {submitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
-        <p className="text-sm text-muted">New to TalentFit? <a href="/sign-up" className={textLink}>Create an account</a></p>
+        <p className="text-sm text-muted">New to TalentFit? <Link to="/sign-up" className={textLink}>Create an account</Link></p>
       </AuthCard>
     </main>
   );
