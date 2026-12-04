@@ -9,6 +9,9 @@ from .openrouter import (
     OpenRouterConfigurationError,
     OpenRouterResponseError,
 )
+from .rag.embeddings import EmbeddingConfigurationError, EmbeddingResponseError
+from .rag.pipeline import RagAnswer, answer_question
+from .rag.retriever import RetrievalConfigurationError, RetrievalResponseError
 
 settings = load_settings()
 openrouter = OpenRouterClient(settings)
@@ -16,12 +19,19 @@ app = FastAPI(title="ft-transcendence AI service")
 
 
 class AskRequest(BaseModel):
+    role: str = Field(min_length=1, max_length=100)
+    topic: str = Field(min_length=1, max_length=100)
     question: str = Field(min_length=1, max_length=4_000)
+
+
+class AskSource(BaseModel):
+    title: str
+    section: str | None
 
 
 class AskResponse(BaseModel):
     answer: str
-    sources: list[str]
+    sources: list[AskSource]
     grounded: bool
 
 
@@ -31,13 +41,30 @@ async def health() -> dict[str, bool | str]:
         "status": "ok",
         "service": "ai-service",
         "openrouter_configured": bool(settings.openrouter_api_key),
+        "gemini_configured": bool(settings.gemini_api_key),
+        "database_configured": bool(settings.database_url),
     }
 
 
 @app.post("/v1/ask", response_model=AskResponse)
 async def ask(request: AskRequest) -> AskResponse:
+    role = request.role.strip()
+    topic = request.topic.strip()
+    question = request.question.strip()
+    if not role or not topic or not question:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Role, topic, and question must not be blank",
+        )
+
     try:
-        answer = await openrouter.ask(request.question)
+        result: RagAnswer = await answer_question(
+            role,
+            topic,
+            question,
+            settings,
+            openrouter,
+        )
     except OpenRouterConfigurationError as error:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -48,8 +75,52 @@ async def ask(request: AskRequest) -> AskResponse:
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(error),
         ) from error
+    except EmbeddingConfigurationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(error),
+        ) from error
+    except EmbeddingResponseError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(error),
+        ) from error
+    except RetrievalConfigurationError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(error),
+        ) from error
+    except RetrievalResponseError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(error),
+        ) from error
 
-    return AskResponse(answer=answer, sources=[], grounded=False)
+    if result.answer is None:
+        return AskResponse(
+            answer="I could not find supporting material for that question.",
+            sources=[],
+            grounded=False,
+        )
+
+    sources: list[AskSource] = []
+    seen_sources: set[tuple[str, str | None]] = set()
+    for chunk in result.chunks:
+        source = (chunk.title, chunk.section)
+        if source not in seen_sources:
+            seen_sources.add(source)
+            sources.append(
+                AskSource(
+                    title=chunk.title,
+                    section=chunk.section,
+                )
+            )
+
+    return AskResponse(
+        answer=result.answer,
+        sources=sources,
+        grounded=True,
+    )
 
 
 if __name__ == "__main__":
