@@ -150,15 +150,20 @@ dev-app-logs:
 
 dev-app-ps:
 	@$(DEV_APP) ps
+
+	
 dev-app-clean:
+	@echo "═════════════════════════════════════════════ "
 	@$(DEV_APP) down -v --remove-orphans --rmi all
 
 dev-app-re: dev-app-clean dev-app-up
 
 dev-app-net:
 	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=backend
+
 dev-app-v:
 	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=backend
+
 
 # monitoring only
 dev-mon-up:
@@ -172,6 +177,16 @@ dev-mon-logs:
 
 dev-mon-ps:
 	@$(DEV_MON) ps
+
+dev-mon-net:
+	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=monitoring
+
+dev-mon-v:
+	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=monitoring
+
+
+dev-mon-clean:
+	@$(DEV_MON) down -v --remove-orphans --rmi all
 
 # elk only
 dev-elk-up:
@@ -188,6 +203,19 @@ dev-elk-logs:
 dev-elk-ps:
 	@$(DEV_ELK) ps
 
+dev-elk-net:
+	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=elk
+
+dev-elk-v:
+	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=elk
+
+dev-elk-clean:
+	@echo "═════════════════════════════════════════════ "
+	@echo "WARNING: removing all dev elk volumes..."
+	@echo "═════════════════════════════════════════════ "
+	@$(DEV_ELK) down -v --remove-orphans --rmi all
+
+	
 
 # ------------------------------ production part ------------------------
 

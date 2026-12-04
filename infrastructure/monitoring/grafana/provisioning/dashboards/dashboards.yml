@@ -1,9 +1,9 @@
-apiVersion: 1
+apiVersion: 1 # version of the API ta3ni l version dyal l dashboards li ghadi t loadi f grafana
 providers:
-  - name: "TalentFit"
-    orgId: 1
-    folder: "TalentFit"
-    type: file
-    editable: true
-    options:
-      path: /var/lib/grafana/dashboards
+  - name: "TalentFit" # name of the provider, it can be anything
+    orgId: 1 # organization id, you can find it in the settings of your Grafana instance  
+    folder: "TalentFit" # folder name li tayban f grafana il mkanch creat it 
+    type: file # thid mean that the dashboards will be loaded from a file y3ni 4adi ta5od mn files 
+    editable: true # n9dr n3ml edit l dashboards mn grafana interface
+    options: # ta3ni l dashboards li ghadi t loadi mn file
+      path: /var/lib/grafana/dashboards # path to the directory containing the dashboard files

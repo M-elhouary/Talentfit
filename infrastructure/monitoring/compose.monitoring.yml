@@ -69,8 +69,8 @@ services:
     image: prometheuscommunity/postgres-exporter:latest
     container_name: postgres-exporter
     restart : unless-stopped
-    environment:
-      - DATA_SOURCE_NAME=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@data_base_dev:5432/${POSTGRES_DB}?sslmode=disable
+    env_file:
+      - ./apps/backend/.env
     networks:
       - talentfit-monitoring-net
       - talentfit-shared-net
@@ -108,11 +108,13 @@ services:
     build:
       context: ./infrastructure/monitoring/stack-exporter
       dockerfile: ../../docker/stack-exporter/dockerfile
-    container_name: python-exporter
+    container_name: stack-exporter
     networks:
       - talentfit-app-net 
       - talentfit-monitoring-net
     restart: unless-stopped
+    environment:
+       - NGINX_HOST=nginx   # use "nginx" for the dev stack
 
 
 networks:
@@ -124,15 +126,18 @@ networks:
   talentfit-shared-net:
       name: talentfit-shared-net
       driver: bridge
+      external: true
 
 
   talentfit-monitoring-net:
     name: talentfit-monitoring-net
     driver: bridge
+
+
   talentfit-app-net:
     name: talentfit-app-net
     driver: bridge
-    internal: true
+    external: true
 
 volumes:
   prometheus_data:
