@@ -20,27 +20,27 @@ Optional settings are `GEMINI_EMBEDDING_MODEL` (defaults to
 `1200`), and `RAG_CHUNK_OVERLAP` (defaults to `150`).
 
 The Gemini embedding request asks for 384 dimensions. The database schema must
-therefore provide a `vector(384)` column. Database migrations and table
-ownership remain with the database role; this service does not create tables.
-The database role must provide generated IDs for both tables.
+therefore provide a `vector(384)` column. Backend owns the database migration
+and table creation; this service does not create tables. Both tables need
+database-generated IDs.
 It expects:
 
-- `rag_documents`: `id`, `title`, `topic`, `source_url`, `license_note`,
-  `content_hash`, `embedding_model`, `created_at`, and `updated_at`.
+- `rag_documents`: `id`, `title`, `topic`, `license_note`, `content_hash`,
+  `embedding_model`, `created_at`, and `updated_at`.
 - `rag_chunks`: `id`, `document_id`, `chunk_index`, `content`, `embedding`,
   `metadata`, and `created_at`.
 
 ## Adding knowledge sources
 
 Place licensed or original Markdown reference files under
-`documents/devops/`. Each source needs frontmatter with a title, topic, and
-license note; a source URL is optional:
+`documents/devops/`. Each source needs frontmatter with a title and topic.
+`license_note` is optional. Source URLs are not part of the ingestion or
+citation contract:
 
 ```markdown
 ---
 title: Docker Images and Containers
 topic: docker
-source_url: https://docs.example.org/containers
 license_note: Used under the source documentation license.
 ---
 
@@ -59,6 +59,6 @@ are skipped, while changed documents have their stored chunks replaced.
 ## API
 
 `POST /v1/ask` accepts `role`, `topic`, and `question`. It returns an answer,
-source metadata, and a `grounded` flag. If no chunk passes the configured
-similarity threshold, the service returns an unsupported-answer message without
-calling OpenRouter.
+source metadata (`title` and `section`), and a `grounded` flag. If no chunk
+passes the configured similarity threshold, the service returns an
+unsupported-answer message without calling OpenRouter.

@@ -91,7 +91,24 @@ def test_chunk_markdown_preserves_section_and_respects_chunk_size() -> None:
     assert all(chunk.section == "Processes" for chunk in chunks[1:])
 
 
-def test_parse_document_reads_source_metadata(tmp_path: Path) -> None:
+def test_parse_document_reads_required_metadata(tmp_path: Path) -> None:
+    path = tmp_path / "linux.md"
+    path.write_text(
+        "---\ntitle: Linux Basics\ntopic: linux\n"
+        "---\n\nLinux is an operating system.\n",
+        encoding="utf-8",
+    )
+
+    document = parse_document(path)
+
+    assert document.title == "Linux Basics"
+    assert document.topic == "linux"
+    assert document.license_note is None
+    assert document.content == "Linux is an operating system."
+    assert len(document.content_hash) == 64
+
+
+def test_parse_document_rejects_source_url_frontmatter(tmp_path: Path) -> None:
     path = tmp_path / "linux.md"
     path.write_text(
         "---\ntitle: Linux Basics\ntopic: linux\n"
@@ -100,14 +117,8 @@ def test_parse_document_reads_source_metadata(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    document = parse_document(path)
-
-    assert document.title == "Linux Basics"
-    assert document.topic == "linux"
-    assert document.source_url == "https://docs.example.org/linux"
-    assert document.license_note == "CC-BY-4.0"
-    assert document.content == "Linux is an operating system."
-    assert len(document.content_hash) == 64
+    with pytest.raises(IngestionError, match="invalid frontmatter"):
+        parse_document(path)
 
 
 def test_parse_document_rejects_missing_metadata(tmp_path: Path) -> None:
@@ -136,7 +147,6 @@ def test_ask_returns_grounded_answer_and_unique_sources(
         chunk = RetrievedChunk(
             title="Linux Basics",
             section="Processes",
-            source_url="https://docs.example.org/linux",
             content="Linux manages processes.",
             similarity=0.9,
         )
@@ -162,7 +172,6 @@ def test_ask_returns_grounded_answer_and_unique_sources(
             {
                 "title": "Linux Basics",
                 "section": "Processes",
-                "url": "https://docs.example.org/linux",
             }
         ],
         "grounded": True,
@@ -210,7 +219,6 @@ async def test_pipeline_passes_retrieved_context_to_llm(
     chunk = RetrievedChunk(
         title="Linux Basics",
         section="Processes",
-        source_url="https://docs.example.org/linux",
         content="Linux manages processes.",
         similarity=0.9,
     )

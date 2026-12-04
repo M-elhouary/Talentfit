@@ -23,7 +23,6 @@ def serialize_context(chunks: list[RetrievedChunk]) -> str:
             {
                 "title": chunk.title,
                 "section": chunk.section,
-                "source_url": chunk.source_url,
                 "content": chunk.content,
             }
             for chunk in chunks

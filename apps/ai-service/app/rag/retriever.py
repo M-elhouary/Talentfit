@@ -17,7 +17,6 @@ class RetrievalResponseError(RuntimeError):
 class RetrievedChunk:
     title: str
     section: str | None
-    source_url: str | None
     content: str
     similarity: float
 
@@ -43,8 +42,8 @@ def retrieve(
             register_vector(connection)
             rows = connection.execute(
                 """
-                SELECT rd.title, rc.metadata->>'section', rd.source_url,
-                       rc.content, 1 - (rc.embedding <=> %s::vector) AS similarity
+                SELECT rd.title, rc.metadata->>'section', rc.content,
+                       1 - (rc.embedding <=> %s::vector) AS similarity
                 FROM rag_chunks rc
                 JOIN rag_documents rd ON rd.id = rc.document_id
                 WHERE rd.topic = %s
@@ -65,10 +64,9 @@ def retrieve(
         RetrievedChunk(
             title=title,
             section=section,
-            source_url=source_url,
             content=content,
             similarity=float(similarity),
         )
-        for title, section, source_url, content, similarity in rows
+        for title, section, content, similarity in rows
         if float(similarity) >= settings.rag_min_similarity
     ]

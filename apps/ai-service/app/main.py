@@ -27,7 +27,6 @@ class AskRequest(BaseModel):
 class AskSource(BaseModel):
     title: str
     section: str | None
-    url: str | None
 
 
 class AskResponse(BaseModel):
@@ -105,16 +104,15 @@ async def ask(request: AskRequest) -> AskResponse:
         )
 
     sources: list[AskSource] = []
-    seen_sources: set[tuple[str, str | None, str | None]] = set()
+    seen_sources: set[tuple[str, str | None]] = set()
     for chunk in result.chunks:
-        source = (chunk.title, chunk.section, chunk.source_url)
+        source = (chunk.title, chunk.section)
         if source not in seen_sources:
             seen_sources.add(source)
             sources.append(
                 AskSource(
                     title=chunk.title,
                     section=chunk.section,
-                    url=chunk.source_url,
                 )
             )
 

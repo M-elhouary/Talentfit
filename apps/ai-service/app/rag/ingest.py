@@ -24,8 +24,7 @@ class IngestionError(RuntimeError):
 class SourceDocument:
     title: str
     topic: str
-    source_url: str | None
-    license_note: str
+    license_note: str | None
     content: str
     content_hash: str
 
@@ -42,7 +41,7 @@ def parse_document(path: Path) -> SourceDocument:
         raise IngestionError(f"{path} has unterminated frontmatter") from error
 
     metadata: dict[str, str] = {}
-    allowed_fields = {"title", "topic", "source_url", "license", "license_note"}
+    allowed_fields = {"title", "topic", "license", "license_note"}
     for line in lines[1:closing_index]:
         if not line.strip() or line.lstrip().startswith("#"):
             continue
@@ -67,7 +66,7 @@ def parse_document(path: Path) -> SourceDocument:
             value = parsed_value
         metadata[key] = value
 
-    for required in ("title", "topic", "license_note"):
+    for required in ("title", "topic"):
         if not metadata.get(required, "").strip():
             raise IngestionError(f"{path} is missing required field {required!r}")
 
@@ -78,8 +77,7 @@ def parse_document(path: Path) -> SourceDocument:
     return SourceDocument(
         title=metadata["title"].strip(),
         topic=metadata["topic"].strip(),
-        source_url=metadata.get("source_url", "").strip() or None,
-        license_note=metadata["license_note"].strip(),
+        license_note=metadata.get("license_note", "").strip() or None,
         content=content,
         content_hash=hashlib.sha256(raw_text.encode("utf-8")).hexdigest(),
     )
@@ -102,10 +100,9 @@ def _find_existing_document(connection: Any, document: SourceDocument) -> Any:
         FROM rag_documents
         WHERE title = %s
           AND topic = %s
-          AND source_url IS NOT DISTINCT FROM %s
         LIMIT 1
         """,
-        (document.title, document.topic, document.source_url),
+        (document.title, document.topic),
     ).fetchone()
 
 
@@ -167,15 +164,14 @@ async def ingest_documents(
                         document_id = connection.execute(
                             """
                             INSERT INTO rag_documents
-                                (title, topic, source_url, license_note,
-                                 content_hash, embedding_model)
-                            VALUES (%s, %s, %s, %s, %s, %s)
+                                (title, topic, license_note, content_hash,
+                                 embedding_model)
+                            VALUES (%s, %s, %s, %s, %s)
                             RETURNING id
                             """,
                             (
                                 document.title,
                                 document.topic,
-                                document.source_url,
                                 document.license_note,
                                 document.content_hash,
                                 settings.gemini_embedding_model,
@@ -186,15 +182,14 @@ async def ingest_documents(
                         connection.execute(
                             """
                             UPDATE rag_documents
-                            SET title = %s, topic = %s, source_url = %s,
-                                license_note = %s, content_hash = %s,
+                            SET title = %s, topic = %s, license_note = %s,
+                                content_hash = %s,
                                 embedding_model = %s, updated_at = CURRENT_TIMESTAMP
                             WHERE id = %s
                             """,
                             (
                                 document.title,
                                 document.topic,
-                                document.source_url,
                                 document.license_note,
                                 document.content_hash,
                                 settings.gemini_embedding_model,
