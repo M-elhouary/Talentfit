@@ -137,7 +137,6 @@ networks:
   talentfit-app-net:
     name: talentfit-app-net
     driver: bridge
-    external: true
 
 volumes:
   prometheus_data:
