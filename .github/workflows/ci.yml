@@ -154,6 +154,12 @@ jobs:
           cp apps/frontend/.env.example apps/frontend/.env
           cp apps/ai-service/.env.example apps/ai-service/.env
 
+      - name: Create placeholder Alertmanager webhook secret
+        run: |
+          mkdir -p infrastructure/monitoring/prometheus/secrets
+          printf '%s\n' 'https://example.invalid/discord-webhook' \
+            > infrastructure/monitoring/prometheus/secrets/discord_webhook_url.txt
+
       - name: Extract environment variables
         run: |
           set -a
@@ -176,13 +182,16 @@ jobs:
             --set '*.cache-to=type=gha,mode=max'
 
       - name: Docker compose dev  config check 
-        run: docker compose --env-file .env -p talentfit_ci -f compose.dev.yaml config
+        run: docker compose --env-file .env -p talentfit_ci -f compose.dev.yaml config -q
         
       - name: Docker compose prod config check 
-        run: docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml config
+        run: docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml config -q
 
       - name: Docker compose monitoring config check 
         run: docker compose --project-directory . --env-file .env -p talentfit_ci -f infrastructure/monitoring/compose.monitoring.yml config -q
+
+      - name: Docker compose production stack config check
+        run: docker compose --project-directory . --env-file .env -p talentfit_ci -f compose.prod.yaml -f infrastructure/monitoring/compose.monitoring.yml config -q
 
       - name: Docker up containers and wait for health
         run: |
