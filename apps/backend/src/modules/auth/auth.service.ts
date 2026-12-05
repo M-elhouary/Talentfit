@@ -192,7 +192,7 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
 
 export async function signIn(input: LoginInput) {
   const user = await findUserForLogin(input.email);
-  const passwordMatches = await verifyPassword(input.password, user?.passwordHash ?? "");
+  const passwordMatches = await verifyPassword(input.password, user?.password ?? "");
 
   if (!user || !user.isActive || !passwordMatches) {
     throw new InvalidCredentialsError();

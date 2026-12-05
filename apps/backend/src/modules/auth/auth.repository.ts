@@ -1,5 +1,4 @@
 import { prisma } from "../../database/client.js";
-import type { LoginInput } from "./auth.schemas.js";
 
 export type CreateTalentAccountInput = {
   firstName: string;
@@ -45,8 +44,8 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
   });
 }
 
-export async function findUserForLogin(email: LoginInput["email"]) {
-  const user = await prisma.user.findUnique({
+export async function findUserForLogin(email: string) {
+  return prisma.user.findUnique({
     where: { email },
     select: {
       id: true,
@@ -57,15 +56,6 @@ export async function findUserForLogin(email: LoginInput["email"]) {
       emailVerified: true,
     },
   });
-
-  if (!user) {
-    return null;
-  }
-
-  return {
-    ...user,
-    passwordHash: user.password,
-  };
 }
 
 export async function findActiveVerifiedUserForPasswordReset(email: string) {
@@ -119,7 +109,7 @@ export async function updatePasswordIfCurrentHashMatches(input: {
   currentPasswordHash: string;
   newPasswordHash: string;
 }): Promise<boolean> {
-  return prisma.$transaction(async (transaction: any) => {
+  return prisma.$transaction(async (transaction) => {
     const updatedUser = await transaction.user.updateMany({
       where: {
         id: input.userId,
@@ -144,7 +134,7 @@ export async function updatePasswordIfCurrentHashMatches(input: {
 }
 
 export async function consumeEmailVerificationToken(tokenHash: string, now: Date): Promise<boolean> {
-  return prisma.$transaction(async (transaction: any) => {
+  return prisma.$transaction(async (transaction) => {
     const token = await transaction.emailVerificationToken.findFirst({
       where: {
         tokenHash,
@@ -189,7 +179,7 @@ export async function createLoginSession(
   sessionTokenHash: string,
   sessionExpiresAt: Date,
 ): Promise<boolean> {
-  return prisma.$transaction(async (transaction: any) => {
+  return prisma.$transaction(async (transaction) => {
     const activeUser = await transaction.user.updateMany({
       where: { id: userId, isActive: true, emailVerified: true },
       data: { lastLoginAt: new Date() },
