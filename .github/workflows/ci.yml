@@ -182,7 +182,7 @@ jobs:
         run: docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml config
 
       - name: Docker compose monitoring config check 
-        run: docker compose --env-file .env -p talentfit_ci -f infrastructure/monitoring/compose.monitoring.yml config
+        run: docker compose --project-directory . --env-file .env -p talentfit_ci -f infrastructure/monitoring/compose.monitoring.yml config -q
 
       - name: Docker up containers and wait for health
         run: |
