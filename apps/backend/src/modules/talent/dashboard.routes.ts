@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { CareerPath } from "@prisma/client";
 import { prisma } from "../../database/client.js";
 import { requireRole } from "../../middleware/auth.js";
 import { practiceTopics } from "./practice-topics.js";
+import { missingProfileFields, profileFields } from "./profile.shared.js";
 
 export const talentDashboardRouter = Router();
 talentDashboardRouter.use(requireRole("TALENT"));
@@ -10,20 +10,6 @@ talentDashboardRouter.use((_req, res, next) => {
   res.set("Cache-Control", "private, no-store");
   next();
 });
-
-const profileFields = { firstName: true, lastName: true, careerPath: true, skills: true, education: true, bio: true } as const;
-
-function missingProfileFields(profile: { firstName: string; lastName: string; careerPath: string | null; skills: string[]; education: string | null; bio: string | null } | null) {
-  const fields = [
-    ["First name", profile?.firstName.trim()],
-    ["Last name", profile?.lastName.trim()],
-    ["Career path", profile?.careerPath],
-    ["Technical skills", profile?.skills.some((skill) => skill.trim())],
-    ["Education", profile?.education?.trim()],
-    ["Biography", profile?.bio?.trim()],
-  ] as const;
-  return { total: fields.length, missing: fields.filter(([, value]) => !value).map(([label]) => label) };
-}
 
 talentDashboardRouter.get("/dashboard", async (req, res) => {
   const user = req.user;
@@ -54,38 +40,6 @@ talentDashboardRouter.get("/dashboard", async (req, res) => {
     preparation: { completedSessions, averageScore: completedSessions ? Math.round(scoreTotal / completedSessions) : null, overallProgress },
     topics,
   });
-});
-
-talentDashboardRouter.get("/profile", async (req, res) => {
-  if (!req.user) throw new Error("Talent profile requires an authenticated user.");
-  const profile = await prisma.studentProfile.findUnique({ where: { userId: req.user.id }, select: profileFields });
-  res.json(profile ?? { firstName: "", lastName: "", careerPath: null, skills: [], education: null, bio: null });
-});
-
-talentDashboardRouter.put("/profile", async (req, res) => {
-  if (!req.user) throw new Error("Talent profile requires an authenticated user.");
-  const { firstName, lastName, careerPath, skills, education, bio } = req.body ?? {};
-  if (
-    typeof firstName !== "string" || !firstName.trim() || firstName.length > 100 ||
-    typeof lastName !== "string" || !lastName.trim() || lastName.length > 100 ||
-    !(careerPath === null || Object.values(CareerPath).includes(careerPath)) ||
-    !Array.isArray(skills) || skills.length > 20 || skills.some((skill) => typeof skill !== "string" || !skill.trim() || skill.length > 60) ||
-    typeof education !== "string" || education.length > 300 || typeof bio !== "string" || bio.length > 1500
-  ) {
-    res.status(422).json({ error: { message: "Check your name, career path, and profile field lengths." } });
-    return;
-  }
-  const profile = {
-    firstName: firstName.trim(), lastName: lastName.trim(), careerPath: careerPath as CareerPath | null,
-    skills: [...new Set<string>(skills.map((skill: string) => skill.trim()))], education: education.trim() || null, bio: bio.trim() || null,
-  };
-  const fields = { ...profile, isComplete: missingProfileFields(profile).missing.length === 0 };
-  res.json(await prisma.studentProfile.upsert({
-    where: { userId: req.user.id },
-    create: { userId: req.user.id, ...fields },
-    update: fields,
-    select: profileFields,
-  }));
 });
 
 talentDashboardRouter.get("/practice/:topicId", (req, res) => {
