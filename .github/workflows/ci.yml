@@ -186,7 +186,8 @@ jobs:
 
       - name: Docker up containers and wait for health
         run: |
-          docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml \
+          docker compose --project-directory . --env-file .env -p talentfit_ci \
+            -f compose.prod.yaml -f infrastructure/monitoring/compose.monitoring.yml \
             up -d --force-recreate --remove-orphans --wait --wait-timeout 120
           docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml \
             port frontend 443
@@ -299,14 +300,17 @@ jobs:
       - name: Show container status and logs on failure
         if: failure()
         run: |
-          docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml ps -a
-          docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml \
+          docker compose --project-directory . --env-file .env -p talentfit_ci \
+            -f compose.prod.yaml -f infrastructure/monitoring/compose.monitoring.yml ps -a
+          docker compose --project-directory . --env-file .env -p talentfit_ci \
+            -f compose.prod.yaml -f infrastructure/monitoring/compose.monitoring.yml \
             logs --no-color --tail=100
 
       - name: Remove CI containers and volumes
         if: always()
         run: |
           if [ -f .env ]; then
-            docker compose --env-file .env -p talentfit_ci -f compose.prod.yaml \
+            docker compose --project-directory . --env-file .env -p talentfit_ci \
+              -f compose.prod.yaml -f infrastructure/monitoring/compose.monitoring.yml \
               down --volumes --remove-orphans
           fi
