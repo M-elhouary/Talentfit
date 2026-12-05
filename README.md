@@ -55,13 +55,30 @@ documents/        Product, architecture, database, and development documentation
 
 ## Development
 
-Copy `.env.example` to `.env` for a new setup. Generate a local email outbox key with `openssl rand -hex 32` and set `EMAIL_OUTBOX_ENCRYPTION_KEY` in `.env` before testing sign-up.
+Copy the root `.env.example` to `.env` for shared Compose settings, then copy
+each application service's example file to its local `.env`:
+
+```bash
+cp .env.example .env
+cp apps/backend/.env.example apps/backend/.env
+cp apps/frontend/.env.example apps/frontend/.env
+cp apps/ai-service/.env.example apps/ai-service/.env
+```
+
+Service `.env` files are ignored by Git. Keep real credentials there, not in
+the example files. Generate an email outbox key with `openssl rand -hex 32`
+and set it in `apps/backend/.env`. Generate a password reset signing key with
+the same command and set it in the root `.env`; keep both keys stable.
+Development Compose routes backend email through Mailpit automatically.
 
 ```bash
 docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
 docker compose -p talentfit_dev -f compose.dev.yaml exec backend npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
 ```
 
-Open the app at `http://localhost:8081` and use Mailpit at `http://localhost:8025` to read local verification emails. `npm run dev:frontend` starts Vite at `http://localhost:5173` and forwards `/api` to the Compose reverse proxy. Set `VITE_API_PROXY_TARGET` in your shell if the API uses a different address.
+Open the app at `http://localhost:8081` and use Mailpit at
+`http://localhost:8025` to read local verification emails.
+`npm run dev:frontend` starts Vite at `http://localhost:5173` and forwards
+`/api` using `apps/frontend/.env`.
 
 See [Stitch Remix Product Specification](documents/product/stitch-remix-spec.md) for the source-of-truth feature scope.

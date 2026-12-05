@@ -7,15 +7,13 @@ services:
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
-      - ./prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
-      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - ./infrastructure/monitoring/prometheus/prometheus-conf.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infrastructure/monitoring/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus_data:/prometheus
 
     networks:
       - talentfit-prometheus-net
       - talentfit-monitoring-net
-
-
 
 
   grafana:
@@ -27,13 +25,13 @@ services:
     environment:
       - GF_SERVER_HTTP_PORT=3000
       - GF_SERVER_ROOT_URL=http://localhost:3001
-      - GF_SECURITY_ADMIN_USER= ${GRAFANA_ADMIN_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD= ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./grafana/grafana.ini:/etc/grafana/grafana.ini:ro
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./infrastructure/monitoring/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+      - ./infrastructure/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
 
     networks:
       - talentfit-prometheus-net
@@ -71,8 +69,8 @@ services:
     image: prometheuscommunity/postgres-exporter:latest
     container_name: postgres-exporter
     restart : unless-stopped
-    environment:
-      - DATA_SOURCE_NAME=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@data_base:5432/${POSTGRES_DB}?sslmode=disable
+    env_file:
+      - ./apps/backend/.env
     networks:
       - talentfit-monitoring-net
       - talentfit-shared-net
@@ -97,13 +95,26 @@ services:
      secrets:
        - discord_webhook_url
      volumes:
-       - ./prometheus/alertmanager.yml:/etc/prometheus/alertmanager.yml:ro
+       - ./infrastructure/monitoring/prometheus/alertmanager.yml:/etc/prometheus/alertmanager.yml:ro
        - alertmanager_data:/alertmanager
      command:
         - '--config.file=/etc/prometheus/alertmanager.yml'
      networks:
         - talentfit-monitoring-net
 
+
+    
+  stack-exporter:
+    build:
+      context: ./infrastructure/monitoring/stack-exporter
+      dockerfile: ../../docker/stack-exporter/dockerfile
+    container_name: stack-exporter
+    networks:
+      - talentfit-app-net 
+      - talentfit-monitoring-net
+    restart: unless-stopped
+    environment:
+       - NGINX_HOST=nginx   # use "nginx" for the dev stack
 
 
 networks:
@@ -121,6 +132,11 @@ networks:
     name: talentfit-monitoring-net
     driver: bridge
 
+
+  talentfit-app-net:
+    name: talentfit-app-net
+    driver: bridge
+
 volumes:
   prometheus_data:
   alertmanager_data:
@@ -128,5 +144,5 @@ volumes:
 
 secrets:
     discord_webhook_url:
-      file: ./prometheus/secrets/discord_webhook_url.txt
+      file: ./infrastructure/monitoring/prometheus/secrets/discord_webhook_url.txt
 

@@ -35,12 +35,10 @@ services:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service
+    env_file:
+      - ./apps/ai-service/.env
     init: true
     environment:
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openai/gpt-4o-mini}
-      OPENROUTER_SITE_URL: ${OPENROUTER_SITE_URL:-http://localhost:${HTTP_HOST_PORT}}
-      OPENROUTER_APP_NAME: ${OPENROUTER_APP_NAME:-talentfit}
       AI_SERVICE_PORT: ${AI_SERVICE_PORT}
     healthcheck:
       test:
@@ -64,6 +62,8 @@ services:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile
     container_name: backend
+    env_file:
+      - ./apps/backend/.env
 
     init: true
 
@@ -166,7 +166,6 @@ services:
 networks:
   talentfit-app-net :
     driver: bridge
-    internal: true
 
   talentfit-shared-net:
     name: talentfit-shared-net
