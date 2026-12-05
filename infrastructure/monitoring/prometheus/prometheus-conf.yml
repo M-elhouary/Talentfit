@@ -38,8 +38,7 @@ scrape_configs:
     static_configs:
      - targets: ['redis-exporter:9121']
 
-
       
-  - job_name: "backend"
+  - job_name: 'app-stack'
     static_configs:
-      - targets: ["backend:3000"]
+      - targets: ['python-exporter:9100']

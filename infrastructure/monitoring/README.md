@@ -1,8 +1,10 @@
 # TalentFit monitoring
 
-Prometheus scrapes the backend and AI service directly. The React SPA cannot be
-scraped, so its telemetry is pushed to the backend and re-exposed as
-`frontend_*` metrics on the backend's `/metrics` endpoint.
+Prometheus scrapes the backend and infrastructure exporters. The React SPA
+cannot be scraped, so its telemetry is pushed to the backend and re-exposed as
+`frontend_*` metrics on the backend's `/metrics` endpoint. The AI service
+exposes a metrics endpoint, but it does not currently have a scrape job in the
+Prometheus configuration.
 
 Start the whole stack with `make dev-up` or `make prod-up` (see the root
 `Makefile`). Prometheus is on port `9090`, Alertmanager on `9093`, Grafana on
@@ -185,3 +187,49 @@ docker compose --env-file .env -f infrastructure/monitoring/compose.monitoring.y
 
 After changing rules or scrape configuration, reload Prometheus with
 `curl -X POST http://localhost:9090/-/reload` (or restart the container).
+
+## Current configuration inventory
+
+This section describes the monitoring files in the repository. It is not a
+live container-health report; use `make dev-ps` or `make prod-ps` to check the
+running stack.
+
+### Stack and Prometheus
+
+| File | Purpose and current status |
+| --- | --- |
+| `compose.monitoring.yml` | Defines Prometheus, Grafana, cAdvisor, Node Exporter, PostgreSQL and Redis exporters, and Alertmanager, along with their ports, networks, volumes, and secret mount. |
+| `prometheus/prometheus-conf.yml` | Scrapes Prometheus, cAdvisor, Node Exporter, PostgreSQL exporter, Redis exporter, and the backend every 15 seconds. There is currently no AI-service scrape target. |
+| `prometheus/alertmanager.yml` | Routes notifications to Discord and sends resolved notifications. |
+| `prometheus/secrets/discord_webhook_url.txt` | Secret file mounted into Alertmanager for Discord notifications. Do not put its contents in documentation or logs. |
+
+### Alert rules
+
+| File | Purpose and current status |
+| --- | --- |
+| `prometheus/rules/host-alerts.yml` | Populated with host CPU, memory, and disk-space alerts. |
+| `prometheus/rules/cadvisor-alerts.yml` | Populated with container availability, OOM, restart, CPU, memory, network, and inode alerts. |
+| `prometheus/rules/backend-alerts.yml` | Currently empty; the backend alerts listed earlier in this README are intended rules, not active rules from this file. |
+| `prometheus/rules/ai-alerts.yml` | Currently empty; no AI alert rules are configured in this file. |
+| `prometheus/rules/frontend-alerts.yml` | Currently empty; no frontend alert rules are configured in this file. |
+| `prometheus/rules/db-alerts.yml` | Currently empty; no database alert rules are configured in this file. |
+| `prometheus/rules/redis-alerts.yml` | Currently empty; no Redis alert rules are configured in this file. |
+
+### Grafana
+
+| File | Purpose and current status |
+| --- | --- |
+| `grafana/grafana.ini` | Grafana server, security, logging, and analytics settings. The `[user]` section should be `[users]` for `allow_sign_up` and `auto_assign_org_role`; `disable_gravatr` also appears to be a misspelling. |
+| `grafana/provisioning/datasources/prometheus.yml` | Provisions Prometheus as Grafana's default datasource at `http://prometheus:9090`. |
+| `grafana/provisioning/dashboards/dashboards.yml` | Configures Grafana to load dashboard files from `/var/lib/grafana/dashboards` into the TalentFit folder. |
+| `grafana/dashboards/backend.json` | Dashboard file currently empty. |
+| `grafana/dashboards/ai-service.json` | Dashboard file currently empty. |
+| `grafana/dashboards/frontend.json` | Dashboard file currently empty. |
+| `grafana/dashboards/containers.json` | Dashboard file currently empty. |
+| `grafana/dashboards/postgress.json` | Dashboard file currently empty. |
+| `grafana/dashboards/redis.json` | Dashboard file currently empty. |
+| `grafana/dashboards/host-monitoring.json` | Dashboard file currently empty. |
+
+The dashboard table above describes the intended dashboards. The JSON files
+listed here currently contain no dashboard definitions, so they need to be
+populated before those dashboards can appear in Grafana.
