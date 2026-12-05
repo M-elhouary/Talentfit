@@ -24,7 +24,18 @@ class OpenRouterClient:
         self._settings = settings
         self._http_client = http_client
 
-    async def ask(self, question: str) -> str:
+    async def ask(self, question: str, context: str = "") -> str:
+        from .rag.prompts import build_messages
+
+        messages = build_messages(
+            role="",
+            topic="",
+            question=question,
+            context=context,
+        )
+        return await self.ask_messages(messages)
+
+    async def ask_messages(self, messages: list[dict[str, str]]) -> str:
         if not self._settings.openrouter_api_key:
             raise OpenRouterConfigurationError("OPENROUTER_API_KEY is not configured")
 
@@ -39,16 +50,7 @@ class OpenRouterClient:
 
         payload = {
             "model": self._settings.openrouter_model,
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are an interview-preparation assistant. "
-                        "Answer clearly and explain unfamiliar technical terms."
-                    ),
-                },
-                {"role": "user", "content": question},
-            ],
+            "messages": messages,
         }
 
         owns_client = self._http_client is None
@@ -67,6 +69,10 @@ class OpenRouterClient:
         except httpx.HTTPError as error:
             raise OpenRouterResponseError(
                 "OpenRouter request failed"
+            ) from error
+        except ValueError as error:
+            raise OpenRouterResponseError(
+                "OpenRouter returned an invalid JSON response"
             ) from error
         finally:
             if owns_client:
