@@ -126,15 +126,24 @@ model EmailOutbox {
 model StudentProfile {
   id         String      @id @default(uuid()) @db.Uuid
   userId     String      @unique @map("user_id") @db.Uuid
-  firstName  String      @map("first_name")
-  lastName   String      @map("last_name")
-  careerPath CareerPath? @map("career_path")
-  skills     String[]    @default([])
-  education  String?
-  bio        String?
-  isComplete Boolean     @default(false) @map("is_complete")
-  createdAt  DateTime    @default(now()) @map("created_at")
-  updatedAt  DateTime    @updatedAt @map("updated_at")
+  firstName          String      @map("first_name")
+  lastName           String      @map("last_name")
+  careerPath         CareerPath? @map("career_path")
+  professionalTitle String?     @map("professional_title")
+  availability       String?
+  location           String?
+  skills             String[]    @default([])
+  experience         String?
+  education          String?
+  bio                String?
+  githubUrl          String?     @map("github_url")
+  linkedinUrl        String?     @map("linkedin_url")
+  portfolioUrl       String?     @map("portfolio_url")
+  avatarPath         String?     @map("avatar_path")
+  resumePath         String?     @map("resume_path")
+  isComplete         Boolean     @default(false) @map("is_complete")
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          DateTime    @updatedAt @map("updated_at")
   // relation to user who owns this profile 
   // userId refrences User.id
   // deleting the user also deletes the associated student profile                                      
