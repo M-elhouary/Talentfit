@@ -5,13 +5,6 @@ export type TalentRegistrationInput = {
   password: string;
 };
 
-export type CompanyRegistrationInput = {
-  companyName: string;
-  contactName: string;
-  email: string;
-  password: string;
-};
-
 export type LoginInput = {
   email: string;
   password: string;
@@ -39,10 +32,6 @@ export type TalentRegistrationParseResult =
   | { success: true; data: TalentRegistrationInput }
   | { success: false; details: ValidationIssue[] };
 
-export type CompanyRegistrationParseResult =
-  | { success: true; data: CompanyRegistrationInput }
-  | { success: false; details: ValidationIssue[] };
-
 export type LoginParseResult =
   | { success: true; data: LoginInput }
   | { success: false; details: ValidationIssue[] };
@@ -60,7 +49,6 @@ export type ResetPasswordParseResult =
   | { success: false; details: ValidationIssue[] };
 
 const talentFields = new Set(["firstName", "lastName", "email", "password"]);
-const companyFields = new Set(["companyName", "contactName", "email", "password"]);
 const loginFields = new Set(["email", "password"]);
 const verifyEmailFields = new Set(["token"]);
 const forgotPasswordFields = new Set(["email"]);
@@ -131,40 +119,6 @@ export function parseTalentRegistrationBody(value: unknown): TalentRegistrationP
   return {
     success: true,
     data: { firstName, lastName, email, password },
-  };
-}
-
-export function parseCompanyRegistrationBody(value: unknown): CompanyRegistrationParseResult {
-  const parsedObject = parseRegistrationObject(value);
-  if (!parsedObject.success) {
-    return {
-      success: false,
-      details: parsedObject.details,
-    };
-  }
-
-  const body = parsedObject.body;
-  const details = validateAllowedFields(body, companyFields);
-  const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
-  const contactName = typeof body.contactName === "string" ? body.contactName.trim() : "";
-  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  const password = typeof body.password === "string" ? body.password : "";
-
-  if (companyName.length < 1 || companyName.length > 100) {
-    details.push({ field: "companyName", message: "must contain 1 to 100 characters" });
-  }
-  if (contactName.length < 1 || contactName.length > 100) {
-    details.push({ field: "contactName", message: "must contain 1 to 100 characters" });
-  }
-  details.push(...validateEmailAndPassword(email, password));
-
-  if (details.length > 0) {
-    return { success: false, details };
-  }
-
-  return {
-    success: true,
-    data: { companyName, contactName, email, password },
   };
 }
 

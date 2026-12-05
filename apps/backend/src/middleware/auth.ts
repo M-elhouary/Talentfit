@@ -72,12 +72,3 @@ export function requireRole(role: UserRole): RequestHandler {
     }
   };
 }
-
-export const optionalAuth: RequestHandler = async (req, _res, next) => {
-  try {
-    await authenticate(req);
-    next();
-  } catch (error) {
-    next(error);
-  }
-};

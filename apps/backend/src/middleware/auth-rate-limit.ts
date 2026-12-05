@@ -1,7 +1,7 @@
 import { createClient } from "redis";
-import type { Store } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
 import { createAuthRateLimit } from "./auth-rate-limit-policy.js";
+
 const redisClient = createClient({
   url: process.env.REDIS_URL,
   socket: { connectTimeout: 1000, reconnectStrategy: false },

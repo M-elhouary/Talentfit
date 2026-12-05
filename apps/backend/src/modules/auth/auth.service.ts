@@ -1,6 +1,5 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import {
-  createCompanyAccount,
   createLoginSession,
   createTalentAccount,
   consumeEmailVerificationToken,
@@ -22,7 +21,6 @@ import {
   verifyPasswordResetToken,
 } from "./password-reset-token.js";
 import type {
-  CompanyRegistrationInput,
   ForgotPasswordInput,
   LoginInput,
   ResetPasswordInput,
@@ -142,35 +140,6 @@ export async function registerTalent(input: TalentRegistrationInput) {
   }
 }
 
-export async function registerCompany(input: CompanyRegistrationInput) {
-  const verificationToken = randomBytes(32).toString("base64url");
-  const emailConfig = getEmailDeliveryConfig(true);
-  if (!emailConfig) {
-    throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
-  }
-  const emailOutboxPayloadEncrypted = createVerificationEmailPayload(verificationToken, emailConfig);
-  const passwordHash = await hashPassword(input.password);
-
-  try {
-    const user = await createCompanyAccount({
-      companyName: input.companyName,
-      contactName: input.contactName,
-      email: input.email,
-      passwordHash,
-      verificationTokenHash: hashToken(verificationToken),
-      verificationTokenExpiresAt: new Date(Date.now() + emailVerificationTokenLifetimeMs),
-      emailOutboxPayloadEncrypted,
-    });
-
-    return { user };
-  } catch (error) {
-    if (isUniqueConstraintError(error)) {
-      throw new EmailAlreadyRegisteredError();
-    }
-    throw error;
-  }
-}
-
 export async function requestPasswordReset(input: ForgotPasswordInput): Promise<void> {
   const emailConfig = getEmailDeliveryConfig(true);
   if (!emailConfig) {
@@ -223,7 +192,7 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
 
 export async function signIn(input: LoginInput) {
   const user = await findUserForLogin(input.email);
-  const passwordMatches = await verifyPassword(input.password, user?.passwordHash ?? "");
+  const passwordMatches = await verifyPassword(input.password, user?.password ?? "");
 
   if (!user || !user.isActive || !passwordMatches) {
     throw new InvalidCredentialsError();
