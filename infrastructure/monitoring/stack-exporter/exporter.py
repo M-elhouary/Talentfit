@@ -105,7 +105,6 @@ NGINX_WAITING = Gauge("nginx_connections_waiting", "Idle keep-alive connections"
 # ==========================================
 API_ROUTES = {
     "/api/v1/auth/register/talent",
-    "/api/v1/auth/register/company",
     "/api/v1/auth/forgot-password",
     "/api/v1/auth/reset-password",
     "/api/v1/auth/verify-email",
@@ -209,7 +208,6 @@ def run_syslog_server():
     while True:
         data, _addr = sock.recvfrom(65535)
         handle_line(data)
-
 
 # ==========================================
 # 4. BACKGROUND PROBES

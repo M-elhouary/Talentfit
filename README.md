@@ -66,8 +66,10 @@ cp apps/ai-service/.env.example apps/ai-service/.env
 ```
 
 Service `.env` files are ignored by Git. Keep real credentials there, not in
-the example files. Generate a local email outbox key with `openssl rand -hex
-32` and set it in `apps/backend/.env` before testing sign-up.
+the example files. Generate an email outbox key with `openssl rand -hex 32`
+and set it in `apps/backend/.env`. Generate a password reset signing key with
+the same command and set it in the root `.env`; keep both keys stable.
+Development Compose routes backend email through Mailpit automatically.
 
 ```bash
 docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
