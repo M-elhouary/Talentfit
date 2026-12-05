@@ -1,8 +1,8 @@
-import { PrismaClient, type Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { createClient } from "redis";
+import { prisma } from "../../database/client.js";
 
-const dependencyTimeoutMs = 1000;
-const prisma = new PrismaClient();
+const dependencyTimeoutMs = 1_000;
 const redisClient = createClient({
   url: process.env.REDIS_URL,
   socket: { connectTimeout: dependencyTimeoutMs, reconnectStrategy: false },
@@ -102,7 +102,6 @@ export async function checkReadiness(): Promise<ReadinessStatus> {
 }
 
 export async function closeHealthCheckClients(): Promise<void> {
-  await prisma.$disconnect();
   if (redisClient.isOpen) {
     await redisClient.quit();
   }

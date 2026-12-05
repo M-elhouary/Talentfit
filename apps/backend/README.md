@@ -25,5 +25,8 @@ Redis with bounded timeouts, returning HTTP 503 if either dependency is
 unavailable. The existing `/health` and `/api/health` paths remain aliases for
 readiness while existing Docker and CI checks are updated.
 
-Authentication routes are not currently registered. Sign-in and sign-up can
-be rebuilt without changing the existing database schema or migrations.
+Talent authentication routes are registered under `/api/v1/auth`; company
+registration is no longer available. The `20261204060730_remove_company_platform`
+migration removes legacy company accounts and company-oriented tables, including
+organizations, opportunities, labs, workspaces, submissions, and company chat.
+Apply it only where deleting this legacy data is intended.
