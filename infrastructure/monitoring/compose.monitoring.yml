@@ -126,7 +126,6 @@ networks:
   talentfit-shared-net:
       name: talentfit-shared-net
       driver: bridge
-      external: true
 
 
   talentfit-monitoring-net:
