@@ -1,0 +1,58 @@
+{
+  "index_patterns": ["logstash-nginx-*"],
+  "priority": 100,
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic": true,
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "client_ip": {
+          "type": "ip"
+        },
+        "request_method": {
+          "type": "keyword"
+        },
+        "request_path": {
+          "type": "wildcard"
+        },
+        "http_version": {
+          "type": "keyword"
+        },
+        "response_code": {
+          "type": "integer"
+        },
+        "response_size": {
+          "type": "long"
+        },
+        "referrer": {
+          "type": "keyword",
+          "ignore_above": 2048
+        },
+        "user_agent": {
+          "type": "text",
+          "fields": {
+            "keyword": {
+              "type": "keyword",
+              "ignore_above": 1024
+            }
+          }
+        },
+        "log_level": {
+          "type": "keyword"
+        },
+        "error_message": {
+          "type": "text"
+        },
+        "tags": {
+          "type": "keyword"
+        }
+      }
+    }
+  }
+}

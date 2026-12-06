@@ -1,0 +1,3 @@
+# give  the pipeline a unique name 
+- pipeline.id: application-logs
+  path.config: "/usr/share/logstash/pipeline/*.conf"
