@@ -44,13 +44,15 @@ Never store or log the raw session token.
 
 ## Talent profile
 
-The active model should be named `TalentProfile` and map to `talent_profiles`. The legacy `talent_profiles` table or `TalentProfile` model may be migrated or removed only with a tested data migration.
+The current Prisma model is `StudentProfile`, mapped to the existing `student_profiles` table. Keep that mapping to preserve existing profile data; any rename to `TalentProfile`/`talent_profiles` requires a tested data migration.
 
 | Field | Type | Purpose |
 |---|---|---|
 | `userId` | UUID, unique | One profile per Talent |
 | `firstName`, `lastName` | String | Account display name |
+| `careerPath` | CareerPath? | Optional career focus |
 | `professionalTitle` | String? | Example: Staff Frontend |
+| `availability` | String? | Optional public profile availability label |
 | `location` | String? | Profile location |
 | `bio` | String? | Short biography |
 | `skills` | String[] | Technical skills |

@@ -1,0 +1,15 @@
+cluster.name: talentfit-elk-cluster
+node.name: elasticsearch-node-1
+
+network.host: 0.0.0.0
+discovery.type: single-node
+
+xpack.security.enabled: true
+xpack.security.http.ssl.enabled: false
+xpack.security.transport.ssl.enabled: false
+xpack.security.transport.ssl.certificate: certs/elasticsearch.crt
+xpack.security.transport.ssl.key: certs/elasticsearch.key
+
+
+path.repo:
+  - /mnt/snapshot 
