@@ -37,6 +37,9 @@ RUN chmod +x /docker-entrypoint.d/generate-local-certs.sh
 COPY infrastructure/reverse-proxy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY infrastructure/reverse-proxy/reverse-proxy_params.conf /etc/nginx/conf.d/reverse-proxy_params.conf
 
+RUN touch /var/log/nginx/access_nginx.log 
+RUN touch /var/log/nginx/error_nginx.log  
+
 COPY --from=build /app/apps/frontend/dist/ /usr/share/nginx/html/
 
 # Expose ports for HTTP and HTTPS

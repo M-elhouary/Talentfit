@@ -31,7 +31,11 @@ services:
       - "127.0.0.1:5000:5000/udp"
     volumes:
       - ./infrastructure/elk-stack/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      -  ./infrastructure/elk-stack/logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
       - logstash_data:/usr/share/logstash/data
+      # for nginx logs
+      - logstash_nginx_logs:/var/log/nginx
+      
     networks:
       - elk
     restart: unless-stopped
@@ -44,11 +48,21 @@ services:
     command: >
       bash -c '
         until curl -sf -u "elastic:${ELASTIC_PASSWORD}" http://elasticsearch:9200 >/dev/null; do sleep 2; done;
+        curl -sf -X PUT -u "elastic:${ELASTIC_PASSWORD}" \
+          -H "Content-Type: application/json" \
+          http://elasticsearch:9200/_index_template/nginx-template \
+          --data-binary @/usr/share/elasticsearch/config/nginx-template.json;
         curl -sf -X POST -u "elastic:${ELASTIC_PASSWORD}" \
           -H "Content-Type: application/json" \
           http://elasticsearch:9200/_security/user/kibana_system/_password \
-          -d "{\"password\":\"${KIBANA_PASSWORD}\"}"
+          -d "{\"password\":\"${KIBANA_PASSWORD}\"}";
+        curl -sf -X POST -u "elastic:${ELASTIC_PASSWORD}" \
+          -H "Content-Type: application/json" \
+          http://elasticsearch:9200/_security/user/logstash_system/_password \
+          -d "{\"password\":\"${ELASTIC_PASSWORD}\"}"
       '
+    volumes:
+      - ./infrastructure/elk-stack/elasticsearch/config/nginx-template.json:/usr/share/elasticsearch/config/nginx-template.json:ro
     depends_on:
       - elasticsearch
     profiles:
@@ -83,3 +97,4 @@ volumes:
   es_data:
   logstash_data:
   kibana_data:
+  logstash_nginx_logs:

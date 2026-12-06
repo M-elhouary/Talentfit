@@ -284,6 +284,12 @@ prod-app-logs:
 prod-app-ps:
 	@$(PROD_APP) ps
 
+prod-app-clean:
+	@echo "═════════════════════════════════════════════ "
+	@$(PROD_APP) down -v --remove-orphans --rmi all
+	
+prod-app-re: prod-app-clean prod-app-up
+
 # monitoring only
 prod-mon-up:
 	@$(PROD_MON) up -d --wait

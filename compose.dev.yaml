@@ -15,6 +15,7 @@ services:
     env_file:
       - ./apps/frontend/.env
     volumes:
+      - logstash_nginx_logs:/var/log/nginx
       - ./infrastructure/reverse-proxy/nginx.dev.conf:/etc/nginx/conf.d/default.conf:ro
       - ./infrastructure/reverse-proxy/reverse-proxy_params.conf:/etc/nginx/conf.d/reverse-proxy_params.conf:ro
     depends_on:
@@ -34,8 +35,6 @@ services:
     container_name: ai_service_dev
     env_file:
       - ./apps/ai-service/.env
-    environment:
-      AI_SERVICE_PORT: ${AI_SERVICE_PORT}
     init: true
     restart: unless-stopped
     logging:
@@ -71,8 +70,6 @@ services:
     init: true
     env_file:
       - ./apps/frontend/.env
-    environment:
-      VITE_API_PROXY_TARGET: http://backend:${BACKEND_PORT}
     restart: unless-stopped
     logging:
       driver: json-file
@@ -107,16 +104,7 @@ services:
     container_name: backend_dev
     env_file:
       - ./apps/backend/.env
-    environment:
-      PORT: ${BACKEND_PORT}
-      DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
-      REDIS_URL: redis://redis:6379
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
-      SMTP_SECURE: "false"
-      SMTP_USER: ""
-      SMTP_PASS: ""
-      PASSWORD_RESET_TOKEN_SECRET: ${PASSWORD_RESET_TOKEN_SECRET:-}
+      - ./apps/backend/.env.dev
     init: true
     restart: unless-stopped
     logging:
@@ -246,6 +234,7 @@ volumes:
   postgres_data:
   redis_data:
   prometheus_data:
+  logstash_nginx_logs:
 
 
 

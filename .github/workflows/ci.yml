@@ -151,6 +151,8 @@ jobs:
         run: |
           cp .env.example .env
           cp apps/backend/.env.example apps/backend/.env
+          cp apps/backend/.env.dev.example apps/backend/.env.dev
+          cp apps/backend/.env.prod.example apps/backend/.env.prod
           cp apps/frontend/.env.example apps/frontend/.env
           cp apps/ai-service/.env.example apps/ai-service/.env
 
