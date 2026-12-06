@@ -7,6 +7,12 @@ export type TalentProfileUpdateInput = {
   skills: string[];
   education: string;
   bio: string;
+  title?: string | null;
+  location?: string | null;
+  experience?: string | null;
+  github?: string | null;
+  linkedin?: string | null;
+  portfolio?: string | null;
 };
 
 export type ProfileValidationIssue = {
@@ -18,7 +24,20 @@ export type TalentProfileUpdateParseResult =
   | { success: true; data: TalentProfileUpdateInput }
   | { success: false; details: ProfileValidationIssue[] };
 
-const allowedFields = new Set(["firstName", "lastName", "careerPath", "skills", "education", "bio"]);
+const allowedFields = new Set([
+  "firstName",
+  "lastName",
+  "careerPath",
+  "skills",
+  "education",
+  "bio",
+  "title",
+  "location",
+  "experience",
+  "github",
+  "linkedin",
+  "portfolio",
+]);
 
 function parseObject(value: unknown):
   | { success: true; body: Record<string, unknown> }
@@ -37,6 +56,55 @@ function isCareerPath(value: unknown): value is CareerPath {
   return typeof value === "string" && Object.values(CareerPath).some((careerPath) => careerPath === value);
 }
 
+function parseOptionalTextField(
+  body: Record<string, unknown>,
+  field: string,
+  maxLength: number,
+  details: ProfileValidationIssue[],
+): string | null | undefined {
+  if (!Object.hasOwn(body, field)) {
+    return undefined;
+  }
+
+  const value = body[field];
+  if (value === null) {
+    return null;
+  }
+  if (typeof value !== "string") {
+    details.push({ field, message: "must be a string or null" });
+    return null;
+  }
+
+  const normalized = value.trim();
+  if (normalized.length > maxLength) {
+    details.push({ field, message: `must contain no more than ${maxLength} characters` });
+  }
+  return normalized || null;
+}
+
+function parseOptionalUrlField(
+  body: Record<string, unknown>,
+  field: string,
+  details: ProfileValidationIssue[],
+): string | null | undefined {
+  const value = parseOptionalTextField(body, field, 2048, details);
+  if (typeof value !== "string") {
+    return value;
+  }
+
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    details.push({ field, message: "must be an absolute HTTP or HTTPS URL" });
+    return null;
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+    details.push({ field, message: "must be an HTTP or HTTPS URL without credentials" });
+  }
+  return value;
+}
+
 export function parseTalentProfileUpdateBody(value: unknown): TalentProfileUpdateParseResult {
   const parsedObject = parseObject(value);
   if (!parsedObject.success) {
@@ -52,6 +120,12 @@ export function parseTalentProfileUpdateBody(value: unknown): TalentProfileUpdat
   const lastName = typeof body.lastName === "string" ? body.lastName.trim() : "";
   const education = typeof body.education === "string" ? body.education.trim() : "";
   const bio = typeof body.bio === "string" ? body.bio.trim() : "";
+  const title = parseOptionalTextField(body, "title", 100, details);
+  const location = parseOptionalTextField(body, "location", 100, details);
+  const experience = parseOptionalTextField(body, "experience", 100, details);
+  const github = parseOptionalUrlField(body, "github", details);
+  const linkedin = parseOptionalUrlField(body, "linkedin", details);
+  const portfolio = parseOptionalUrlField(body, "portfolio", details);
 
   if (firstName.length < 1 || firstName.length > 100) {
     details.push({ field: "firstName", message: "must contain 1 to 100 characters" });
@@ -111,6 +185,12 @@ export function parseTalentProfileUpdateBody(value: unknown): TalentProfileUpdat
       skills: [...new Set(skills)],
       education,
       bio,
+      ...(title !== undefined ? { title } : {}),
+      ...(location !== undefined ? { location } : {}),
+      ...(experience !== undefined ? { experience } : {}),
+      ...(github !== undefined ? { github } : {}),
+      ...(linkedin !== undefined ? { linkedin } : {}),
+      ...(portfolio !== undefined ? { portfolio } : {}),
     },
   };
 }

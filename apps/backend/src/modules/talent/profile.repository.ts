@@ -10,6 +10,12 @@ export type TalentProfileUpdateData = {
   education: string | null;
   bio: string | null;
   isComplete: boolean;
+  professionalTitle?: string | null;
+  location?: string | null;
+  experience?: string | null;
+  githubUrl?: string | null;
+  linkedinUrl?: string | null;
+  portfolioUrl?: string | null;
 };
 
 export async function findTalentProfileByUserId(userId: string) {
@@ -21,17 +27,24 @@ export async function findTalentProfileByUserId(userId: string) {
 
 export async function updateTalentProfileByUserId(userId: string, profile: TalentProfileUpdateData) {
   return prisma.$transaction(async (transaction) => {
+    const data = {
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      careerPath: profile.careerPath,
+      skills: profile.skills,
+      education: profile.education,
+      bio: profile.bio,
+      isComplete: profile.isComplete,
+      ...(profile.professionalTitle !== undefined ? { professionalTitle: profile.professionalTitle } : {}),
+      ...(profile.location !== undefined ? { location: profile.location } : {}),
+      ...(profile.experience !== undefined ? { experience: profile.experience } : {}),
+      ...(profile.githubUrl !== undefined ? { githubUrl: profile.githubUrl } : {}),
+      ...(profile.linkedinUrl !== undefined ? { linkedinUrl: profile.linkedinUrl } : {}),
+      ...(profile.portfolioUrl !== undefined ? { portfolioUrl: profile.portfolioUrl } : {}),
+    };
     const updated = await transaction.studentProfile.updateMany({
       where: { userId },
-      data: {
-        firstName: profile.firstName,
-        lastName: profile.lastName,
-        careerPath: profile.careerPath,
-        skills: profile.skills,
-        education: profile.education,
-        bio: profile.bio,
-        isComplete: profile.isComplete,
-      },
+      data,
     });
     if (updated.count !== 1) return null;
 

@@ -13,6 +13,12 @@ test("profile response contains only frontend fields and normalizes empty values
     skills: [],
     education: "  ",
     bio: "",
+    professionalTitle: " Senior Engineer ",
+    location: " London ",
+    experience: "",
+    githubUrl: " https://github.com/ada ",
+    linkedinUrl: null,
+    portfolioUrl: "  ",
   };
 
   assert.deepEqual(toTalentProfileResponse(record), {
@@ -22,5 +28,11 @@ test("profile response contains only frontend fields and normalizes empty values
     skills: [],
     education: null,
     bio: null,
+    title: "Senior Engineer",
+    location: "London",
+    experience: null,
+    github: "https://github.com/ada",
+    linkedin: null,
+    portfolio: null,
   });
 });

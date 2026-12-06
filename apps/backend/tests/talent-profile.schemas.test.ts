@@ -33,6 +33,65 @@ test("profile update parser trims valid values and accepts the form limits", () 
   assert.equal(result.data.bio.length, 1500);
 });
 
+test("profile update parser accepts and normalizes optional profile details", () => {
+  const result = parseTalentProfileUpdateBody({
+    ...validProfile,
+    title: " Senior Engineer ",
+    location: " London ",
+    experience: " 5 years ",
+    github: "https://github.com/ada",
+    linkedin: "https://www.linkedin.com/in/ada",
+    portfolio: "https://ada.example",
+  });
+
+  assert.equal(result.success, true);
+  if (!result.success) return;
+
+  assert.equal(result.data.title, "Senior Engineer");
+  assert.equal(result.data.location, "London");
+  assert.equal(result.data.experience, "5 years");
+  assert.equal(result.data.github, "https://github.com/ada");
+  assert.equal(result.data.linkedin, "https://www.linkedin.com/in/ada");
+  assert.equal(result.data.portfolio, "https://ada.example");
+
+  const omittedFields = parseTalentProfileUpdateBody(validProfile);
+  assert.equal(omittedFields.success, true);
+  if (omittedFields.success) {
+    assert.equal("title" in omittedFields.data, false);
+  }
+});
+
+test("profile update parser normalizes blank optional details and rejects invalid values", () => {
+  const blankValues = parseTalentProfileUpdateBody({
+    ...validProfile,
+    title: " ",
+    location: null,
+    github: "",
+  });
+  assert.equal(blankValues.success, true);
+  if (blankValues.success) {
+    assert.equal(blankValues.data.title, null);
+    assert.equal(blankValues.data.location, null);
+    assert.equal(blankValues.data.github, null);
+  }
+
+  const invalidValues = parseTalentProfileUpdateBody({
+    ...validProfile,
+    title: "T".repeat(101),
+    location: 42,
+    experience: "E".repeat(101),
+    github: "javascript:alert(1)",
+    linkedin: "https://user:password@linkedin.com/in/ada",
+    portfolio: "not-a-url",
+  });
+  assert.equal(invalidValues.success, false);
+  if (!invalidValues.success) {
+    for (const field of ["title", "location", "experience", "github", "linkedin", "portfolio"]) {
+      assert.ok(invalidValues.details.some((issue) => issue.field === field), `expected validation issue for ${field}`);
+    }
+  }
+});
+
 test("profile update parser rejects unknown fields and invalid types", () => {
   const unknownField = parseTalentProfileUpdateBody({ ...validProfile, isComplete: true });
   assert.equal(unknownField.success, false);

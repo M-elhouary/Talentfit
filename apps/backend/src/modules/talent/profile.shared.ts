@@ -5,6 +5,12 @@ export const profileFields = {
   skills: true,
   education: true,
   bio: true,
+  professionalTitle: true,
+  location: true,
+  experience: true,
+  githubUrl: true,
+  linkedinUrl: true,
+  portfolioUrl: true,
 } as const;
 
 export function missingProfileFields(profile: {
