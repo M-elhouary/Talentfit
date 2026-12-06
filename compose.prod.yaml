@@ -4,11 +4,10 @@ services:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile
     container_name: frontend
-# HOST_IP : HOST_PORT : CONTAINER_PORT
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
       - "127.0.0.1:${HTTPS_HOST_PORT}:${RV_PRX_HTTPS_PORT}"
-
     healthcheck:
       test:
         - CMD
@@ -19,13 +18,9 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
-
     depends_on:
       backend:
-        condition: service_healthy
-# restart the container unless it is stopped manually or by the system
-    restart: unless-stopped
-    
+        condition: service_healthy    
     networks:
       - talentfit-app-net 
       - talentfit-front-net
@@ -40,8 +35,6 @@ services:
     env_file:
       - ./apps/ai-service/.env
     init: true
-    environment:
-      AI_SERVICE_PORT: ${AI_SERVICE_PORT}
     healthcheck:
       test:
         - CMD
@@ -52,8 +45,6 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
-    expose:
-      - ${AI_SERVICE_PORT}
     restart: unless-stopped
     networks:
       - talentfit-app-net 
@@ -66,32 +57,14 @@ services:
     container_name: backend
     env_file:
       - ./apps/backend/.env
-
     init: true
-
-    environment:
-       PGHOST: db
-       PGPORT: ${POSTGRES_PORT}
-       PGUSER: ${APP_DB_USER}
-       PGPASSWORD: ${APP_DB_PASSWORD}
-       DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
-       REDIS_URL: ${REDIS_URL:-redis://redis:${REDIS_SERVER_PORT}}
-       SMTP_HOST: ${SMTP_HOST}
-       SMTP_PORT: ${SMTP_PORT}
-       SMTP_SECURE: ${SMTP_SECURE}
-       SMTP_USER: ${SMTP_USER}
-       SMTP_PASS: ${SMTP_PASS}
-       EMAIL_FROM: ${EMAIL_FROM}
-       APP_PUBLIC_URL: ${APP_PUBLIC_URL}
-       EMAIL_OUTBOX_ENCRYPTION_KEY: ${EMAIL_OUTBOX_ENCRYPTION_KEY}
-       PASSWORD_RESET_TOKEN_SECRET: ${PASSWORD_RESET_TOKEN_SECRET:-}
-
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_healthy
-
+      mailpit:
+        condition: service_started
     healthcheck:
       test:
         - CMD
@@ -107,7 +80,6 @@ services:
       - sh
       - -c
       - npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma && exec node apps/backend/dist/server.js
-
     networks:
       - talentfit-app-net
       - talentfit-prometheus-net
@@ -115,25 +87,15 @@ services:
   db:
     image: postgres:18-alpine
     container_name: data_base
-
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      APP_DB_USER: ${APP_DB_USER:?Set APP_DB_USER in .env}
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
-
     volumes:
       - postgres_data:/var/lib/postgresql
       - ./infrastructure/postgres/entrypoint.sh:/entrypoint.sh:ro
       - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
-
     entrypoint: ['/entrypoint.sh']
-      
-    # Expose Postgres only on loopback; use POSTGRES_HOST_PORT if the host already uses 5432.
+    env_file:
+      - ./apps/backend/.env
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:${POSTGRES_PORT}"
-
     healthcheck:
       test:
         - CMD-SHELL
@@ -142,11 +104,20 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
-# restart the container unless it is stopped manually or by the system
     restart: unless-stopped
     networks:
       - talentfit-app-net 
       - talentfit-shared-net
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: mailpit_prod
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - talentfit-app-net
+      - talentfit-front-net
 
   redis:
     image: redis:7-alpine
@@ -173,8 +144,6 @@ networks:
     name: talentfit-shared-net
     driver: bridge
 
-    
-
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
     driver: bridge
@@ -182,7 +151,6 @@ networks:
 
   talentfit-front-net:
     driver: bridge
-
 
 volumes:
   postgres_data:

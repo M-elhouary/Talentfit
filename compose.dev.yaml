@@ -35,8 +35,6 @@ services:
     container_name: ai_service_dev
     env_file:
       - ./apps/ai-service/.env
-    environment:
-      AI_SERVICE_PORT: ${AI_SERVICE_PORT}
     init: true
     restart: unless-stopped
     logging:
@@ -72,8 +70,6 @@ services:
     init: true
     env_file:
       - ./apps/frontend/.env
-    environment:
-      VITE_API_PROXY_TARGET: http://backend:${BACKEND_PORT}
     restart: unless-stopped
     logging:
       driver: json-file
@@ -108,16 +104,6 @@ services:
     container_name: backend_dev
     env_file:
       - ./apps/backend/.env
-    environment:
-      PORT: ${BACKEND_PORT}
-      DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
-      REDIS_URL: redis://redis:6379
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
-      SMTP_SECURE: "false"
-      SMTP_USER: ""
-      SMTP_PASS: ""
-      PASSWORD_RESET_TOKEN_SECRET: ${PASSWORD_RESET_TOKEN_SECRET:-}
     init: true
     restart: unless-stopped
     logging:
