@@ -104,6 +104,7 @@ services:
     container_name: backend_dev
     env_file:
       - ./apps/backend/.env
+      - ./apps/backend/.env.dev
     init: true
     restart: unless-stopped
     logging:
