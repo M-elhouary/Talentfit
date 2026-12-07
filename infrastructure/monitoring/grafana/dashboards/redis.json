@@ -58,7 +58,7 @@
       }
     ]
   },
-  "description": "Redis Dashboard for Prometheus Redis Exporter 1.x",
+  "description": "Redis Dashboard",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "gnetId": 763,

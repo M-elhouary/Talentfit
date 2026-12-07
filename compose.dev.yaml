@@ -212,20 +212,22 @@ networks:
   talentfit-app-net :
     name: talentfit-app-net
     driver: bridge
+    external: true
 
   talentfit-shared-net:
     name: talentfit-shared-net
     driver: bridge
-
-
+    external: true
 
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
+    external: true
 
 
   talentfit-front-net:
     name: talentfit-front-net
     driver: bridge
+
 
 volumes:
   frontend_node_modules:

@@ -10,8 +10,7 @@ export default defineConfig(({ mode }) => {
   const apiProxyTarget =
     env.VITE_API_PROXY_TARGET ||
     process.env.VITE_API_PROXY_TARGET ||
-    "http://localhost:8081" || 
-    "http://talentfit.tech:8081";
+    "http://localhost:8081";
 
   return {
     envDir: frontendDirectory,

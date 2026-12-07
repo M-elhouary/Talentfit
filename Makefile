@@ -15,6 +15,9 @@ DN                     = docker network
 DV                     = docker volume
 PROJECT_NAME_DEV       = talentfit_dev
 PROJECT_NAME_PROD      = talentfit_prod
+PROMETHEUS_NET         = docker network inspect talentfit-prometheus-net >/dev/null 2>&1 || docker network create talentfit-prometheus-net
+SHARED_NET             = docker network inspect talentfit-shared-net >/dev/null 2>&1 || docker network create talentfit-shared-net
+APP_NET                = docker network inspect talentfit-app-net >/dev/null 2>&1 || docker network create talentfit-app-net
 .DEFAULT_GOAL          := help
 
 # all files together = one compose project
@@ -93,6 +96,11 @@ help: ## Show this help message
 	dev-elk-up dev-elk-down dev-elk-logs dev-elk-ps
 
 dev-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "============================================================="
 	@echo "══════════════════════════════════════════ "
 	@echo "development + monitoring + elk is starting..."
 	@echo "══════════════════════════════════════════ "
@@ -140,6 +148,11 @@ dev-re: dev-clean dev-up
 
 # app only
 dev-app-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "============================================================="
 	@$(DEV_APP) up --build -d --wait
 
 dev-app-down:
@@ -226,6 +239,11 @@ dev-elk-clean:
 	prod-elk-up prod-elk-down prod-elk-logs prod-elk-ps
 
 prod-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "=============================================================="
 	@echo "═════════════════════════════════════════════ "
 	@echo "production + monitoring + elk is starting..."
 	@echo "═════════════════════════════════════════════ "
@@ -273,6 +291,11 @@ prod-re: prod-clean prod-up
 
 # app only
 prod-app-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "=============================================================="
 	@$(PROD_APP) up --build -d --wait
 
 prod-app-down:
