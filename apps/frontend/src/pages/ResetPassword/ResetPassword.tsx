@@ -2,7 +2,7 @@ import { ArrowLeft, Check, CircleCheck, LoaderCircle, Lock, TriangleAlert } from
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 
-export default function ResetPassword({ reset }: { reset?: (token: string, password: string) => Promise<"updated" | "invalid"> }) {
+export default function ResetPassword({ reset }: { reset: (token: string, password: string) => Promise<"updated" | "invalid"> }) {
   const [params] = useSearchParams();
   const tokens = params.getAll("token");
   const token = tokens.length === 1 && tokens[0].trim() ? tokens[0] : "";
@@ -14,7 +14,7 @@ export default function ResetPassword({ reset }: { reset?: (token: string, passw
   const updated = status === "updated";
   const requirements = [
     { label: "At least 8 characters", met: password.length >= 8 },
-    { label: "One letter", met: /[A-Za-z]/.test(password) },
+    { label: "One uppercase letter", met: /[A-Z]/.test(password) },
     { label: "One number", met: /[0-9]/.test(password) },
   ];
 
@@ -23,10 +23,6 @@ export default function ResetPassword({ reset }: { reset?: (token: string, passw
     if (invalid || status === "saving") return;
     if (requirements.some(({ met }) => !met) || password !== confirm) {
       setError(requirements.some(({ met }) => !met) ? "Please check your password." : "Passwords do not match.");
-      return;
-    }
-    if (!reset) {
-      setError("Password reset is currently unavailable.");
       return;
     }
     setStatus("saving");
@@ -42,7 +38,7 @@ export default function ResetPassword({ reset }: { reset?: (token: string, passw
   }
 
   return (
-    <main tabIndex={-1} className="stitch-card relative mx-auto flex w-full max-w-md flex-col gap-6 p-8">
+    <main tabIndex={-1} className="stitch-card relative mx-auto flex w-full max-w-md flex-col gap-6 p-5 sm:p-8">
       <div className="flex flex-col items-center gap-1 text-center">
         <span className={`mb-1 grid size-9 place-items-center ${invalid ? "rounded-full bg-error-tint text-on-error-tint" : updated ? "rounded-full bg-success-tint text-on-success-tint" : "rounded-md bg-primary-tint text-on-primary-tint"}`}>
           {invalid ? <TriangleAlert size={20} /> : updated ? <Check size={20} /> : <Lock size={20} />}
