@@ -111,6 +111,20 @@ export async function verifyEmail(token: string) {
   return readJson<{ message: string }>(response);
 }
 
+export async function requestPasswordReset(email: string) {
+  await authRequest("/forgot-password", jsonPost({ email }));
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<"updated" | "invalid"> {
+  try {
+    await authRequest("/reset-password", jsonPost({ token, newPassword }));
+    return "updated";
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 400) return "invalid";
+    throw error;
+  }
+}
+
 export async function getSession(signal: AbortSignal) {
   try {
     const response = await authRequest("/session", { signal });

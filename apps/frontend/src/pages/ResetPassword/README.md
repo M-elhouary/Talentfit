@@ -6,7 +6,7 @@ React state holds the two password fields, the current status, and an error mess
 
 | UI Element | Method | Stitch Endpoint | Actual Endpoint | Status |
 |---|---|---|---|---|
-| Reset Password | POST | `/api/v1/auth/reset-password` | — | Missing. No password or token is sent. |
+| Reset Password | POST | `/api/v1/auth/reset-password` | — | Submits the token and new password. An invalid or expired token opens the request-new-link view. |
 | Password checklist and matching | — | — | Browser validation | Working. |
 | Request New Link | — | — | `/forgot-password` | Working. |
 | Back to Sign In | — | — | `/sign-in` | Working. |
