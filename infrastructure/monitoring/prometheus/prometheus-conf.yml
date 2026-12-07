@@ -41,4 +41,4 @@ scrape_configs:
       
   - job_name: 'app-stack'
     static_configs:
-      - targets: ['python-exporter:9100']
+      - targets: ['stack-exporter:9100']

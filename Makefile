@@ -26,9 +26,9 @@ DEV_APP       = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(COMPOSE
 DEV_MON       = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(MON_COMPOSE)
 DEV_ELK       = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(ELK_COMPOSE)
 
-PROD_COMPOSE  = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) $(PROD_COMPOSE_FILES)
+PROD_COMPOSE  = NGINX_HOST=frontend $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) $(PROD_COMPOSE_FILES)
 PROD_APP      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(COMPOSE_FILE_PROD)
-PROD_MON      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
+PROD_MON      = NGINX_HOST=frontend $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
 PROD_ELK      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(ELK_COMPOSE)
 
 
@@ -302,6 +302,16 @@ prod-mon-logs:
 
 prod-mon-ps:
 	@$(PROD_MON) ps
+
+prod-mon-clean:
+	@$(PROD_MON) down -v --remove-orphans --rmi all
+
+prod-mon-net:
+	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_PROD) --filter label=com.docker.compose.service=monitoring
+prod-mon-v:
+	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_PROD) --filter label=com.docker.compose.service=monitoring
+
+prod-mon-re: prod-mon-clean prod-mon-up
 
 # elk only
 prod-elk-up:

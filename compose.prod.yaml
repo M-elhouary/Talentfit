@@ -26,6 +26,7 @@ services:
       - talentfit-front-net
     volumes:
       - logstash_nginx_logs:/var/log/nginx
+      - nginx_certs:/etc/nginx/certs
 
   ai-service:
     build:
@@ -138,6 +139,7 @@ services:
 
 networks:
   talentfit-app-net :
+    name: talentfit-app-net
     driver: bridge
 
   talentfit-shared-net:
@@ -150,6 +152,7 @@ networks:
 
 
   talentfit-front-net:
+    name: talentfit-front-net
     driver: bridge
 
 volumes:
