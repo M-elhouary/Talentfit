@@ -2,7 +2,7 @@ import { ArrowLeft, KeyRound, LoaderCircle, MailCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
-export default function ForgotPassword({ requestLink }: { requestLink?: (email: string) => Promise<void> }) {
+export default function ForgotPassword({ requestLink }: { requestLink: (email: string) => Promise<void> }) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -13,10 +13,6 @@ export default function ForgotPassword({ requestLink }: { requestLink?: (email: 
     if (sending) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError("Please enter a valid email address.");
-      return;
-    }
-    if (!requestLink) {
-      setError("Password recovery is currently unavailable.");
       return;
     }
     setSending(true);
@@ -32,7 +28,7 @@ export default function ForgotPassword({ requestLink }: { requestLink?: (email: 
   }
 
   return (
-    <main tabIndex={-1} className="stitch-card mx-auto flex w-full max-w-md flex-col gap-6 p-8">
+    <main tabIndex={-1} className="stitch-card mx-auto flex w-full max-w-md flex-col gap-6 p-5 sm:p-8">
       <div className="flex flex-col items-center gap-1 text-center">
         <span className={`mb-1 grid size-9 place-items-center ${sent ? "rounded-full bg-success-tint text-on-success-tint" : "rounded-md bg-primary-tint text-on-primary-tint"}`}>
           {sent ? <MailCheck size={20} /> : <KeyRound size={20} />}

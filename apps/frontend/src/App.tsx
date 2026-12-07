@@ -12,6 +12,7 @@ import SignUp from "./pages/SignUp/SignUp";
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail/VerifyEmail";
+import { requestPasswordReset, resetPassword } from "./services/api";
 
 const pages = {
   "/": Home,
@@ -80,7 +81,9 @@ export default function App() {
           <ThemeButton onToggleTheme={toggleTheme} />
         </header>
         <div className="flex grow items-center justify-center px-6 pt-8 pb-20">
-          {pathname === "/forgot-password" ? <ForgotPassword /> : <ResetPassword key={location.search} />}
+          {pathname === "/forgot-password"
+            ? <ForgotPassword requestLink={requestPasswordReset} />
+            : <ResetPassword key={location.search} reset={resetPassword} />}
         </div>
       </div>
     );

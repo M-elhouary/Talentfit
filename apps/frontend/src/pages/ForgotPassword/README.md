@@ -6,6 +6,6 @@ The component keeps the email, form error, sending flag, and confirmation flag i
 
 | UI Element | Method | Stitch Endpoint | Actual Endpoint | Status |
 |---|---|---|---|---|
-| Send Reset Link | POST | `/api/v1/auth/forgot-password` | — | Missing. The form reports that recovery is unavailable. |
+| Send Reset Link | POST | `/api/v1/auth/forgot-password` | — | Submits the email and shows the generic inbox confirmation on success. |
 | Use a different email | — | — | Browser state | Working after a confirmed request. |
 | Back to Sign In | — | — | `/sign-in` | Working. |
