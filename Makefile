@@ -4,9 +4,9 @@ COMPOSE_FILE_PROD  = compose.prod.yaml
 MON_COMPOSE        = infrastructure/monitoring/compose.monitoring.yml
 ELK_COMPOSE        = infrastructure/elk-stack/compose.elk.yml
 ENV_FILE           = .env
-backend_env_file  = backend/.env
-frontend_env_file = frontend/.env
-ai_env_file = ai-service/.env
+backend_env_file  = apps/backend/.env
+frontend_env_file = apps/frontend/.env
+ai_env_file       = apps/ai-service/.env
 
 
 # short cmd

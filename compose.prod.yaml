@@ -57,7 +57,6 @@ services:
     container_name: backend
     env_file:
       - ./apps/backend/.env
-      - ./apps/backend/.env.prod
     init: true
     depends_on:
       db:

@@ -56,24 +56,24 @@ documents/        Product, architecture, database, and development documentation
 ## Development
 
 Copy the root `.env.example` to `.env` for shared Compose settings, then copy
-each application service's Compose example to its local `.env`:
+each service's example to its `.env`:
 
 ```bash
 cp .env.example .env
 cp apps/backend/.env.example apps/backend/.env
-cp apps/backend/.env.dev.example apps/backend/.env.dev
-cp apps/backend/.env.prod.example apps/backend/.env.prod
 cp apps/frontend/.env.example apps/frontend/.env
 cp apps/ai-service/.env.example apps/ai-service/.env
 ```
 
-These service env files are Compose-only: containers use service DNS names
+The root `.env` contains Compose-wide settings; each application `.env` contains
+only that service's settings. These service env files use Docker Compose DNS names
 such as `db`, `redis`, `mailpit`, and `backend`. For running the backend or
 frontend directly on the host, override `DATABASE_URL` to use `localhost` and
 the host Postgres port, use `REDIS_URL=redis://localhost:6379`,
 `SMTP_HOST=localhost`, and set `VITE_API_PROXY_TARGET=http://localhost:8081`.
-The dev and prod backend override files set their different public app URLs;
-replace the prod example URL with the HTTPS hostname covered by your certificate.
+Set `APP_PUBLIC_URL` in `apps/backend/.env` to the URL users should follow from
+email links. Use the local URL for development and your HTTPS hostname in
+production; the production backend requires HTTPS.
 Service `.env` files are ignored by Git. Keep real credentials there, not in
 the example files. Generate both backend keys with `openssl rand -hex 32` and
 keep them stable. Development Compose routes backend email through Mailpit;
