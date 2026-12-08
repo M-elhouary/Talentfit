@@ -31,11 +31,11 @@ services:
       - "127.0.0.1:5000:5000/udp"
     volumes:
       - ./infrastructure/elk-stack/logstash/pipeline:/usr/share/logstash/pipeline:ro
-      -  ./infrastructure/elk-stack/logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
+      - ./infrastructure/elk-stack/logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
       - logstash_data:/usr/share/logstash/data
-      # for nginx logs
       - logstash_nginx_logs:/var/log/nginx
-      
+      - postgres_logs:/var/log/postgresql:ro
+      - redis_logs:/var/log/redis:ro
     networks:
       - elk
     restart: unless-stopped
@@ -98,3 +98,5 @@ volumes:
   logstash_data:
   kibana_data:
   logstash_nginx_logs:
+  postgres_logs:
+  redis_logs:

@@ -155,6 +155,29 @@ services:
   db:
     image: postgres:18-alpine
     container_name: data_base_dev
+    entrypoint: ["/bin/sh", "/usr/local/bin/postgres-logging-entrypoint.sh"]
+    command:
+      - postgres
+      - -c
+      - logging_collector=on
+      - -c
+      - log_destination=stderr
+      - -c
+      - log_directory=/var/log/postgresql
+      - -c
+      - log_filename=postgresql-%Y-%m-%d_%H%M%S.log
+      - -c
+      - log_rotation_age=1d
+      - -c
+      - log_rotation_size=100MB
+      - -c
+      - log_file_mode=0644
+      - -c
+      - timezone=UTC
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
     restart: unless-stopped
     logging:
       driver: json-file
@@ -169,6 +192,8 @@ services:
       - ./apps/backend/.env
     volumes:
       - postgres_data:/var/lib/postgresql
+      - postgres_logs:/var/log/postgresql
+      - ./infrastructure/postgres/dev-logging-entrypoint.sh:/usr/local/bin/postgres-logging-entrypoint.sh:ro
       - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test:
@@ -195,9 +220,10 @@ services:
     cpus: "0.5"
     ports:
       - "127.0.0.1:${REDIS_SERVER_PORT}:6379"
-    command: ["redis-server", "--appendonly", "yes"]
+    command: ["redis-server", "--appendonly", "yes", "--logfile", "/data/logs/redis.log"]
     volumes:
       - redis_data:/data
+      - redis_logs:/data/logs
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -234,6 +260,8 @@ volumes:
   backend_node_modules:
   postgres_data:
   redis_data:
+  postgres_logs:
+  redis_logs:
   prometheus_data:
   logstash_nginx_logs:
 

@@ -1,3 +1,8 @@
-# give  the pipeline a unique name 
-- pipeline.id: application-logs
-  path.config: "/usr/share/logstash/pipeline/*.conf"
+- pipeline.id: nginx-logs
+  path.config: "/usr/share/logstash/pipeline/nginx/*.conf"
+
+- pipeline.id: postgres-logs
+  path.config: "/usr/share/logstash/pipeline/postgres/*.conf"
+
+- pipeline.id: redis-logs
+  path.config: "/usr/share/logstash/pipeline/redis/*.conf"

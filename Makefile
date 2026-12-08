@@ -15,9 +15,9 @@ DN                     = docker network
 DV                     = docker volume
 PROJECT_NAME_DEV       = talentfit_dev
 PROJECT_NAME_PROD      = talentfit_prod
-PROMETHEUS_NET         = docker network inspect talentfit-prometheus-net >/dev/null 2>&1 || docker network create talentfit-prometheus-net
-SHARED_NET             = docker network inspect talentfit-shared-net >/dev/null 2>&1 || docker network create talentfit-shared-net
-APP_NET                = docker network inspect talentfit-app-net >/dev/null 2>&1 || docker network create talentfit-app-net
+PROMETHEUS_NET         = docker network create talentfit-prometheus-net
+SHARED_NET             =  docker network create talentfit-shared-net
+APP_NET                =  docker network create talentfit-app-net
 .DEFAULT_GOAL          := help
 
 # all files together = one compose project
