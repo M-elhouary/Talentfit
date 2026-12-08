@@ -18,7 +18,7 @@ export type Messaging = {
 };
 
 function Initials({ person, active = false, compact = false }: { person: Participant; active?: boolean; compact?: boolean }) {
-  return <span className={`grid ${compact ? "size-8" : "size-9"} shrink-0 place-items-center overflow-hidden rounded-full text-stitch-label ${active ? "bg-primary text-white" : "bg-track"}`}>
+  return <span className={`grid ${compact ? "size-8" : "size-9"} shrink-0 place-items-center overflow-hidden rounded-full text-xs font-medium tracking-[0.1px] ${active ? "bg-primary text-white" : "bg-track"}`}>
     {person.avatar ? <img alt="" src={person.avatar} className="size-full object-cover" /> : person.name.split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase()}
   </span>;
 }
@@ -98,13 +98,13 @@ function MessageThread({ conversation, messaging, onSent, onRead }: {
     <>
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-4 py-2">
         <Initials person={conversation.participant} active compact />
-        <div><h1 className="text-stitch-title-sm">{conversation.participant.name}</h1><p className="text-stitch-small text-muted">{conversation.participant.role}</p></div>
+        <div><h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{conversation.participant.name}</h1><p className="text-[13px]/[18px] text-muted">{conversation.participant.role}</p></div>
       </header>
       <div ref={history} role="log" aria-label="Message history" className="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-6">
         {!messages && !error && <p role="status" className="text-sm text-muted">Loading conversation…</p>}
-        {error && <div role="alert" className="flex items-center gap-2 text-stitch-small text-error">
+        {error && <div role="alert" className="flex items-center gap-2 text-[13px]/[18px] text-error">
           {error}
-          {!messages && <button type="button" onClick={() => { setError(""); setAttempt(attempt + 1); }} className="stitch-button stitch-secondary text-ink">Retry</button>}
+          {!messages && <button type="button" onClick={() => { setError(""); setAttempt(attempt + 1); }} className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track text-ink">Retry</button>}
         </div>}
         {messages?.length === 0 && <p className="text-sm text-muted">No messages yet.</p>}
         {messages?.map((message) => (
@@ -115,15 +115,15 @@ function MessageThread({ conversation, messaging, onSent, onRead }: {
         ))}
       </div>
       <form onSubmit={send} className="flex shrink-0 items-center gap-2 border-t border-line bg-panel p-4">
-        {messaging.attach ? <label className="stitch-button stitch-secondary h-9 px-2" title="Attach file">
+        {messaging.attach ? <label className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track h-9 px-2" title="Attach file">
           <Paperclip size={16} /><input type="file" className="sr-only" aria-label="Attach file" disabled={sending || !messages} onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             if (file) void attach(file);
             event.currentTarget.value = "";
           }} />
-        </label> : <button type="button" className="stitch-button stitch-secondary h-9 px-2" aria-label="Attach file" disabled><Paperclip size={16} /></button>}
-        <input className="stitch-field min-w-0 grow" aria-label="Write a message" placeholder="Write a message..." value={draft} onChange={(event) => setDraft(event.target.value)} disabled={!messages || sending} />
-        <button type="submit" className="stitch-button stitch-primary gap-1" disabled={!draft.trim() || sending || !messages}>Send <Send size={14} /></button>
+        </label> : <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track h-9 px-2" aria-label="Attach file" disabled><Paperclip size={16} /></button>}
+        <input className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 min-w-0 grow" aria-label="Write a message" placeholder="Write a message..." value={draft} onChange={(event) => setDraft(event.target.value)} disabled={!messages || sending} />
+        <button type="submit" className="inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90 gap-1" disabled={!draft.trim() || sending || !messages}>Send <Send size={14} /></button>
       </form>
     </>
   );
@@ -205,29 +205,29 @@ export default function Messages({ messaging, initialConversationId }: { messagi
           <div className="flex shrink-0 items-center gap-2 border-b border-line p-4">
             <label className="relative flex min-w-0 grow items-center">
               <Search size={16} className="pointer-events-none absolute left-3 text-muted" />
-              <input aria-label="Search conversations" type="search" className="stitch-field pl-9" placeholder="Search conversations..." value={query} onChange={(event) => setQuery(event.target.value)} />
+              <input aria-label="Search conversations" type="search" className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 pl-9" placeholder="Search conversations..." value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>
-            <button type="button" aria-label="Find users" title="Find users" className="stitch-button stitch-secondary h-9 px-2" onClick={() => {
+            <button type="button" aria-label="Find users" title="Find users" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track h-9 px-2" onClick={() => {
               setFindQuery(""); setPeople([]); setFindError(""); setFindOpen(true); findDialog.current?.showModal();
             }}><UserPlus size={16} /></button>
           </div>
           {listError ? <div role="alert" className="space-y-2 p-4 text-sm text-error">{listError}
-            <button type="button" onClick={() => { setListError(""); setAttempt(attempt + 1); }} className="stitch-button stitch-secondary text-ink">Retry</button>
+            <button type="button" onClick={() => { setListError(""); setAttempt(attempt + 1); }} className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track text-ink">Retry</button>
           </div> : !conversations ? <p role="status" className="p-4 text-sm text-muted">Loading conversations…</p> : filtered?.length ? (
             <div className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
               {filtered.map((item) => (
                 <button type="button" key={item.id} aria-pressed={active?.id === item.id} onClick={() => selectConversation(item.id)} className={`flex w-full cursor-pointer items-start gap-2 p-4 text-left hover:bg-inset dark:hover:bg-track ${active?.id === item.id ? "bg-primary-tint/40 dark:bg-primary/15" : ""}`}>
                   <Initials person={item.participant} active={active?.id === item.id} />
                   <div className="min-w-0 grow">
-                    <div className="flex items-center justify-between gap-1"><span className="truncate text-stitch-title-sm">{item.participant.name}</span><span className="shrink-0 font-mono text-xs text-muted">{item.time}</span></div>
-                    <div className="mt-0.5 flex items-center justify-between gap-1"><p className="truncate text-stitch-small text-muted">{item.preview}</p>{item.unread && <span aria-label="Unread message" className="size-2 shrink-0 rounded-full bg-primary" />}</div>
+                    <div className="flex items-center justify-between gap-1"><span className="truncate text-[15px]/[22px] font-semibold tracking-[-0.1px]">{item.participant.name}</span><span className="shrink-0 font-mono text-xs text-muted">{item.time}</span></div>
+                    <div className="mt-0.5 flex items-center justify-between gap-1"><p className="truncate text-[13px]/[18px] text-muted">{item.preview}</p>{item.unread && <span aria-label="Unread message" className="size-2 shrink-0 rounded-full bg-primary" />}</div>
                   </div>
                 </button>
               ))}
             </div>
           ) : <div className="grid grow content-center justify-items-center gap-2 p-6 text-center">
-            <Mail size={24} className="text-muted" /><h1 className="text-stitch-title-sm">{query && conversations.length ? "No matching conversations" : "No messages yet"}</h1>
-            <p className="text-stitch-small text-muted">{messaging ? "Messages from hiring teams will appear here." : "Messaging is unavailable."}</p>
+            <Mail size={24} className="text-muted" /><h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{query && conversations.length ? "No matching conversations" : "No messages yet"}</h1>
+            <p className="text-[13px]/[18px] text-muted">{messaging ? "Messages from hiring teams will appear here." : "Messaging is unavailable."}</p>
           </div>}
         </aside>
         <section aria-label="Conversation" className="flex min-h-64 min-w-0 flex-col bg-canvas md:min-h-0">
@@ -236,28 +236,28 @@ export default function Messages({ messaging, initialConversationId }: { messagi
             onSent={(id, message) => setConversations((items) => items?.map((item) => item.id === id ? { ...item, preview: message.text, time: message.time } : item) ?? null)} /> : (
             <div className="grid grow content-center justify-items-center gap-2 p-8 text-center">
               <span className="grid size-10 place-items-center rounded-full bg-inset text-muted"><MessageSquare size={20} /></span>
-              <h2 className="text-stitch-title">Select a conversation</h2>
+              <h2 className="text-title">Select a conversation</h2>
               <p className="max-w-sm text-sm text-muted">{participantId && !messaging ? "Conversations with this Talent user are unavailable." : "Choose a company thread to read your message history or reply."}</p>
-              {participantId && messaging && conversations && <button type="button" className="stitch-button stitch-primary" onClick={() => startConversation(participantId)} disabled={starting}>Start conversation</button>}
-              {findError && !findOpen && <p role="alert" className="text-stitch-small text-error">{findError}</p>}
+              {participantId && messaging && conversations && <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" onClick={() => startConversation(participantId)} disabled={starting}>Start conversation</button>}
+              {findError && !findOpen && <p role="alert" className="text-[13px]/[18px] text-error">{findError}</p>}
             </div>
           )}
         </section>
       </div>
-      <dialog ref={findDialog} className="stitch-dialog" aria-labelledby="find-users-title" onClose={() => setFindOpen(false)}>
+      <dialog ref={findDialog} className="m-auto w-full max-w-md rounded-md border border-outline bg-panel p-6 text-ink backdrop:bg-slate-900/60" aria-labelledby="find-users-title" onClose={() => setFindOpen(false)}>
         <div className="mb-4 flex items-start justify-between gap-4">
-          <div><h2 id="find-users-title" className="text-stitch-title">Find users</h2><p className="text-stitch-small text-muted">Search engineers and hiring contacts to start a conversation.</p></div>
+          <div><h2 id="find-users-title" className="text-title">Find users</h2><p className="text-[13px]/[18px] text-muted">Search engineers and hiring contacts to start a conversation.</p></div>
           <button type="button" aria-label="Close" onClick={() => findDialog.current?.close()} className="cursor-pointer p-1 text-muted hover:text-ink"><X size={16} /></button>
         </div>
-        <input aria-label="Search users" type="search" className="stitch-field" placeholder="Search by name or company..." value={findQuery} onChange={(event) => setFindQuery(event.target.value)} />
-        {!messaging ? <p className="mt-4 text-stitch-small text-muted">User search is unavailable.</p> : finding ? <p role="status" className="mt-4 text-stitch-small text-muted">Searching…</p> : findError ? <p role="alert" className="mt-4 text-stitch-small text-error">{findError}</p> : people.length ? (
+        <input aria-label="Search users" type="search" className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" placeholder="Search by name or company..." value={findQuery} onChange={(event) => setFindQuery(event.target.value)} />
+        {!messaging ? <p className="mt-4 text-[13px]/[18px] text-muted">User search is unavailable.</p> : finding ? <p role="status" className="mt-4 text-[13px]/[18px] text-muted">Searching…</p> : findError ? <p role="alert" className="mt-4 text-[13px]/[18px] text-error">{findError}</p> : people.length ? (
           <ul className="mt-4 max-h-64 divide-y divide-line overflow-y-auto rounded-md border border-line">
             {people.map((person) => <li key={person.id} className="flex items-center gap-2 px-4 py-2">
-              <Initials person={person} /><div className="min-w-0 grow"><p className="truncate text-stitch-title-sm">{person.name}</p><p className="truncate text-stitch-small text-muted">{person.role}</p></div>
-              <button type="button" className="stitch-button stitch-primary px-2 py-1 text-stitch-label" disabled={starting} onClick={() => startConversation(person.id)}>Message</button>
+              <Initials person={person} /><div className="min-w-0 grow"><p className="truncate text-[15px]/[22px] font-semibold tracking-[-0.1px]">{person.name}</p><p className="truncate text-[13px]/[18px] text-muted">{person.role}</p></div>
+              <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90 px-2 py-1 text-xs font-medium tracking-[0.1px]" disabled={starting} onClick={() => startConversation(person.id)}>Message</button>
             </li>)}
           </ul>
-        ) : <p className="mt-4 text-stitch-small text-muted">No matching users found.</p>}
+        ) : <p className="mt-4 text-[13px]/[18px] text-muted">No matching users found.</p>}
       </dialog>
     </main>
   );

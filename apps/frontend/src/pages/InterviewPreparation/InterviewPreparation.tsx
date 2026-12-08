@@ -168,31 +168,31 @@ export default function InterviewPreparation({ initialRole, understoodTopics, on
   }
 
   if (result) return (
-    <main className="stitch-page" tabIndex={-1}>
+    <main className="flex min-w-0 flex-col gap-6 px-6 py-8" tabIndex={-1}>
       <div className="flex items-center justify-between gap-4">
-        <div><span className="stitch-step py-1">{result.topic} · {result.difficulty}</span><h1 className="mt-2 text-stitch-heading">Session Results</h1></div>
+        <div><span className="rounded-md bg-primary-tint px-2 font-mono text-xs font-medium text-on-primary-tint py-1">{result.topic} · {result.difficulty}</span><h1 className="mt-2 text-headline">Session Results</h1></div>
         <div className="flex gap-2">
-          <button type="button" className="stitch-button stitch-secondary" onClick={() => { setResult(null); setError(""); }}>Back to Preparation</button>
-          <button type="button" className="stitch-button stitch-primary" onClick={() => startInterview(result.topicId, result.difficulty)} disabled={busy}>Try Again</button>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => { setResult(null); setError(""); }}>Back to Preparation</button>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" onClick={() => startInterview(result.topicId, result.difficulty)} disabled={busy}>Try Again</button>
         </div>
       </div>
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
       <div className="grid grid-cols-3 gap-4">
         {[["Overall score", `${result.score}%`], ["Correct answers", result.correct], ["Incorrect answers", result.incorrect]].map(([label, value]) => (
-          <div key={label} className="stitch-card flex flex-col gap-1">
-            <span className="text-stitch-label text-muted">{label}</span>
+          <div key={label} className="rounded-md border border-line bg-panel p-6 flex flex-col gap-1">
+            <span className="text-xs font-medium tracking-[0.1px] text-muted">{label}</span>
             <span className={`text-3xl font-bold tabular-nums ${label === "Overall score" ? "text-success" : ""}`}>{value}</span>
           </div>
         ))}
       </div>
-      <section className="stitch-card flex flex-col gap-4">
-        <h2 className="flex items-center gap-1 text-stitch-title"><Sparkles size={16} className="text-accent" /> AI-generated feedback</h2>
+      <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
+        <h2 className="flex items-center gap-1 text-title"><Sparkles size={16} className="text-accent" /> AI-generated feedback</h2>
         <p className="text-sm text-muted">{result.feedback}</p>
         <div className="grid grid-cols-2 gap-4 border-t border-line pt-2">
-          <div><h3 className="text-stitch-label">Strengths</h3><ul className="mt-1 space-y-1 text-stitch-small text-muted">{result.strengths.map((item) => <li className="flex items-start gap-1" key={item}><Check size={16} className="shrink-0 text-success" />{item}</li>)}</ul></div>
-          <div><h3 className="text-stitch-label">Areas for improvement</h3><ul className="mt-1 space-y-1 text-stitch-small text-muted">{result.improvements.map((item) => <li className="flex items-start gap-1" key={item}><ArrowUpRight size={16} className="shrink-0 text-warning" />{item}</li>)}</ul></div>
+          <div><h3 className="text-xs font-medium tracking-[0.1px]">Strengths</h3><ul className="mt-1 space-y-1 text-[13px]/[18px] text-muted">{result.strengths.map((item) => <li className="flex items-start gap-1" key={item}><Check size={16} className="shrink-0 text-success" />{item}</li>)}</ul></div>
+          <div><h3 className="text-xs font-medium tracking-[0.1px]">Areas for improvement</h3><ul className="mt-1 space-y-1 text-[13px]/[18px] text-muted">{result.improvements.map((item) => <li className="flex items-start gap-1" key={item}><ArrowUpRight size={16} className="shrink-0 text-warning" />{item}</li>)}</ul></div>
         </div>
-        <div className="border-t border-line pt-2"><h3 className="text-stitch-label">Recommended topics</h3>
+        <div className="border-t border-line pt-2"><h3 className="text-xs font-medium tracking-[0.1px]">Recommended topics</h3>
           <div className="mt-1 flex flex-wrap gap-1">{result.recommended.map((item) => <span key={item} className="rounded-md bg-accent-tint px-2 py-1 font-mono text-xs text-on-accent-tint">{item}</span>)}</div>
         </div>
       </section>
@@ -200,41 +200,41 @@ export default function InterviewPreparation({ initialRole, understoodTopics, on
   );
 
   if (session && question) return (
-    <main className="stitch-page" tabIndex={-1}>
+    <main className="flex min-w-0 flex-col gap-6 px-6 py-8" tabIndex={-1}>
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2"><span className="stitch-step py-1">{session.topic} · {session.difficulty}</span><span className="font-mono text-xs text-muted">{questionIndex + 1}/{session.questions.length}</span></div>
-        <button type="button" className="stitch-button text-error hover:bg-error-tint/50" onClick={endInterview} disabled={busy}>End Interview</button>
+        <div className="flex items-center gap-2"><span className="rounded-md bg-primary-tint px-2 font-mono text-xs font-medium text-on-primary-tint py-1">{session.topic} · {session.difficulty}</span><span className="font-mono text-xs text-muted">{questionIndex + 1}/{session.questions.length}</span></div>
+        <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 text-error hover:bg-error-tint/50" onClick={endInterview} disabled={busy}>End Interview</button>
       </div>
-      <section className="stitch-card flex flex-col gap-6 p-8">
-        <div className="flex flex-col gap-2"><p className="text-stitch-label text-muted">Current question</p><h1 className="text-stitch-subheading">{question.prompt}</h1></div>
-        <label className="flex flex-col gap-1"><span className="text-stitch-label">Your answer</span><textarea rows={6} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Explain your answer..." className="stitch-field font-mono text-stitch-small" readOnly={feedback !== null} /></label>
-        {feedback !== null && <div role="status" className="flex items-start gap-2 rounded-md bg-accent-tint p-4 text-stitch-small text-on-accent-tint"><Sparkles size={16} className="shrink-0" />{feedback || "Answer recorded."}</div>}
+      <section className="rounded-md border border-line bg-panel flex flex-col gap-6 p-8">
+        <div className="flex flex-col gap-2"><p className="text-xs font-medium tracking-[0.1px] text-muted">Current question</p><h1 className="text-subhead">{question.prompt}</h1></div>
+        <label className="flex flex-col gap-1"><span className="text-xs font-medium tracking-[0.1px]">Your answer</span><textarea rows={6} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Explain your answer..." className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 font-mono text-[13px]/[18px]" readOnly={feedback !== null} /></label>
+        {feedback !== null && <div role="status" className="flex items-start gap-2 rounded-md bg-accent-tint p-4 text-[13px]/[18px] text-on-accent-tint"><Sparkles size={16} className="shrink-0" />{feedback || "Answer recorded."}</div>}
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
         <div className="flex justify-between gap-2 border-t border-line pt-2">
-          <button type="button" className="stitch-button stitch-secondary" disabled={busy || !answer.trim() || feedback !== null} onClick={submitAnswer}>Submit Answer</button>
-          <button type="button" className="stitch-button stitch-primary" disabled={busy || feedback === null} onClick={nextQuestion}>Next Question <ArrowRight size={16} /></button>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" disabled={busy || !answer.trim() || feedback !== null} onClick={submitAnswer}>Submit Answer</button>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" disabled={busy || feedback === null} onClick={nextQuestion}>Next Question <ArrowRight size={16} /></button>
         </div>
       </section>
     </main>
   );
 
   return (
-    <main className="stitch-page gap-8" tabIndex={-1}>
+    <main className="flex min-w-0 flex-col px-6 py-8 gap-8" tabIndex={-1}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div><h1 className="text-stitch-heading">Interview Preparation</h1><p className="text-sm text-muted">Select your role to reveal tailored topics, mark concepts as understood, or launch a focused training session.</p></div>
+        <div><h1 className="text-headline">Interview Preparation</h1><p className="text-sm text-muted">Select your role to reveal tailored topics, mark concepts as understood, or launch a focused training session.</p></div>
         <div className="flex flex-col gap-1 sm:w-50 sm:shrink-0">
-          <div className="flex justify-between"><span className="text-stitch-label text-muted">Overall progress</span><span className="font-mono text-xs tabular-nums">{overallProgress === undefined ? "—" : `${overallProgress}%`}</span></div>
+          <div className="flex justify-between"><span className="text-xs font-medium tracking-[0.1px] text-muted">Overall progress</span><span className="font-mono text-xs tabular-nums">{overallProgress === undefined ? "—" : `${overallProgress}%`}</span></div>
           <div className="h-2 overflow-hidden rounded-full bg-inset dark:bg-track" role="progressbar" aria-label="Overall progress" aria-valuenow={overallProgress}>
             <div className="h-full rounded-full bg-success" style={{ width: `${overallProgress ?? 0}%` }} />
           </div>
         </div>
       </div>
 
-      <section className="stitch-card flex flex-col gap-6 p-4 sm:p-6">
+      <section className="rounded-md border border-line bg-panel flex flex-col gap-6 p-4 sm:p-6">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-stitch-title-sm"><span className="stitch-step">Step 1</span> Select a Role</h2>
-            <span className="text-stitch-small text-muted">Choose a track to view topics</span>
+            <h2 className="flex items-center gap-2 text-[15px]/[22px] font-semibold tracking-[-0.1px]"><span className="rounded-md bg-primary-tint px-2 py-0.5 font-mono text-xs font-medium text-on-primary-tint">Step 1</span> Select a Role</h2>
+            <span className="text-[13px]/[18px] text-muted">Choose a track to view topics</span>
           </div>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {roles.map(({ name, Icon }) => {
@@ -247,31 +247,31 @@ export default function InterviewPreparation({ initialRole, understoodTopics, on
                     <span className={`flex size-8 items-center justify-center rounded-md ${active ? "bg-primary-tint text-on-primary-tint" : "bg-inset text-muted dark:bg-track"}`}><Icon size={16} /></span>
                     {active && <span className="size-2 rounded-full bg-primary" />}
                   </span>
-                  <span className="mt-1 text-stitch-title-sm">{name}</span>
-                  <span className="text-stitch-small text-muted">{data ? `${available.length} topics · ${available.filter(({ id }) => isUnderstood(id)).length} understood` : "—"}</span>
+                  <span className="mt-1 text-[15px]/[22px] font-semibold tracking-[-0.1px]">{name}</span>
+                  <span className="text-[13px]/[18px] text-muted">{data ? `${available.length} topics · ${available.filter(({ id }) => isUnderstood(id)).length} understood` : "—"}</span>
                 </button>
               );
             })}
           </div>
         </div>
         {role && <div className="flex flex-col gap-2 border-t border-line pt-4">
-          <h2 className="flex items-center gap-2 text-stitch-title-sm"><span className="stitch-step">Step 2</span> Topics <span className="rounded-full bg-inset px-2 py-0.5 font-mono text-xs text-muted dark:bg-track">{role}</span></h2>
+          <h2 className="flex items-center gap-2 text-[15px]/[22px] font-semibold tracking-[-0.1px]"><span className="rounded-md bg-primary-tint px-2 py-0.5 font-mono text-xs font-medium text-on-primary-tint">Step 2</span> Topics <span className="rounded-full bg-inset px-2 py-0.5 font-mono text-xs text-muted dark:bg-track">{role}</span></h2>
           {loadError ? <div role="alert" className="flex items-center gap-3 text-sm text-error">{loadError}
-            <button type="button" className="stitch-button stitch-secondary text-ink" onClick={() => { setLoadError(""); setRetry(retry + 1); }}>Try again</button>
+            <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track text-ink" onClick={() => { setLoadError(""); setRetry(retry + 1); }}>Try again</button>
           </div> : !data ? <p role="status" className="text-sm text-muted">Loading topics…</p> : !topics.length ? <p className="text-sm text-muted">No practice topics are available for this role.</p> : (
             <div className="grid gap-4 lg:grid-cols-2">
               {topics.map((topic) => {
                 const understood = isUnderstood(topic.id);
                 return <div key={topic.id} className={`flex flex-col justify-between gap-4 rounded-md border p-4 ${understood ? "border-success bg-success-tint/20 dark:bg-success/10" : "border-line bg-canvas"}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-stitch-title-sm">{topic.name}</h3>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-stitch-label-sm ${understood ? "bg-success-tint text-on-success-tint" : "bg-inset text-muted dark:bg-track"}`}>{understood ? "Understood" : topic.status === "available" ? "Not started" : topic.status === "completed" ? "Practice completed" : "In progress"}</span>
+                    <h3 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{topic.name}</h3>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px]/[14px] font-medium tracking-[0.2px] ${understood ? "bg-success-tint text-on-success-tint" : "bg-inset text-muted dark:bg-track"}`}>{understood ? "Understood" : topic.status === "available" ? "Not started" : topic.status === "completed" ? "Practice completed" : "In progress"}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" aria-pressed={understood} onClick={() => onToggleUnderstood(topic.id)} className={`stitch-button flex-1 gap-1 px-2 text-stitch-label ${understood ? "border border-success bg-success-tint text-on-success-tint" : "stitch-secondary"}`}>
+                    <button type="button" aria-pressed={understood} onClick={() => onToggleUnderstood(topic.id)} className={`inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md py-2 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 flex-1 gap-1 px-2 text-xs font-medium tracking-[0.1px] ${understood ? "border border-success bg-success-tint text-on-success-tint" : "border border-outline bg-panel hover:bg-inset dark:hover:bg-track"}`}>
                       {understood ? "Understood ✓" : <><Check size={14} /> Check as Understand</>}
                     </button>
-                    <Link className="stitch-button stitch-primary flex-1 gap-1 px-2 text-stitch-label" to={talentRoutes.training(topic.id, role)}><Play size={14} /> Start Training</Link>
+                    <Link className="inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md py-2 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90 flex-1 gap-1 px-2 text-xs font-medium tracking-[0.1px]" to={talentRoutes.training(topic.id, role)}><Play size={14} /> Start Training</Link>
                   </div>
                 </div>;
               })}
@@ -279,38 +279,38 @@ export default function InterviewPreparation({ initialRole, understoodTopics, on
           )}
         </div>}
         <div className="flex flex-col items-end gap-2 border-t border-line pt-2">
-          <button type="button" className="stitch-button stitch-primary px-6" onClick={openConfiguration}><Play size={16} /> Start Interview</button>
-          {error && !configuring && <p role="alert" className="text-stitch-small text-error">{error}</p>}
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90 px-6" onClick={openConfiguration}><Play size={16} /> Start Interview</button>
+          {error && !configuring && <p role="alert" className="text-[13px]/[18px] text-error">{error}</p>}
         </div>
       </section>
 
-      <dialog ref={configuration} className="stitch-dialog" aria-labelledby="interview-configuration" onClose={() => { setConfiguring(false); setError(""); }}>
-        <h2 id="interview-configuration" className="mb-4 text-stitch-title">Configure interview</h2>
+      <dialog ref={configuration} className="m-auto w-full max-w-md rounded-md border border-outline bg-panel p-6 text-ink backdrop:bg-slate-900/60" aria-labelledby="interview-configuration" onClose={() => { setConfiguring(false); setError(""); }}>
+        <h2 id="interview-configuration" className="mb-4 text-title">Configure interview</h2>
         <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void startInterview(); }}>
-          <label className="flex flex-col gap-1 text-stitch-label">Topic
-            <select className="stitch-field" value={selectedTopic} onChange={(event) => setTopicId(event.target.value)}>{topics.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}</select>
+          <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Topic
+            <select className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" value={selectedTopic} onChange={(event) => setTopicId(event.target.value)}>{topics.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}</select>
           </label>
-          <label className="flex flex-col gap-1 text-stitch-label">Difficulty
-            <select className="stitch-field" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>{["Beginner", "Intermediate", "Advanced"].map((value) => <option key={value}>{value}</option>)}</select>
+          <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Difficulty
+            <select className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>{["Beginner", "Intermediate", "Advanced"].map((value) => <option key={value}>{value}</option>)}</select>
           </label>
-          {error && configuring && <p role="alert" className="text-stitch-small text-error">{error}</p>}
+          {error && configuring && <p role="alert" className="text-[13px]/[18px] text-error">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" className="stitch-button stitch-secondary" onClick={() => configuration.current?.close()} disabled={busy}>Cancel</button>
-            <button type="submit" className="stitch-button stitch-primary" disabled={busy || !selectedTopic}>Start Interview</button>
+            <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => configuration.current?.close()} disabled={busy}>Cancel</button>
+            <button type="submit" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" disabled={busy || !selectedTopic}>Start Interview</button>
           </div>
         </form>
       </dialog>
 
-      <section className="stitch-card flex flex-col gap-4">
-        <h2 className="text-stitch-title">Previous interview results</h2>
+      <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
+        <h2 className="text-title">Previous interview results</h2>
         {assessment?.results.length ? <div className="divide-y divide-line">
           {assessment.results.map((entry) => <div className="flex items-center justify-between gap-4 py-2" key={entry.id}>
-            <div><p className="text-stitch-title-sm">{entry.topic} · {entry.difficulty}</p><p className="text-stitch-small text-muted">{entry.correct + entry.incorrect} questions · {entry.date}</p></div>
+            <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{entry.topic} · {entry.difficulty}</p><p className="text-[13px]/[18px] text-muted">{entry.correct + entry.incorrect} questions · {entry.date}</p></div>
             <div className="flex items-center gap-4"><span className={`rounded-full px-2 py-1 font-mono text-xs ${entry.score >= 85 ? "bg-success-tint text-on-success-tint" : "bg-primary-tint text-on-primary-tint"}`}>{entry.score}%</span>
               <button type="button" className="cursor-pointer text-sm font-medium text-primary hover:underline" onClick={() => { setError(""); setResult(entry); }}>View</button>
             </div>
           </div>)}
-        </div> : <p className="text-stitch-small text-muted">Interview history is unavailable.</p>}
+        </div> : <p className="text-[13px]/[18px] text-muted">Interview history is unavailable.</p>}
       </section>
     </main>
   );
