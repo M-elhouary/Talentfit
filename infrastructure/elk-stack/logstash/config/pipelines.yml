@@ -6,3 +6,12 @@
 
 - pipeline.id: redis-logs
   path.config: "/usr/share/logstash/pipeline/redis/*.conf"
+
+- pipeline.id: ai-service-logs
+  path.config: "/usr/share/logstash/pipeline/ai/*.conf"
+
+- pipeline.id: backend-logs
+  path.config: "/usr/share/logstash/pipeline/backend/*.conf"
+
+- pipeline.id: frontend-logs
+  path.config: "/usr/share/logstash/pipeline/frontend/*.conf"

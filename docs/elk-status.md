@@ -12,13 +12,17 @@ running or validated end to end.
 - The Docker Compose and Makefile structure is implemented.
 - Elasticsearch, Logstash, and Kibana are defined.
 - Logstash has an nginx access/error pipeline.
-- The setup container creates the nginx index template and ELK system passwords.
+- Logstash has Docker JSON pipelines for the AI service, backend, and frontend.
+- The setup container creates nginx and shared service index templates, then
+  initializes ELK system passwords.
+- The setup container installs a shared service-log template for AI, backend,
+  frontend, PostgreSQL, and Redis indices.
 - PostgreSQL and Redis have dedicated Logstash pipelines and shared log volumes.
 - The ELK containers are stopped in this environment.
 - Required root environment variables are currently unset.
-- Kibana configuration is empty.
+- Kibana server and Elasticsearch host settings are configured; dashboards are not provisioned.
 - Elasticsearch configuration is partial.
-- Application/container log collection is not implemented.
+- Labeled Docker container logs are collected for AI, backend, and frontend.
 - No application-wide JSON logging pipeline is implemented.
 
 ## Current Runtime Status
@@ -53,6 +57,7 @@ The stack is defined in
 - Persistent volumes for Elasticsearch, Logstash, and Kibana data
 - A named `elk` Docker network
 - A named volume shared with nginx for nginx logs
+- A read-only Docker container log mount for labeled application logs
 - Loopback-only host port bindings
 
 Elasticsearch is initialized with:
@@ -66,7 +71,7 @@ Elasticsearch is initialized with:
 The setup service:
 
 - Waits for Elasticsearch
-- Creates the `nginx-template` index template
+- Creates the nginx and shared service-log index templates
 - Sets the `kibana_system` password
 - Sets the `logstash_system` password
 
@@ -95,6 +100,29 @@ The active pipelines are loaded separately from service subfolders by
   `logstash-postgres-*` indices.
 - `redis/*.conf` reads Redis log files and writes daily `logstash-redis-*`
   indices.
+- `ai/*.conf`, `backend/*.conf`, and `frontend/*.conf` read Docker JSON log
+  files, keep records labeled for that service, and write to daily
+  `logstash-ai-service-*`, `logstash-backend-*`, and `logstash-frontend-*`
+  indices.
+
+The shared template in
+[`service-logs-template.json`](/home/l3aks/github/Talentfit/infrastructure/elk-stack/elasticsearch/config/service-logs-template.json)
+matches all six service index families, including nginx. It applies explicit
+common fields, nginx request/error fields, and PostgreSQL/Redis mappings. It
+maps the optional application JSON object as `flattened` to limit mapping growth.
+Setup removes the legacy standalone nginx template before installing the shared
+template. Existing indices keep their current mappings; templates apply to new
+indices only.
+
+The application Compose services add a `talentfit_service` logging label so
+Logstash can route Docker JSON records without guessing based on log message
+text. Logstash reads Docker's host log directory read-only. Existing containers
+must be recreated after applying the logging labels for those labels to appear
+in their Docker log records.
+
+This is a mixed collection design: nginx, PostgreSQL, and Redis use shared
+named log volumes, while AI, backend, and frontend stdout/stderr are read
+directly from Docker's JSON log files. It does not use a Filebeat container.
 
 PostgreSQL writes collected server logs to a dedicated volume, rotated daily or
 at 100 MB, with connection/disconnection logging enabled. Redis writes to a
@@ -115,25 +143,21 @@ The access log format is currently the default nginx format, not the JSON
 
 #### Elasticsearch template
 
-The nginx index template is defined in
-[`nginx-template.json`](/home/l3aks/github/Talentfit/infrastructure/elk-stack/elasticsearch/config/nginx-template.json).
-It defines fields for timestamp, client IP, HTTP method, path, status, bytes,
-referrer, user agent, log level, and error message.
+The shared service index template includes nginx request/error mappings and
+common fields for the application, PostgreSQL, and Redis indices.
 
 ### Partially Implemented
 
 | Area | Current state | Remaining work |
 |---|---|---|
-| Elasticsearch config | Single-node and security values are present | Mount snapshot storage, add disk watermarks, validate SSL decision and production settings |
-| Logstash config | Nginx, PostgreSQL, and Redis file pipelines are present | Validate runtime, add application-container inputs, JSON parsing, redaction, and general routing |
-| Kibana config | Compose environment config is present | Populate `kibana.yml` and provision dashboards/data views |
+| Elasticsearch config | Single-node security and nginx/service index templates are present | Mount snapshot storage, add disk watermarks, validate SSL decision and production settings |
+| Logstash config | Nginx, PostgreSQL, Redis, AI, backend, and frontend pipelines are present | Validate runtime and ingestion, add redaction, and consider reducing duplicate Docker log reads |
+| Kibana config | Server and Elasticsearch endpoint settings are in `kibana.yml`; credentials remain in Compose environment | Provision dashboards/data views |
 | Nginx logging | Access/error files are mounted and tagged | Generate and parse a consistent JSON access log |
 | Monitoring | X-Pack Logstash monitoring is disabled | Enable monitoring and validate pipeline health |
 
 ### Not Implemented
 
-- Docker container log collection from `/var/lib/docker/containers`
-- Collection of backend, frontend, AI service, or Mailpit logs
 - Structured JSON logs for application services
 - Secret redaction in Logstash
 - General application log parsing
@@ -145,23 +169,34 @@ referrer, user agent, log level, and error message.
 
 ## ELK Gaps and Risks
 
-### Empty Kibana configuration
+### Kibana configuration and dashboards
 
 [`kibana.yml`](/home/l3aks/github/Talentfit/infrastructure/elk-stack/kibana/config/kibana.yml)
-is 0 bytes. Kibana receives its host and credentials through Compose environment
-variables, so basic startup may still work, but the file is not explicitly
-configured and dashboard provisioning is absent.
+sets the server host/port and Elasticsearch URL. Compose supplies the
+`kibana_system` username and password without storing credentials in the
+configuration file. Data views and dashboards are not provisioned yet.
 
-### Missing server configuration
+### Logstash server configuration
 
-There is no active `logstash.yml`. The active pipelines file is mounted, while
-Logstash server settings rely on Compose environment variables and defaults.
+[`logstash.yml`](/home/l3aks/github/Talentfit/infrastructure/elk-stack/logstash/config/logstash.yml)
+sets the persistent data path, one worker per pipeline, automatic pipeline
+reload, and informational logging. Compose mounts the file read-only alongside
+the pipeline definitions.
 
-### Docker container logs are not collected
+### Docker log access and duplicate reads
 
-The Logstash container mounts only the shared nginx log volume. It does not mount
-Docker container logs, so application container stdout and stderr are not sent
-to Elasticsearch.
+The AI, backend, and frontend pipelines read the Docker JSON log directory and
+filter events by the `talentfit_service` label. This requires Docker's default
+Linux log location and readable host log files. The directory is mounted
+read-only, and Logstash receives supplementary group 0 access to read
+root-owned Docker log files.
+
+Each service pipeline currently scans the shared Docker log directory
+independently. This is straightforward for the current stack, but duplicates
+file reads; consider consolidating the application pipelines if log volume grows.
+
+Browser-side frontend console messages are not collected; this pipeline covers
+the frontend container's stdout and stderr only.
 
 ### Elasticsearch snapshot path is unresolved
 
@@ -253,8 +288,9 @@ snapshot and should be updated after the stack is started and validated.
 | Prometheus/Grafana monitoring | Implemented |
 | ELK Compose foundation | Implemented |
 | Nginx log pipeline | Partial |
-| Application/container log pipeline | Not implemented |
-| Kibana configuration/dashboards | Not implemented |
+| Application/container log pipeline | Configured; runtime ingestion not verified |
+| Kibana server configuration | Implemented |
+| Kibana data views/dashboards | Not implemented |
 | ELK runtime validation | Not implemented |
 
 ## Immediate Next Steps
@@ -263,13 +299,15 @@ snapshot and should be updated after the stack is started and validated.
    `KIBANA_PASSWORD`.
 2. Start Elasticsearch with `make dev-elk-up`.
 3. Verify setup, Elasticsearch, Logstash, and Kibana container health.
-4. Populate the Kibana configuration.
-5. Mount `/var/lib/docker/containers` into Logstash read-only.
+4. Create Kibana data views and dashboards for the service indices.
+5. Recreate the application containers so Docker log records include the
+   `talentfit_service` labels, then verify the AI, backend, and frontend indices.
 6. Replace or supplement nginx text parsing with JSON access logs.
-7. Add structured JSON logging to backend and AI services.
-8. Build a general Logstash filter for container JSON logs.
+7. Add structured JSON logging to backend and AI services, with a shared schema.
+8. Add secret redaction and verify parsing for application JSON logs.
 9. Mount an Elasticsearch snapshot volume and enable disk watermarks.
-10. Create a Kibana data view/dashboard and capture end-to-end ingestion evidence.
+10. Create Kibana data views and dashboards for nginx and service indices, then
+    capture end-to-end ingestion evidence.
 
 ## Recommended Validation
 

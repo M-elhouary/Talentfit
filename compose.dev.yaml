@@ -33,6 +33,8 @@ services:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service_dev
+    labels:
+      talentfit_service: ai-service
     env_file:
       - ./apps/ai-service/.env
     init: true
@@ -42,6 +44,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+        labels: "talentfit_service"
     mem_limit: 512m
     cpus: "1"
     ports:
@@ -67,6 +70,8 @@ services:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile.dev
     container_name: frontend_dev
+    labels:
+      talentfit_service: frontend
     init: true
     env_file:
       - ./apps/frontend/.env
@@ -76,6 +81,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+        labels: "talentfit_service"
     mem_limit: 256m
     cpus: "0.5"
     volumes:
@@ -102,6 +108,8 @@ services:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile.dev
     container_name: backend_dev
+    labels:
+      talentfit_service: backend
     env_file:
       - ./apps/backend/.env
     init: true
@@ -111,6 +119,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+        labels: "talentfit_service"
     mem_limit: 512m
     cpus: "1"
     volumes:

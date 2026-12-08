@@ -4,7 +4,15 @@ services:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile
     container_name: frontend
+    labels:
+      talentfit_service: frontend
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "talentfit_service"
     ports:
       - "127.0.0.1:${HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
       - "127.0.0.1:${HTTPS_HOST_PORT}:${RV_PRX_HTTPS_PORT}"
@@ -33,9 +41,17 @@ services:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service
+    labels:
+      talentfit_service: ai-service
     env_file:
       - ./apps/ai-service/.env
     init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "talentfit_service"
     healthcheck:
       test:
         - CMD
@@ -56,9 +72,17 @@ services:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile
     container_name: backend
+    labels:
+      talentfit_service: backend
     env_file:
       - ./apps/backend/.env
     init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "talentfit_service"
     depends_on:
       db:
         condition: service_healthy

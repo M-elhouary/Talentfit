@@ -20,6 +20,8 @@ services:
   logstash:
     image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
     container_name: logstash
+    group_add:
+      - "0"
     environment:
       - LS_JAVA_OPTS=-Xms512m -Xmx512m
       - XPACK_MONITORING_ENABLED=false
@@ -31,9 +33,11 @@ services:
       - "127.0.0.1:5000:5000/udp"
     volumes:
       - ./infrastructure/elk-stack/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./infrastructure/elk-stack/logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
       - ./infrastructure/elk-stack/logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
       - logstash_data:/usr/share/logstash/data
-      - logstash_nginx_logs:/var/log/nginx
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - logstash_nginx_logs:/var/log/nginx:ro
       - postgres_logs:/var/log/postgresql:ro
       - redis_logs:/var/log/redis:ro
     networks:
@@ -47,11 +51,15 @@ services:
     container_name: elk-setup
     command: >
       bash -c '
+        set -e;
         until curl -sf -u "elastic:${ELASTIC_PASSWORD}" http://elasticsearch:9200 >/dev/null; do sleep 2; done;
+        if curl -sf -u "elastic:${ELASTIC_PASSWORD}" http://elasticsearch:9200/_index_template/nginx-template >/dev/null; then
+          curl -sf -X DELETE -u "elastic:${ELASTIC_PASSWORD}" http://elasticsearch:9200/_index_template/nginx-template >/dev/null;
+        fi;
         curl -sf -X PUT -u "elastic:${ELASTIC_PASSWORD}" \
           -H "Content-Type: application/json" \
-          http://elasticsearch:9200/_index_template/nginx-template \
-          --data-binary @/usr/share/elasticsearch/config/nginx-template.json;
+          http://elasticsearch:9200/_index_template/service-logs-template \
+          --data-binary @/usr/share/elasticsearch/config/service-logs-template.json;
         curl -sf -X POST -u "elastic:${ELASTIC_PASSWORD}" \
           -H "Content-Type: application/json" \
           http://elasticsearch:9200/_security/user/kibana_system/_password \
@@ -62,7 +70,7 @@ services:
           -d "{\"password\":\"${ELASTIC_PASSWORD}\"}"
       '
     volumes:
-      - ./infrastructure/elk-stack/elasticsearch/config/nginx-template.json:/usr/share/elasticsearch/config/nginx-template.json:ro
+      - ./infrastructure/elk-stack/elasticsearch/config/service-logs-template.json:/usr/share/elasticsearch/config/service-logs-template.json:ro
     depends_on:
       - elasticsearch
     profiles:
@@ -76,13 +84,13 @@ services:
     image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
     container_name: kibana
     environment:
-      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
       - ELASTICSEARCH_USERNAME=kibana_system
       - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
     ports:
       - "127.0.0.1:5601:5601"
     volumes:
       - kibana_data:/usr/share/kibana/data
+      - ./infrastructure/elk-stack/kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
     networks:
       - elk
     restart: unless-stopped
