@@ -15,6 +15,7 @@ const panel = "stitch-card flex min-w-0 flex-col gap-4";
 const badge = "shrink-0 rounded-full px-2 py-1 font-mono text-xs tabular-nums";
 const sectionFooter = "mt-auto flex items-center justify-end border-t border-line pt-4";
 const practiceUrl = talentRoutes.interview;
+const statusGrid = "grid gap-4 md:grid-cols-2 md:gap-6";
 
 function ProgressBar({ value, label, complete = false }: { value: number; label: string; complete?: boolean }) {
   return (
@@ -69,12 +70,12 @@ function PreparationStatus({ preparation }: { preparation: TalentDashboardData["
           <h2 id="preparation-status" className="text-stitch-title">Preparation Status</h2>
           <span className={`${badge} bg-success-tint text-on-success-tint`}>{preparation.overallProgress}% overall</span>
         </div>
-        <dl className="grid grid-cols-2 gap-4">
-          <div className="rounded-md border border-line bg-canvas p-4">
+        <dl className="grid grid-cols-2 gap-2 sm:gap-4">
+          <div className="min-w-0 rounded-md border border-line bg-canvas p-3 sm:p-4">
             <dt className="text-stitch-label text-muted">Completed sessions</dt>
             <dd className="mt-1 text-stitch-subheading tabular-nums">{preparation.completedSessions}</dd>
           </div>
-          <div className="rounded-md border border-line bg-canvas p-4">
+          <div className="min-w-0 rounded-md border border-line bg-canvas p-3 sm:p-4">
             <dt className="text-stitch-label text-muted">Average score</dt>
             <dd className="mt-1 text-stitch-subheading tabular-nums">
               {preparation.averageScore === null ? <span aria-label="No scores yet">—</span> : `${preparation.averageScore}%`}
@@ -108,7 +109,7 @@ function TopicStatus({ topics, understoodTopics }: { topics: TalentDashboardData
 
   return (
     <section className="stitch-card flex flex-col gap-4" aria-labelledby="topic-status">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
         <div>
           <h2 id="topic-status" className="text-stitch-title">Topic Status</h2>
           {topics.length > 0 && (
@@ -126,18 +127,18 @@ function TopicStatus({ topics, understoodTopics }: { topics: TalentDashboardData
           {topics.map((topic) => {
             const status = topicStatus[topic.status];
             return (
-              <li key={topic.id} className="flex items-center justify-between gap-4 py-4 last:pb-0">
-                <div className="flex min-w-0 items-center gap-4">
-                  <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${status.dot}`} />
+              <li key={topic.id} className="flex flex-col gap-2 py-4 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
+                  <span aria-hidden="true" className={`mt-2 size-2 shrink-0 rounded-full sm:mt-0 ${status.dot}`} />
                   <div>
                     <h3 className="text-stitch-title-sm"><Link to={`${practiceUrl}?topic=${encodeURIComponent(topic.id)}`} className="hover:underline">{topic.name}</Link>{understoodTopics.includes(topic.id) && <span className="ml-2 text-stitch-label-sm text-muted">Understood</span>}</h3>
                     <p className="text-stitch-small text-muted">{topic.description}</p>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-4">
-                  <div className="h-1.5 w-32"><ProgressBar value={topic.progress} label={`${topic.name} progress`} complete={topic.status === "completed"} /></div>
-                  <span className="w-10 text-right font-mono text-xs">{topic.progress}%</span>
-                  <span className={`w-24 rounded-full px-2 py-1 text-center text-stitch-label ${status.color}`}>{status.label}</span>
+                <div className="flex items-center gap-2 pl-5 sm:shrink-0 sm:gap-4 sm:pl-0">
+                  <div className="h-1.5 min-w-0 flex-1 sm:w-32 sm:flex-none"><ProgressBar value={topic.progress} label={`${topic.name} progress`} complete={topic.status === "completed"} /></div>
+                  <span className="w-9 text-right font-mono text-xs sm:w-10">{topic.progress}%</span>
+                  <span className={`w-24 shrink-0 rounded-full px-2 py-1 text-center text-stitch-label ${status.color}`}>{status.label}</span>
                 </div>
               </li>
             );
@@ -153,8 +154,8 @@ function DashboardLoading() {
     <div role="status" className="space-y-8">
       <span className="sr-only">Loading dashboard…</span>
       <div aria-hidden="true" className="space-y-8 motion-safe:animate-pulse">
-        <div className="space-y-1"><div className="h-8 w-56 rounded-md bg-track" /><div className="h-4 w-80 rounded-md bg-panel" /></div>
-        <div className="grid grid-cols-2 gap-6">
+        <div className="space-y-1"><div className="h-8 w-56 max-w-full rounded-md bg-track" /><div className="h-4 w-80 max-w-full rounded-md bg-panel" /></div>
+        <div className={statusGrid}>
           <div className="stitch-card h-56" />
           <div className="stitch-card h-56" />
         </div>
@@ -189,7 +190,7 @@ export default function TalentDashboard({ understoodTopics = [] }: { understoodT
   }, [attempt, navigate]);
 
   return (
-    <main className="stitch-page gap-8" tabIndex={-1}>
+    <main className="stitch-page gap-6 px-4 sm:gap-8 sm:px-6" tabIndex={-1}>
       {state.status === "loading" && <DashboardLoading />}
       {state.status === "forbidden" && (
         <section className={panel}>
@@ -213,7 +214,7 @@ export default function TalentDashboard({ understoodTopics = [] }: { understoodT
             <h1 className="text-stitch-heading wrap-break-word">Welcome back{state.data.firstName && `, ${state.data.firstName}`}</h1>
             <p className="text-sm text-muted">Consistent, focused practice compounds quickly. Pick up where you left off.</p>
           </section>
-          <div className="grid grid-cols-2 gap-6">
+          <div className={statusGrid}>
             <ProfileStatus profile={state.data.profile} />
             <PreparationStatus preparation={state.data.preparation} />
           </div>

@@ -199,9 +199,9 @@ export default function Messages({ messaging, initialConversationId }: { messagi
   }
 
   return (
-    <main className="flex h-[calc(100dvh-57px)] min-h-[480px] flex-col px-6 py-6" tabIndex={-1} aria-label="Messages">
-      <div className="grid min-h-0 grow grid-cols-[minmax(0,1fr)_minmax(0,2fr)] overflow-hidden rounded-md border border-line bg-panel">
-        <aside aria-label="Conversations" className="flex min-h-0 min-w-0 flex-col border-r border-line">
+    <main className="flex flex-col p-4 md:h-[calc(100dvh-57px)] md:min-h-[480px] md:p-6" tabIndex={-1} aria-label="Messages">
+      <div className="grid min-h-0 grow overflow-hidden rounded-md border border-line bg-panel md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <aside aria-label="Conversations" className="flex min-h-0 min-w-0 flex-col border-b border-line md:border-r md:border-b-0">
           <div className="flex shrink-0 items-center gap-2 border-b border-line p-4">
             <label className="relative flex min-w-0 grow items-center">
               <Search size={16} className="pointer-events-none absolute left-3 text-muted" />
@@ -214,7 +214,7 @@ export default function Messages({ messaging, initialConversationId }: { messagi
           {listError ? <div role="alert" className="space-y-2 p-4 text-sm text-error">{listError}
             <button type="button" onClick={() => { setListError(""); setAttempt(attempt + 1); }} className="stitch-button stitch-secondary text-ink">Retry</button>
           </div> : !conversations ? <p role="status" className="p-4 text-sm text-muted">Loading conversations…</p> : filtered?.length ? (
-            <div className="divide-y divide-line overflow-y-auto">
+            <div className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
               {filtered.map((item) => (
                 <button type="button" key={item.id} aria-pressed={active?.id === item.id} onClick={() => selectConversation(item.id)} className={`flex w-full cursor-pointer items-start gap-2 p-4 text-left hover:bg-inset dark:hover:bg-track ${active?.id === item.id ? "bg-primary-tint/40 dark:bg-primary/15" : ""}`}>
                   <Initials person={item.participant} active={active?.id === item.id} />
@@ -230,14 +230,14 @@ export default function Messages({ messaging, initialConversationId }: { messagi
             <p className="text-stitch-small text-muted">{messaging ? "Messages from hiring teams will appear here." : "Messaging is unavailable."}</p>
           </div>}
         </aside>
-        <section aria-label="Conversation" className="flex min-h-0 min-w-0 flex-col bg-canvas">
+        <section aria-label="Conversation" className="flex min-h-64 min-w-0 flex-col bg-canvas md:min-h-0">
           {active && messaging ? <MessageThread key={active.id} conversation={active} messaging={messaging}
             onRead={markConversationRead}
             onSent={(id, message) => setConversations((items) => items?.map((item) => item.id === id ? { ...item, preview: message.text, time: message.time } : item) ?? null)} /> : (
             <div className="grid grow content-center justify-items-center gap-2 p-8 text-center">
               <span className="grid size-10 place-items-center rounded-full bg-inset text-muted"><MessageSquare size={20} /></span>
               <h2 className="text-stitch-title">Select a conversation</h2>
-              <p className="max-w-sm text-sm text-muted">{participantId && !messaging ? "Conversations with this Talent user are unavailable." : "Choose a company thread on the left to read your message history or reply."}</p>
+              <p className="max-w-sm text-sm text-muted">{participantId && !messaging ? "Conversations with this Talent user are unavailable." : "Choose a company thread to read your message history or reply."}</p>
               {participantId && messaging && conversations && <button type="button" className="stitch-button stitch-primary" onClick={() => startConversation(participantId)} disabled={starting}>Start conversation</button>}
               {findError && !findOpen && <p role="alert" className="text-stitch-small text-error">{findError}</p>}
             </div>

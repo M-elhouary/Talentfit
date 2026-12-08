@@ -78,7 +78,7 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
     <main className="stitch-page gap-8" tabIndex={-1}>
       {saveError && <p role="alert" className="rounded-md border border-error/30 bg-error-tint px-4 py-2 text-stitch-small text-on-error-tint">{saveError}</p>}
       {saved && <p role="status" className="rounded-md bg-success-tint px-4 py-2 text-stitch-small text-on-success-tint">Profile changes saved.</p>}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div><h1 className="text-stitch-heading">Talent Profile</h1><p className="text-sm text-muted">Manage the details hiring teams see when you connect.</p></div>
         {profile && (editing ? <div className="flex gap-2">
           <button type="button" className="stitch-button text-muted hover:bg-inset" onClick={() => setEditMode(false)} disabled={saving}>Cancel</button>
@@ -99,14 +99,14 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
                 {editing && <p className="text-stitch-small text-muted">Avatar upload is unavailable.</p>}
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               {editing ? <>
                 <label className="flex flex-col gap-1 text-stitch-label">First name<input name="firstName" defaultValue={profile.firstName} className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" maxLength={100} required /></label>
                 <label className="flex flex-col gap-1 text-stitch-label">Last name<input name="lastName" defaultValue={profile.lastName} className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" maxLength={100} required /></label>
               </> : <label className="flex flex-col gap-1 text-stitch-label">Full name<input readOnly value={[profile.firstName, profile.lastName].filter(Boolean).join(" ")} className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>}
               <label className="flex flex-col gap-1 text-stitch-label">Professional title<input disabled value={display?.title ?? ""} placeholder="Unavailable" className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
-              <label className="col-span-2 flex flex-col gap-1 text-stitch-label">Location<input disabled value={display?.location ?? ""} placeholder="Unavailable" className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
-              <label className="col-span-2 flex flex-col gap-1 text-stitch-label">Short biography<textarea name="bio" rows={3} maxLength={1500} defaultValue={profile.bio ?? ""} readOnly={!editing} className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
+              <label className="flex flex-col gap-1 text-stitch-label sm:col-span-2">Location<input disabled value={display?.location ?? ""} placeholder="Unavailable" className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
+              <label className="flex flex-col gap-1 text-stitch-label sm:col-span-2">Short biography<textarea name="bio" rows={3} maxLength={1500} defaultValue={profile.bio ?? ""} readOnly={!editing} className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
             </div>
           </fieldset>
           <fieldset disabled={saving} className="stitch-card flex min-w-0 flex-col gap-6">
@@ -117,11 +117,11 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
                   <div className="flex flex-wrap gap-1">{profile.skills.length ? profile.skills.map((skill) => <span key={skill} className="rounded-md border border-line bg-inset px-2 py-1 font-mono text-xs dark:bg-track">{skill}</span>) : <span className="text-stitch-small text-muted">No skills added</span>}</div>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-stitch-label">Experience<input disabled value={display?.experience ?? ""} placeholder="Unavailable" className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
                 <label className="flex flex-col gap-1 text-stitch-label">Education<input name="education" maxLength={300} defaultValue={profile.education ?? ""} readOnly={!editing} className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
                 {([["GitHub URL", display?.github], ["LinkedIn URL", display?.linkedin], ["Portfolio URL", display?.portfolio]] as const).map(([label, value]) => (
-                  <label key={label} className={`flex flex-col gap-1 text-stitch-label ${label === "Portfolio URL" ? "col-span-2" : ""}`}>
+                  <label key={label} className={`flex flex-col gap-1 text-stitch-label ${label === "Portfolio URL" ? "sm:col-span-2" : ""}`}>
                     {label}<input type="url" disabled value={value ?? ""} placeholder={label === "Portfolio URL" ? "https://yourportfolio.dev" : "Unavailable"} className="stitch-field bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" />
                   </label>
                 ))}

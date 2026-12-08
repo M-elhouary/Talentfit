@@ -7,6 +7,8 @@ import { authErrorMessage, getSession, signOut } from "../services/api";
 import type { AuthUser } from "../services/api";
 
 export const publicFrame = "mx-auto w-full max-w-[100rem] px-6 lg:px-[clamp(2rem,4vw,5rem)]";
+export const homeFrame = "mx-auto w-full max-w-[1440px] px-6 md:px-10 xl:px-16";
+export const homeScrollReveal = "motion-safe:data-[home-reveal=pending]:opacity-0 motion-safe:data-[home-reveal=visible]:animate-home-reveal focus-within:opacity-100";
 
 const footerLink = "rounded-sm hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
 
@@ -17,6 +19,7 @@ type PublicLayoutProps = {
 };
 
 export default function PublicLayout({ children, isHome, onToggleTheme }: PublicLayoutProps) {
+  const layout = useRef<HTMLDivElement>(null);
   const privacyDialog = useRef<HTMLDialogElement>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -33,6 +36,28 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
       });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!isHome || !layout.current) return;
+
+    const sections = layout.current.querySelectorAll<HTMLElement>("[data-home-reveal='pending']");
+    if (typeof IntersectionObserver === "undefined") {
+      sections.forEach((section) => section.removeAttribute("data-home-reveal"));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+
+        entry.target.setAttribute("data-home-reveal", "visible");
+        observer.unobserve(entry.target);
+      }
+    });
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [isHome]);
 
   useEffect(() => {
     function openPrivacyFromLink() {
@@ -67,11 +92,11 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-line bg-panel">
-        <div className={publicFrame + " flex min-h-14 items-center justify-between gap-2 py-1.5 sm:gap-4"}>
-          <BrandLink />
-          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+    <div ref={layout} className={"flex min-h-dvh flex-col " + (isHome ? "bg-white text-neutral-950 dark:bg-neutral-950 dark:text-neutral-50" : "")}>
+      <header className="border-b border-neutral-200 bg-white text-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50">
+        <div className={"flex min-h-18 w-full flex-wrap items-center justify-between gap-1 px-6 py-3 sm:gap-4 lg:px-8 " + (isHome ? "motion-safe:animate-home-reveal focus-within:animate-none" : "")}>
+          <BrandLink compact />
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3">
             <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm sm:gap-3">
               {user ? (
                 <>
@@ -82,8 +107,8 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
                 </>
               ) : (
                 <>
-                  <Link to="/sign-in" className={footerLink}>Sign in</Link>
-                  <Link to="/sign-up" className={primaryButton}>Create account</Link>
+                  <Link to="/sign-in" className={footerLink + " inline-flex min-h-9 items-center"}>Sign in</Link>
+                  <Link to="/sign-up" className={primaryButton + " max-sm:px-2"}>Create account</Link>
                 </>
               )}
             </nav>
@@ -92,14 +117,14 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
         </div>
       </header>
 
-      {signOutError && <p role="alert" className={publicFrame + " py-3 text-sm text-error"}>{signOutError}</p>}
+      {signOutError && <p role="alert" className={(isHome ? homeFrame : publicFrame) + " py-3 text-sm text-error"}>{signOutError}</p>}
 
       {children}
 
       {isHome && (
-        <footer className="mt-auto border-t-2 border-primary/35 bg-primary-tint dark:border-blue-400/45 dark:bg-canvas">
-          <div className={publicFrame}>
-            <div className="grid gap-5 py-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:py-6">
+        <footer className="mt-auto border-t border-neutral-200 dark:border-neutral-800">
+          <div data-home-reveal="pending" className={homeFrame + " py-10 md:py-12 " + homeScrollReveal}>
+            <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
               <div>
                 <BrandLink compact />
                 <p className="mt-2 max-w-xs text-sm leading-5 text-muted">
@@ -107,32 +132,16 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
                 </p>
               </div>
 
-              <nav aria-label="Footer" className="grid grid-cols-2 gap-4 pt-1 text-sm">
-                <div>
-                  <h2 className="font-semibold text-ink">Interview prep</h2>
-                  <ul className="mt-2 space-y-2 text-muted">
-                    <li><a href="#practice-example" className={footerLink}>Practice questions</a></li>
-                    <li><a href="#practice-tips" className={footerLink}>Interview checklist</a></li>
-                  </ul>
-                </div>
-                <div>
-                  <h2 className="font-semibold text-ink">Site information</h2>
-                  <ul className="mt-2 space-y-2 text-muted">
-                    <li>
-                      <button
-                        type="button"
-                        className={footerLink + " cursor-pointer text-left"}
-                        onClick={() => privacyDialog.current?.showModal()}
-                      >
-                        Privacy policy
-                      </button>
-                    </li>
-                  </ul>
-                </div>
+              <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2 text-sm text-muted">
+                <a href="#practice-example" className={footerLink}>Practice questions</a>
+                <a href="#practice-tips" className={footerLink}>Interview checklist</a>
+                <button type="button" className={footerLink + " cursor-pointer"} onClick={() => privacyDialog.current?.showModal()}>
+                  Privacy policy
+                </button>
               </nav>
             </div>
 
-            <p className="border-t border-outline py-2.5 text-xs text-muted">© {new Date().getFullYear()} TalentFit</p>
+            <p className="mt-8 border-t border-neutral-200 pt-5 text-xs text-muted dark:border-neutral-800">© {new Date().getFullYear()} TalentFit</p>
           </div>
         </footer>
       )}

@@ -38,22 +38,22 @@ export default function StitchNavbar({ email, pathname, onToggleTheme, onSignOut
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-canvas px-6">
-      <div className="flex h-14 items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-canvas px-4 sm:px-6">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 md:flex-nowrap md:gap-4">
         <BrandLink href={talentRoutes.dashboard} label="TalentFit dashboard" />
-        <nav aria-label="Talent navigation" className="flex items-center gap-2 text-sm font-medium">
+        <nav aria-label="Talent navigation" className="order-last flex w-full flex-wrap items-center gap-1 pb-2 text-sm font-medium md:order-none md:w-auto md:gap-2 md:pb-0">
           <Link to={talentRoutes.messages} aria-current={pathname === talentRoutes.messages ? "page" : undefined}
-            className={`whitespace-nowrap rounded-md px-4 py-1 ${pathname === talentRoutes.messages ? "bg-primary-tint text-on-primary-tint" : "text-muted hover:bg-inset hover:text-ink"}`}>
+            className={`rounded-md px-2 py-2 md:px-4 md:py-1 ${pathname === talentRoutes.messages ? "bg-primary-tint text-on-primary-tint" : "text-muted hover:bg-inset hover:text-ink"}`}>
             Messages
           </Link>
           <Link to={talentRoutes.interview} aria-current={pathname === talentRoutes.interview ? "page" : undefined}
-            className={`whitespace-nowrap rounded-md px-4 py-1 ${activeInterview ? "bg-primary-tint text-on-primary-tint" : "text-muted hover:bg-inset hover:text-ink"}`}>
+            className={`rounded-md px-2 py-2 md:px-4 md:py-1 ${activeInterview ? "bg-primary-tint text-on-primary-tint" : "text-muted hover:bg-inset hover:text-ink"}`}>
             Interview Preparation
           </Link>
         </nav>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => { setQuery(""); search.current?.showModal(); }} className="stitch-button stitch-secondary h-9 gap-1">
-            <Search size={16} /> Search Talent
+        <div className="flex shrink-0 items-center gap-2 py-2 md:py-0">
+          <button type="button" aria-label="Search Talent" onClick={() => { setQuery(""); search.current?.showModal(); }} className="stitch-button stitch-secondary h-9 w-9 gap-1 px-0 md:w-auto md:px-4">
+            <Search size={16} aria-hidden="true" /> <span className="hidden md:inline">Search Talent</span>
           </button>
           <button type="button" aria-label="Toggle theme" onClick={onToggleTheme} className="flex size-9 cursor-pointer items-center justify-center rounded-md border border-line bg-panel text-muted hover:text-ink">
             <Sun size={16} className="dark:hidden" /><Moon size={16} className="hidden dark:block" />
