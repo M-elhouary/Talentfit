@@ -102,8 +102,8 @@ export default function TopicTraining({ topicId, role, understood, onToggleUnder
   }
 
   return (
-    <main className="stitch-page min-h-[calc(100dvh-57px)]" tabIndex={-1}>
-      <div className="flex items-center justify-between gap-4">
+    <main className="stitch-page md:min-h-[calc(100dvh-57px)]" tabIndex={-1}>
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <Link to={role ? `${talentRoutes.interview}?role=${encodeURIComponent(role)}` : talentRoutes.interview} className="inline-flex items-center gap-1 self-start text-stitch-label text-muted hover:text-ink"><ArrowLeft size={14} /> Back to Interview Preparation</Link>
           <div className="flex flex-wrap items-center gap-2">
@@ -155,7 +155,7 @@ export default function TopicTraining({ topicId, role, understood, onToggleUnder
           </div>}
         </div>
         <form onSubmit={submit} className="mt-auto flex items-end gap-2 border-t border-line p-4">
-          <label className="flex flex-1 flex-col">
+          <label className="flex min-w-0 flex-1 flex-col">
             <span className="sr-only">Message AI Mentor</span>
             <textarea rows={2} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={title ? `Reply to AI Mentor or ask a question about ${title}...` : "Reply to AI Mentor..."} disabled={!title}
               className="stitch-field resize-none"

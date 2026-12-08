@@ -67,7 +67,7 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
       </div>
       <section className="stitch-card flex flex-col gap-4">
         <h2 className="text-stitch-title">Account</h2>
-        <form className="flex items-end justify-between gap-4" onSubmit={(event) => {
+        <form className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4" onSubmit={(event) => {
           event.preventDefault();
           setNotice({ text: "Email changes are unavailable.", error: true });
         }}>
@@ -75,17 +75,17 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
             <span className="text-stitch-label">Email address</span>
             <input type="email" required defaultValue={email} autoComplete="email" className="stitch-field" />
           </label>
-          <button type="submit" className="stitch-button stitch-secondary">Change email</button>
+          <button type="submit" className="stitch-button stitch-secondary self-start sm:self-auto">Change email</button>
         </form>
       </section>
 
       <section className="stitch-card flex flex-col gap-4">
         <h2 className="text-stitch-title">Security</h2>
-        <div className="flex items-center justify-between gap-4 py-1">
+        <div className="flex flex-col items-start gap-3 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div><p className="text-stitch-title-sm">Password</p><p className="text-stitch-small text-muted">Update your password to keep your account secure.</p></div>
           <button type="button" className="stitch-button stitch-secondary" onClick={() => openDialog("password")}>Change password</button>
         </div>
-        <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
+        <div className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div><p className="text-stitch-title-sm">Session</p><p className="text-stitch-small text-muted">Sign out of TalentFit on this device.</p></div>
           <button type="button" className="stitch-button stitch-secondary" onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
         </div>
@@ -94,7 +94,7 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
 
       <section className="stitch-card flex flex-col gap-4">
         <div><h2 className="text-stitch-title">Appearance</h2><p className="text-stitch-small text-muted">Choose how TalentFit looks on this device.</p></div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {themes.map(({ value, label, Icon }) => (
             <button type="button" key={value} aria-pressed={theme === value} onClick={() => chooseTheme(value)}
               className={`stitch-button flex-1 gap-1 border ${theme === value ? "border-primary bg-primary-tint text-on-primary-tint" : "border-line text-muted hover:border-primary"}`}>
@@ -106,11 +106,11 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
 
       <section className="stitch-card flex flex-col gap-4 border-error/40">
         <h2 className="text-stitch-title text-on-error-tint dark:text-error">Danger zone</h2>
-        <div className="flex items-center justify-between gap-4 py-1">
+        <div className="flex flex-col items-start gap-3 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div><p className="text-stitch-title-sm">Désactiver temporairement le compte</p><p className="text-stitch-small text-muted">Hide your profile and pause notifications until you sign back in.</p></div>
           <button type="button" className="stitch-button border border-warning/30 bg-warning-tint text-on-warning-tint hover:opacity-90" onClick={() => openDialog("deactivate")}>Désactiver</button>
         </div>
-        <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
+        <div className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div><p className="text-stitch-title-sm">Delete account</p><p className="text-stitch-small text-muted">Permanently delete your account, interview history, and messages.</p></div>
           <button type="button" className="stitch-button border border-error/30 bg-error-tint text-on-error-tint hover:bg-error hover:text-neutral-950" onClick={() => openDialog("delete")}>Delete account</button>
         </div>

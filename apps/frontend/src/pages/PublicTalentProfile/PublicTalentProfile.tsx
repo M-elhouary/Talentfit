@@ -59,8 +59,8 @@ export default function PublicTalentProfile({ talentId, onBack, profile }: { tal
       </div>
 
       <section className="stitch-card flex flex-col gap-6">
-        <div className="flex items-start justify-between gap-6">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-col items-start gap-4 md:flex-row md:justify-between md:gap-6">
+          <div className="flex min-w-0 items-center gap-4">
             {profile?.photo ? <img src={profile.photo} alt="" className="size-20 shrink-0 rounded-full border border-outline object-cover" /> : (
               <span className="flex size-20 shrink-0 items-center justify-center rounded-full border border-outline bg-inset text-muted"><UserRound size={32} /></span>
             )}
@@ -95,13 +95,13 @@ export default function PublicTalentProfile({ talentId, onBack, profile }: { tal
             {profile?.skills.length ? profile.skills.map((skill) => <span key={skill} className="rounded-md border border-line bg-inset px-2 py-1 font-mono text-xs dark:bg-track">{skill}</span>) : <span className="text-stitch-small text-muted">Unavailable</span>}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-6 border-t border-line pt-6">
+        <div className="grid gap-6 border-t border-line pt-6 sm:grid-cols-2">
           <div className="flex flex-col gap-1"><h3 className="text-stitch-label text-muted">Experience</h3><p className="text-sm">{profile?.experience || "Unavailable"}</p></div>
           <div className="flex flex-col gap-1"><h3 className="text-stitch-label text-muted">Education</h3><p className="text-sm">{profile?.education || "Unavailable"}</p></div>
         </div>
         <div className="flex flex-col gap-2 border-t border-line pt-6">
           <h3 className="text-stitch-title-sm">Links</h3>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             {links.map(({ label, Icon, url }) => {
               const content = <><Icon size={16} className="shrink-0 text-muted" /><div className="min-w-0 grow"><p className="text-stitch-label">{label}</p><p className="truncate font-mono text-xs text-muted">{url ? url.replace(/^https:\/\//, "") : "Unavailable"}</p></div><ExternalLink size={16} className="shrink-0 text-muted" /></>;
               const style = "flex items-center gap-2 rounded-md border border-line bg-inset p-4";

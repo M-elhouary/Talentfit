@@ -220,9 +220,9 @@ export default function InterviewPreparation({ initialRole, understoodTopics, on
 
   return (
     <main className="stitch-page gap-8" tabIndex={-1}>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div><h1 className="text-stitch-heading">Interview Preparation</h1><p className="text-sm text-muted">Select your role to reveal tailored topics, mark concepts as understood, or launch a focused training session.</p></div>
-        <div className="flex min-w-[200px] flex-col gap-1">
+        <div className="flex flex-col gap-1 sm:w-50 sm:shrink-0">
           <div className="flex justify-between"><span className="text-stitch-label text-muted">Overall progress</span><span className="font-mono text-xs tabular-nums">{overallProgress === undefined ? "—" : `${overallProgress}%`}</span></div>
           <div className="h-2 overflow-hidden rounded-full bg-inset dark:bg-track" role="progressbar" aria-label="Overall progress" aria-valuenow={overallProgress}>
             <div className="h-full rounded-full bg-success" style={{ width: `${overallProgress ?? 0}%` }} />
@@ -230,19 +230,19 @@ export default function InterviewPreparation({ initialRole, understoodTopics, on
         </div>
       </div>
 
-      <section className="stitch-card flex flex-col gap-6">
+      <section className="stitch-card flex flex-col gap-6 p-4 sm:p-6">
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-stitch-title-sm"><span className="stitch-step">Step 1</span> Select a Role</h2>
             <span className="text-stitch-small text-muted">Choose a track to view topics</span>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {roles.map(({ name, Icon }) => {
               const available = topicsForRole(name);
               const active = name === role;
               return (
                 <button type="button" key={name} aria-pressed={active} onClick={() => { setRole(active ? null : name); setTopicId(""); setError(""); }}
-                  className={`flex cursor-pointer flex-col gap-1 rounded-md p-4 text-left ${active ? "border-2 border-primary bg-primary-tint/60 dark:bg-primary/15" : "border border-line bg-canvas hover:border-primary"}`}>
+                  className={`flex min-w-0 cursor-pointer flex-col gap-1 rounded-md p-3 text-left sm:p-4 ${active ? "border-2 border-primary bg-primary-tint/60 dark:bg-primary/15" : "border border-line bg-canvas hover:border-primary"}`}>
                   <span className="flex w-full items-center justify-between gap-1">
                     <span className={`flex size-8 items-center justify-center rounded-md ${active ? "bg-primary-tint text-on-primary-tint" : "bg-inset text-muted dark:bg-track"}`}><Icon size={16} /></span>
                     {active && <span className="size-2 rounded-full bg-primary" />}
@@ -259,15 +259,15 @@ export default function InterviewPreparation({ initialRole, understoodTopics, on
           {loadError ? <div role="alert" className="flex items-center gap-3 text-sm text-error">{loadError}
             <button type="button" className="stitch-button stitch-secondary text-ink" onClick={() => { setLoadError(""); setRetry(retry + 1); }}>Try again</button>
           </div> : !data ? <p role="status" className="text-sm text-muted">Loading topics…</p> : !topics.length ? <p className="text-sm text-muted">No practice topics are available for this role.</p> : (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 lg:grid-cols-2">
               {topics.map((topic) => {
                 const understood = isUnderstood(topic.id);
                 return <div key={topic.id} className={`flex flex-col justify-between gap-4 rounded-md border p-4 ${understood ? "border-success bg-success-tint/20 dark:bg-success/10" : "border-line bg-canvas"}`}>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-stitch-title-sm">{topic.name}</h3>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-stitch-label-sm ${understood ? "bg-success-tint text-on-success-tint" : "bg-inset text-muted dark:bg-track"}`}>{understood ? "Understood" : topic.status === "available" ? "Not started" : topic.status === "completed" ? "Practice completed" : "In progress"}</span>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button type="button" aria-pressed={understood} onClick={() => onToggleUnderstood(topic.id)} className={`stitch-button flex-1 gap-1 px-2 text-stitch-label ${understood ? "border border-success bg-success-tint text-on-success-tint" : "stitch-secondary"}`}>
                       {understood ? "Understood ✓" : <><Check size={14} /> Check as Understand</>}
                     </button>
