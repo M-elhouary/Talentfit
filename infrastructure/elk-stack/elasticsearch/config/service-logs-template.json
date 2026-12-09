@@ -1,0 +1,155 @@
+{
+  "index_patterns": [
+    "logstash-nginx-*",
+    "logstash-ai-service-*",
+    "logstash-backend-*",
+    "logstash-frontend-*",
+    "logstash-postgres-*",
+    "logstash-redis-*"
+  ],
+  "priority": 200,
+  "version": 1,
+  "_meta": {
+    "description": "Shared mappings for Talentfit nginx, application, PostgreSQL, and Redis logs"
+  },
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic": true,
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "service": {
+          "type": "keyword"
+        },
+        "message": {
+          "type": "text",
+          "fields": {
+            "keyword": {
+              "type": "keyword",
+              "ignore_above": 2048
+            }
+          }
+        },
+        "docker_stream": {
+          "type": "keyword"
+        },
+        "tags": {
+          "type": "keyword"
+        },
+        "client_ip": {
+          "type": "ip"
+        },
+        "user": {
+          "type": "keyword"
+        },
+        "timestamp": {
+          "type": "date",
+          "format": "dd/MMM/yyyy:HH:mm:ss Z"
+        },
+        "method": {
+          "type": "keyword"
+        },
+        "path": {
+          "type": "wildcard"
+        },
+        "http_version": {
+          "type": "keyword"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "bytes": {
+          "type": "long"
+        },
+        "referrer": {
+          "type": "keyword",
+          "ignore_above": 2048
+        },
+        "user_agent": {
+          "type": "text",
+          "fields": {
+            "keyword": {
+              "type": "keyword",
+              "ignore_above": 1024
+            }
+          }
+        },
+        "request_method": {
+          "type": "keyword"
+        },
+        "request_path": {
+          "type": "wildcard"
+        },
+        "response_code": {
+          "type": "integer"
+        },
+        "response_size": {
+          "type": "long"
+        },
+        "log_level": {
+          "type": "keyword"
+        },
+        "error_message": {
+          "type": "text"
+        },
+        "log_timestamp": {
+          "type": "date",
+          "format": "yyyy/MM/dd HH:mm:ss"
+        },
+        "app": {
+          "type": "flattened"
+        },
+        "postgres_timestamp": {
+          "type": "date"
+        },
+        "postgres_timezone": {
+          "type": "keyword"
+        },
+        "postgres_process_id": {
+          "type": "integer"
+        },
+        "postgres_context": {
+          "type": "text"
+        },
+        "postgres_level": {
+          "type": "keyword"
+        },
+        "postgres_message": {
+          "type": "text"
+        },
+        "redis_timestamp": {
+          "type": "date"
+        },
+        "redis_process_id": {
+          "type": "integer"
+        },
+        "redis_role": {
+          "type": "keyword"
+        },
+        "redis_monthday": {
+          "type": "short"
+        },
+        "redis_month": {
+          "type": "keyword"
+        },
+        "redis_year": {
+          "type": "short"
+        },
+        "redis_time": {
+          "type": "keyword"
+        },
+        "redis_level": {
+          "type": "keyword"
+        },
+        "redis_message": {
+          "type": "text"
+        }
+      }
+    }
+  }
+}

@@ -33,6 +33,8 @@ services:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service_dev
+    labels:
+      talentfit_service: ai-service
     env_file:
       - ./apps/ai-service/.env
     init: true
@@ -42,6 +44,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+        labels: "talentfit_service"
     mem_limit: 512m
     cpus: "1"
     ports:
@@ -67,6 +70,8 @@ services:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile.dev
     container_name: frontend_dev
+    labels:
+      talentfit_service: frontend
     init: true
     env_file:
       - ./apps/frontend/.env
@@ -76,6 +81,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+        labels: "talentfit_service"
     mem_limit: 256m
     cpus: "0.5"
     volumes:
@@ -102,9 +108,10 @@ services:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile.dev
     container_name: backend_dev
+    labels:
+      talentfit_service: backend
     env_file:
       - ./apps/backend/.env
-      - ./apps/backend/.env.dev
     init: true
     restart: unless-stopped
     logging:
@@ -112,6 +119,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+        labels: "talentfit_service"
     mem_limit: 512m
     cpus: "1"
     volumes:
@@ -156,6 +164,29 @@ services:
   db:
     image: postgres:18-alpine
     container_name: data_base_dev
+    entrypoint: ["/bin/sh", "/usr/local/bin/postgres-logging-entrypoint.sh"]
+    command:
+      - postgres
+      - -c
+      - logging_collector=on
+      - -c
+      - log_destination=stderr
+      - -c
+      - log_directory=/var/log/postgresql
+      - -c
+      - log_filename=postgresql-%Y-%m-%d_%H%M%S.log
+      - -c
+      - log_rotation_age=1d
+      - -c
+      - log_rotation_size=100MB
+      - -c
+      - log_file_mode=0644
+      - -c
+      - timezone=UTC
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
     restart: unless-stopped
     logging:
       driver: json-file
@@ -170,6 +201,8 @@ services:
       - ./apps/backend/.env
     volumes:
       - postgres_data:/var/lib/postgresql
+      - postgres_logs:/var/log/postgresql
+      - ./infrastructure/postgres/dev-logging-entrypoint.sh:/usr/local/bin/postgres-logging-entrypoint.sh:ro
       - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test:
@@ -196,9 +229,10 @@ services:
     cpus: "0.5"
     ports:
       - "127.0.0.1:${REDIS_SERVER_PORT}:6379"
-    command: ["redis-server", "--appendonly", "yes"]
+    command: ["redis-server", "--appendonly", "yes", "--logfile", "/data/logs/redis.log"]
     volumes:
       - redis_data:/data
+      - redis_logs:/data/logs
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -213,26 +247,30 @@ networks:
   talentfit-app-net :
     name: talentfit-app-net
     driver: bridge
+    external: true
 
   talentfit-shared-net:
     name: talentfit-shared-net
     driver: bridge
-
-
+    external: true
 
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
+    external: true
 
 
   talentfit-front-net:
     name: talentfit-front-net
     driver: bridge
 
+
 volumes:
   frontend_node_modules:
   backend_node_modules:
   postgres_data:
   redis_data:
+  postgres_logs:
+  redis_logs:
   prometheus_data:
   logstash_nginx_logs:
 

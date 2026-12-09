@@ -4,9 +4,9 @@ COMPOSE_FILE_PROD  = compose.prod.yaml
 MON_COMPOSE        = infrastructure/monitoring/compose.monitoring.yml
 ELK_COMPOSE        = infrastructure/elk-stack/compose.elk.yml
 ENV_FILE           = .env
-backend_env_file  = backend/.env
-frontend_env_file = frontend/.env
-ai_env_file = ai-service/.env
+backend_env_file  = apps/backend/.env
+frontend_env_file = apps/frontend/.env
+ai_env_file       = apps/ai-service/.env
 
 
 # short cmd
@@ -15,6 +15,9 @@ DN                     = docker network
 DV                     = docker volume
 PROJECT_NAME_DEV       = talentfit_dev
 PROJECT_NAME_PROD      = talentfit_prod
+PROMETHEUS_NET         = docker network create talentfit-prometheus-net
+SHARED_NET             =  docker network create talentfit-shared-net
+APP_NET                =  docker network create talentfit-app-net
 .DEFAULT_GOAL          := help
 
 # all files together = one compose project
@@ -26,9 +29,9 @@ DEV_APP       = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(COMPOSE
 DEV_MON       = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(MON_COMPOSE)
 DEV_ELK       = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_DEV) -f $(ELK_COMPOSE)
 
-PROD_COMPOSE  = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) $(PROD_COMPOSE_FILES)
+PROD_COMPOSE  = NGINX_HOST=frontend $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) $(PROD_COMPOSE_FILES)
 PROD_APP      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(COMPOSE_FILE_PROD)
-PROD_MON      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
+PROD_MON      = NGINX_HOST=frontend $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
 PROD_ELK      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(ELK_COMPOSE)
 
 
@@ -93,6 +96,11 @@ help: ## Show this help message
 	dev-elk-up dev-elk-down dev-elk-logs dev-elk-ps
 
 dev-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "============================================================="
 	@echo "══════════════════════════════════════════ "
 	@echo "development + monitoring + elk is starting..."
 	@echo "══════════════════════════════════════════ "
@@ -140,6 +148,11 @@ dev-re: dev-clean dev-up
 
 # app only
 dev-app-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "============================================================="
 	@$(DEV_APP) up --build -d --wait
 
 dev-app-down:
@@ -226,6 +239,11 @@ dev-elk-clean:
 	prod-elk-up prod-elk-down prod-elk-logs prod-elk-ps
 
 prod-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "=============================================================="
 	@echo "═════════════════════════════════════════════ "
 	@echo "production + monitoring + elk is starting..."
 	@echo "═════════════════════════════════════════════ "
@@ -273,6 +291,11 @@ prod-re: prod-clean prod-up
 
 # app only
 prod-app-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "=============================================================="
 	@$(PROD_APP) up --build -d --wait
 
 prod-app-down:
@@ -302,6 +325,16 @@ prod-mon-logs:
 
 prod-mon-ps:
 	@$(PROD_MON) ps
+
+prod-mon-clean:
+	@$(PROD_MON) down -v --remove-orphans --rmi all
+
+prod-mon-net:
+	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_PROD) --filter label=com.docker.compose.service=monitoring
+prod-mon-v:
+	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_PROD) --filter label=com.docker.compose.service=monitoring
+
+prod-mon-re: prod-mon-clean prod-mon-up
 
 # elk only
 prod-elk-up:

@@ -1,0 +1,65 @@
+groups:
+  - name: Talentfit_redis_alerts
+    rules:
+
+      # 1. Redis unreachable — exporter down or redis itself is down
+      # redis_up stays at 0 when the exporter is alive but Redis is not responding.
+      - alert: RedisDown
+        expr: |
+          up{job="redis"} == 0
+          or
+          redis_up == 0
+        for: 30s
+        labels:
+          severity: critical
+          layer: cache
+        annotations:
+          summary: "Redis is down on {{ $labels.instance }}"
+          description: "The Redis exporter reports that Redis is unreachable. Cache is unavailable."
+
+      # 2. Memory pressure — approaching the maxmemory limit
+      # The guard (redis_memory_max_bytes > 0) skips hosts running without a memory limit.
+      - alert: RedisHighMemoryUsage
+        expr: |
+          (
+            redis_memory_used_bytes /
+            (redis_memory_max_bytes > 0)
+          ) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          layer: cache
+        annotations:
+          summary: "Redis memory usage is high on {{ $labels.instance }}"
+          description: "Redis is using {{ $value | printf \"%.1f\" }}% of its configured maxmemory limit."
+
+      # 3. Key eviction active — maxmemory hit, LRU/LFU is dropping keys
+      - alert: RedisHighEviction
+        expr: |
+          increase(redis_evicted_keys_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          layer: cache
+        annotations:
+          summary: "Redis is evicting keys on {{ $labels.instance }}"
+          description: "Redis evicted {{ $value | printf \"%.0f\" }} keys in the last 5 minutes. Memory limit is under pressure and data may be lost."
+
+      # 4. Low hit ratio — most lookups miss the cache
+      # Counters are cumulative since Redis started, so give it a generous window.
+      - alert: RedisLowHitRatio
+        expr: |
+          (
+            sum(redis_keyspace_hits_total) /
+            (
+              sum(redis_keyspace_hits_total) +
+              sum(redis_keyspace_misses_total)
+            )
+          ) * 100 < 80
+        for: 30m
+        labels:
+          severity: warning
+          layer: cache
+        annotations:
+          summary: "Redis hit ratio is low on {{ $labels.instance }}"
+          description: "Key lookup hit ratio is {{ $value | printf \"%.1f\" }}%. The cache may be too small or data is not being reused."

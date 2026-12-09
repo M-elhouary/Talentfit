@@ -1,0 +1,9 @@
+node.name: logstash
+path.data: /usr/share/logstash/data
+
+pipeline.workers: 1
+
+config.reload.automatic: true
+config.reload.interval: 5s
+
+log.level: info
