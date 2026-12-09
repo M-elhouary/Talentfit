@@ -4,6 +4,7 @@ import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton, { type Theme } from "../assets/components/ThemeButton";
 import { secondaryButton } from "../assets/components/ui";
 import TalentDashboard from "../pages/TalentDashboard/TalentDashboard";
+import TalentDirectory from "../pages/TalentDirectory/TalentDirectory";
 import { TalentInterview } from "../pages/TalentDashboard/TalentWorkPages";
 import InterviewPreparation from "../pages/InterviewPreparation/InterviewPreparation";
 import Messages from "../pages/Messages/Messages";
@@ -113,13 +114,14 @@ export default function TalentLayout({ theme, onThemeChange, onToggleTheme }: { 
         {session.status === "ready" && (
           <>
             {pathname === talentRoutes.dashboard && <TalentDashboard understoodTopics={understoodTopics} />}
+            {pathname === talentRoutes.directory && <TalentDirectory />}
             {pathname === talentRoutes.interview && (legacyQuiz ? <TalentInterview key={legacyQuiz} topicId={legacyQuiz} /> : (
               <InterviewPreparation key={location.search} initialRole={role} understoodTopics={understoodTopics} onToggleUnderstood={toggleUnderstood} />
             ))}
             {pathname === talentRoutes.settings && <Settings email={session.email} theme={theme} onThemeChange={onThemeChange} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />}
             {publicId && <PublicTalentProfile key={publicId} talentId={publicId} onBack={() => {
               if (location.state?.fromTalent) navigate(-1);
-              else navigate(talentRoutes.dashboard, { replace: true });
+              else navigate(talentRoutes.directory, { replace: true });
             }} />}
             {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} understood={understoodTopics.includes(topicId)} onToggleUnderstood={() => toggleUnderstood(topicId)} />}
             {pathname === talentRoutes.profile && <TalentProfile />}
