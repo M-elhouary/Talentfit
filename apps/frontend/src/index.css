@@ -1,11 +1,22 @@
 @import "tailwindcss";
-@import "./layouts/stitch.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", monospace;
+  --animate-home-reveal: home-reveal 420ms ease-out both;
+
+  @keyframes home-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 
   --color-primary: #2563eb;
   --color-primary-tint: #eef0ff;
@@ -69,19 +80,19 @@
 }
 
 .dark {
-  --canvas: #0f172a;
-  --panel: #1e293b;
-  --inset: #162032;
-  --track: #334155;
-  --ink: #f8fafc;
-  --muted: #94a3b8;
-  --line: #1e293b;
-  --outline: #334155;
+  --canvas: var(--color-neutral-950);
+  --panel: var(--color-neutral-900);
+  --inset: #141414;
+  --track: var(--color-neutral-800);
+  --ink: var(--color-neutral-50);
+  --muted: var(--color-neutral-400);
+  --line: var(--color-neutral-800);
+  --outline: #404040;
   color-scheme: dark;
 }
 
 body {
-  @apply min-w-[320px] bg-canvas font-sans text-ink antialiased;
+  @apply min-w-[min(320px,100%)] bg-canvas font-sans text-ink antialiased;
 }
 
 @media (prefers-reduced-motion: no-preference) {
