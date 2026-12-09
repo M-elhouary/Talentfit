@@ -114,18 +114,22 @@ services:
       - talentfit-monitoring-net
     restart: unless-stopped
     environment:
-       - NGINX_HOST=nginx   # use "nginx" for the dev stack
+        # default "nginx" matches the dev stack container name;
+        # for the prod stack run monitoring with: NGINX_HOST=frontend make prod-mon-up
+        - NGINX_HOST=${NGINX_HOST:-nginx}
 
 
 networks:
   talentfit-prometheus-net:
     name: talentfit-prometheus-net
+    external: true
 
 
 
   talentfit-shared-net:
       name: talentfit-shared-net
       driver: bridge
+      external: true
 
 
   talentfit-monitoring-net:
@@ -136,6 +140,7 @@ networks:
   talentfit-app-net:
     name: talentfit-app-net
     driver: bridge
+    external: true
 
 volumes:
   prometheus_data:

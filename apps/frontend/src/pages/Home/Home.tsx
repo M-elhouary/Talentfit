@@ -1,127 +1,144 @@
-import { useState } from "react";
-import { ArrowRight, ChevronDown } from "lucide-react";
-import { publicFrame } from "../../layouts/PublicLayout";
-import { card, primaryButton, secondaryButton } from "../../assets/components/ui";
+import { Fragment, useState } from "react";
+import { ArrowRight, BookOpen, CircleAlert, CircleCheck } from "lucide-react";
+import { Link } from "react-router";
+import { homeFrame, homeScrollReveal } from "../../layouts/PublicLayout";
+import { primaryButton } from "../../assets/components/ui";
 
 const practiceExamples = [
   {
     topic: "React",
-    question: "How would you debounce a search request and clean up when the query changes?",
+    filename: "sample-prompt.ts",
+    question: "Why should you return a cleanup function from useEffect when subscribing to events or starting requests?",
     code: `useEffect(() => {
-  const timeout = setTimeout(() => {
-    fetchResults(query);
-  }, 250);
-
-  return () => clearTimeout(timeout);
-}, [query]);`,
-    explanation: "React clears the scheduled timer when the query changes. If a request has already started, cancel it separately with an AbortController.",
+  const controller = new AbortController();
+  fetch("/api/profile", { signal: controller.signal });
+  return () => controller.abort();
+}, []);`,
+    explanation: "React runs the cleanup when the effect runs again or the component unmounts. Use it to cancel pending requests or remove event listeners.",
   },
   {
     topic: "JavaScript",
-    question: "In what order do these three log statements run, and why?",
-    code: `console.log("start");
-
-Promise.resolve().then(() => {
-  console.log("promise");
-});
-
-console.log("end");`,
-    explanation: "The order is start, end, promise. The synchronous code runs first, then the promise callback runs as a microtask.",
+    filename: "event-loop.js",
+    question: "In what order do synchronous logs, Promise callbacks, and setTimeout callbacks execute?",
+    code: `console.log("1");
+setTimeout(() => console.log("2"), 0);
+Promise.resolve().then(() => console.log("3"));
+console.log("4");`,
+    explanation: "The output is 1, 4, 3, 2. Synchronous code runs first, then the Promise callback, then the timer callback.",
   },
   {
     topic: "SQL",
-    question: "How do you count orders per customer and still include customers with no orders?",
-    code: `SELECT c.id, COUNT(o.id) AS order_count
-FROM customers AS c
-LEFT JOIN orders AS o
-  ON o.customer_id = c.id
-GROUP BY c.id;`,
-    explanation: "The left join keeps every customer. Counting the order ID skips NULL, so customers without orders get a count of zero.",
+    filename: "orders-index.sql",
+    question: "Why does the column order in a composite B-tree index matter for filtered and sorted queries?",
+    code: `CREATE INDEX idx_orders_user_date
+ON orders (user_id, created_at DESC);`,
+    explanation: "Putting user_id first lets the database find one user’s rows together. The created_at column then gives those rows in the requested date order.",
   },
   {
     topic: "Git",
-    question: "If you edit a file again after staging it, which version goes into the commit?",
-    code: `git add app.ts
-# Make another edit to app.ts
-git commit -m "Update app"`,
-    explanation: "The commit records the version staged by git add. The later edit stays in your working tree. Run git add app.ts again before committing if you want to include that edit.",
+    filename: "feature-branch.sh",
+    question: "When should a team prefer git rebase over git merge on a local feature branch?",
+    code: `git switch feature/auth
+git fetch origin
+git rebase origin/main`,
+    explanation: "Rebase replays your local commits onto the latest main branch to keep a linear history. Use merge when you want to preserve how branches diverged, and avoid rebasing commits that teammates already use.",
   },
 ];
 
-const practiceTips = [
+const checklist = [
   {
     title: "Clarify the prompt",
-    text: "Restate what the solution needs to do. If a requirement changes your approach, say what you’re assuming.",
+    text: "Confirm constraints, inputs, and expected behavior before writing code.",
   },
   {
     title: "Explain your choices",
-    text: "Name one alternative. Explain why your approach fits the problem and what you give up by choosing it.",
+    text: "Walk through trade-offs, time complexity, and why your approach fits the problem.",
   },
   {
     title: "Test an edge case",
-    text: "Walk through one input that could break your solution. Explain what you expect to happen and why.",
+    text: "Check empty inputs, race conditions, or boundary values aloud.",
   },
 ];
 
+// The captured words and strings stay in the result when the code is split.
+const highlightedTokens = /("[^"\n]*"|\b(?:useEffect|const|new|AbortController|return|Promise|CREATE INDEX|ON|DESC|git)\b)/g;
+const headlineWords = "Prepare for your next technical interview.".split(" ");
+
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col bg-canvas">
-      <section aria-labelledby="home-title" className="border-b border-line">
-        <div className={publicFrame + " grid gap-10 py-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-14 lg:py-16 xl:gap-20"}>
-          <div>
-            <h1 id="home-title" className="max-w-[16ch] text-4xl leading-[1.06] font-semibold tracking-[-0.045em] lg:text-[clamp(3rem,4vw,4.25rem)]">
-              Practice for your next technical interview.
+    <main id="top" className="flex-1">
+      <section aria-labelledby="home-title" className="border-b border-neutral-200 dark:border-neutral-800">
+        <div className={homeFrame + " py-12 sm:py-16 lg:pt-20"}>
+          <div className="mx-auto max-w-5xl text-center">
+            <h1 id="home-title" className="mx-auto max-w-[19ch] text-4xl leading-[1.04] font-bold tracking-tight text-balance sm:text-5xl lg:text-[clamp(4rem,6vw,5rem)] lg:tracking-[-0.055em]">
+              {headlineWords.map((word, index) => (
+                <Fragment key={word}>
+                  <span className="inline-block motion-safe:animate-home-reveal" style={{ animationDelay: `${index * 70}ms` }}>
+                    {word}
+                  </span>{" "}
+                </Fragment>
+              ))}
             </h1>
-            <p className="mt-6 max-w-lg text-lg leading-8 text-muted">
-              Work through real technical questions, explain your reasoning, and learn what to check before your next interview.
+            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-pretty text-neutral-600 sm:text-lg lg:mt-6 motion-safe:animate-home-reveal motion-safe:[animation-delay:420ms] dark:text-neutral-400">
+              Practice technical questions, improve your answers, and build confidence for your next interview.
             </p>
-            <a href="#practice-example" className={primaryButton + " mt-8 min-h-11 px-5"}>
-              Try a practice question
-              <ArrowRight size={16} aria-hidden="true" />
-            </a>
+            <div className="mt-7 flex flex-wrap justify-center gap-3 lg:mt-8 motion-safe:animate-home-reveal motion-safe:[animation-delay:520ms] focus-within:animate-none">
+              <a href="#practice-example" className={primaryButton + " min-h-11 px-5"}>
+                Start practicing <ArrowRight size={16} aria-hidden="true" />
+              </a>
+              <Link to="/sign-up" className="inline-flex min-h-11 items-center rounded-md border border-neutral-200 px-5 text-sm font-medium hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900">
+                Create account
+              </Link>
+            </div>
           </div>
 
-          <PracticeExample />
+          <div className="mx-auto mt-7 max-w-5xl lg:mt-9 motion-safe:animate-home-reveal motion-safe:[animation-delay:620ms] focus-within:animate-none">
+            <h2 id="practice-example-title" className="mb-3 text-sm font-semibold">Practice questions</h2>
+            <PracticeExample />
+          </div>
         </div>
       </section>
 
-      <section id="practice-tips" aria-labelledby="practice-tips-title" tabIndex={-1} className="scroll-mt-6">
-        <div className={publicFrame + " py-9 lg:py-11"}>
-          <h2 id="practice-tips-title" className="text-subhead">A checklist for your next answer</h2>
-          <ul className="mt-6 grid gap-6 md:grid-cols-3 lg:gap-10">
-            {practiceTips.map((tip) => (
-              <li key={tip.title} className="border-l border-outline pl-5">
-                <h3 className="font-semibold">{tip.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted">{tip.text}</p>
+      <section id="practice-tips" aria-labelledby="practice-tips-title" tabIndex={-1} className="scroll-mt-6 border-b border-neutral-200 dark:border-neutral-800">
+        <div data-home-reveal="pending" className={homeFrame + " py-12 md:py-16 " + homeScrollReveal}>
+          <h2 id="practice-tips-title" className="text-subhead">Interview checklist</h2>
+          <ul className="mt-6 grid gap-6 md:mt-8 md:grid-cols-3 md:gap-8 xl:gap-12">
+            {checklist.map((item) => (
+              <li key={item.title} className="border-t border-neutral-200 pt-4 dark:border-neutral-800">
+                <h3 className="font-semibold">{item.title}</h3>
+                <p className="mt-2 max-w-sm text-sm leading-6 text-neutral-600 dark:text-neutral-400">{item.text}</p>
               </li>
             ))}
           </ul>
         </div>
       </section>
 
-      <section aria-labelledby="sample-feedback-title" className="border-t border-line">
-        <div className={publicFrame + " py-10 lg:py-14"}>
+      <section aria-labelledby="sample-feedback-title" className="bg-neutral-50 dark:bg-neutral-950">
+        <div data-home-reveal="pending" className={homeFrame + " py-12 md:py-16 " + homeScrollReveal}>
           <h2 id="sample-feedback-title" className="text-subhead">Sample interview feedback</h2>
-          <p className="mt-3 text-sm leading-6 text-muted">
-            How would you debounce a search request in React when the user types?
+          <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+            How would you optimize a slow SQL query filtering by <code>user_id</code> and sorting by <code>created_at</code>?
           </p>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:gap-6">
-            <div className={card + " p-5 sm:p-6 dark:border-outline"}>
-              <h3 className="font-semibold">Candidate answer</h3>
-              <blockquote className="mt-3 text-sm leading-6 text-muted">
-                “I’d start a 250 ms timer in an effect whenever the search query changes. I’d clear the timer in the effect cleanup so quick keystrokes don’t each send a request.”
+          <div className="mt-7 grid gap-7 md:grid-cols-2 md:gap-10 xl:gap-16">
+            <div className="rounded-md border border-neutral-200 bg-white p-5 sm:p-6 dark:border-neutral-800 dark:bg-neutral-900">
+              <h3 className="text-sm font-semibold">Candidate answer</h3>
+              <blockquote className="mt-3 max-w-xl text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                “I would add an index covering <code>user_id</code> and <code>created_at</code> so the database can find the user’s rows directly.”
               </blockquote>
             </div>
 
-            <div className="rounded-md border border-accent/40 bg-accent-tint p-5 sm:p-6 dark:bg-panel">
-              <h3 className="font-semibold text-on-accent-tint dark:text-violet-300">What worked</h3>
-              <p className="mt-2 text-sm leading-6 text-muted">
-                Clearing the timer cancels a search that hasn’t started when the query changes again.
+            <div className="min-w-0">
+              <h3 className="flex items-center gap-2 text-sm font-semibold">
+                <CircleCheck size={16} className="text-on-success-tint dark:text-success" aria-hidden="true" /> What worked
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                A composite index can support both filtering and sorting.
               </p>
-              <h3 className="mt-4 font-semibold text-on-accent-tint dark:text-violet-300">What to improve</h3>
-              <p className="mt-2 text-sm leading-6 text-muted">
-                Explain what happens once a request is already running. Pass an <code className="font-mono wrap-anywhere">AbortController</code>’s signal to <code className="font-mono">fetch</code>, then abort the pending request in cleanup when the query changes.
+              <h3 className="mt-4 flex items-center gap-2 border-t border-neutral-200 pt-4 text-sm font-semibold dark:border-neutral-800">
+                <CircleAlert size={16} className="text-on-warning-tint dark:text-amber-300" aria-hidden="true" /> What to improve
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                Specify <code>user_id</code> first and <code>created_at DESC</code> second. Verify the plan with <code>EXPLAIN ANALYZE</code>.
               </p>
             </div>
           </div>
@@ -135,43 +152,43 @@ function PracticeExample() {
   const [example, setExample] = useState(practiceExamples[0]);
 
   return (
-    <section
-      id="practice-example"
-      aria-labelledby="practice-example-title"
-      tabIndex={-1}
-      className={card + " min-w-0 scroll-mt-6 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-7">
-        <h2 id="practice-example-title" className="font-semibold">Practice questions</h2>
-        <div role="group" aria-label="Choose a topic" className="flex flex-wrap gap-1 rounded-md bg-inset p-1">
+    <section id="practice-example" aria-labelledby="practice-example-title" tabIndex={-1} className="min-w-0 scroll-mt-14 rounded-lg border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
+      <div className="flex min-h-14 items-center justify-between gap-3 rounded-t-lg border-b border-neutral-200 bg-neutral-50 px-3 py-2 sm:px-5 dark:border-neutral-800 dark:bg-neutral-900">
+        <div role="group" aria-label="Technical topics" className="flex flex-wrap gap-1">
           {practiceExamples.map((item) => (
             <button
               key={item.topic}
               type="button"
               aria-pressed={example.topic === item.topic}
               onClick={() => setExample(item)}
-              className="cursor-pointer rounded-sm px-2.5 py-1.5 text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-panel aria-pressed:text-ink"
+              className="min-h-9 cursor-pointer rounded-md px-2 text-xs font-medium text-neutral-600 hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-neutral-200 aria-pressed:text-neutral-950 sm:px-3 sm:text-sm dark:text-neutral-400 dark:hover:text-white dark:aria-pressed:bg-neutral-800 dark:aria-pressed:text-white"
             >
               {item.topic}
             </button>
           ))}
         </div>
+        <span className="hidden font-mono text-xs text-neutral-500 sm:block dark:text-neutral-400" aria-hidden="true">{example.filename}</span>
       </div>
 
-      <div className="px-5 py-6 sm:px-7">
+      <div className="p-4 sm:p-7">
         <div aria-live="polite">
-          <h3 className="min-h-14 max-w-xl text-title leading-7">{example.question}</h3>
-          <pre className="mt-4 min-h-51 rounded-md border border-line bg-inset p-4 font-mono text-sm leading-6 whitespace-pre-wrap wrap-anywhere sm:p-5">
-            <code>{example.code}</code>
+          <h3 className="max-w-xl text-base leading-relaxed font-semibold sm:text-lg">{example.question}</h3>
+          <pre tabIndex={0} aria-label="Code example" className="mt-5 min-h-[10.5rem] overflow-x-auto rounded-md border border-neutral-200 bg-neutral-50 p-4 font-mono text-xs leading-6 whitespace-pre-wrap wrap-anywhere sm:p-5 sm:text-sm dark:border-neutral-800 dark:bg-neutral-900">
+            <code>{example.code.split(highlightedTokens).map((token, index) => {
+              if (index % 2 === 0) return token;
+
+              const color = token.startsWith('"') ? "text-emerald-700 dark:text-emerald-300" : "text-blue-700 dark:text-blue-300";
+              return <span key={index} className={color}>{token}</span>;
+            })}</code>
           </pre>
         </div>
         <details key={example.topic} className="group mt-5">
-          <summary className={secondaryButton + " min-h-11 w-fit cursor-pointer list-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden"}>
+          <summary className="inline-flex min-h-10 w-fit cursor-pointer list-none items-center gap-2 rounded-md border border-neutral-200 px-3 text-sm font-medium hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900 [&::-webkit-details-marker]:hidden">
+            <BookOpen size={16} aria-hidden="true" />
             <span className="group-open:hidden">Show explanation</span>
             <span className="hidden group-open:inline">Hide explanation</span>
-            <ChevronDown size={16} className="group-open:rotate-180" aria-hidden="true" />
           </summary>
-          <p className="mt-4 max-w-xl border-l-2 border-primary/35 pl-4 text-sm leading-6 text-muted dark:border-blue-400/45">
+          <p className="mt-4 border-t border-neutral-200 pt-4 text-sm leading-6 text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
             {example.explanation}
           </p>
         </details>

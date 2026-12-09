@@ -2,6 +2,7 @@ export const talentFrame = "w-full px-4 sm:px-6 lg:px-[clamp(2rem,3vw,4rem)]";
 
 export const talentRoutes = {
   dashboard: "/talent/dashboard",
+  directory: "/talent/directory",
   interview: "/talent/interview",
   messages: "/talent/messages",
   profile: "/talent/profile",
@@ -16,7 +17,7 @@ export function talentPath(pathname: string) {
 
 export function isTalentPage(pathname: string) {
   const path = talentPath(pathname);
-  return path === talentRoutes.dashboard || path === talentRoutes.interview ||
+  return path === talentRoutes.dashboard || path === talentRoutes.directory || path === talentRoutes.interview ||
     path === talentRoutes.messages || path === talentRoutes.profile || path === talentRoutes.settings ||
     Boolean(publicTalentId(path) || trainingTopicId(path));
 }
@@ -34,7 +35,7 @@ function routeId(pathname: string, prefix: string) {
 
 export function publicTalentId(pathname: string) {
   const id = routeId(pathname, "/talent/");
-  return id && !["dashboard", "interview", "profile", "settings", "messages"].includes(id) ? id : null;
+  return id && !["dashboard", "directory", "interview", "profile", "settings", "messages"].includes(id) ? id : null;
 }
 
 export function trainingTopicId(pathname: string) {

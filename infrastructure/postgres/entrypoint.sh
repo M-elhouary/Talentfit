@@ -7,15 +7,18 @@ set -e
 
 echo "Starting PostgreSQL..."
 
+mkdir -p /var/log/postgresql
+chown postgres:postgres /var/log/postgresql
+
 # Start PostgreSQL using the original entrypoint in background, so init
 # scripts run against a live server on *every* start. Official
 # /docker-entrypoint-initdb.d only runs on first init (empty data dir),
 # which would leave rotated APP_DB_PASSWORD values stale.
 # That is why we re-run init scripts here, idempotently.
 if [ -x "/usr/local/bin/docker-entrypoint.sh" ]; then
-  /usr/local/bin/docker-entrypoint.sh postgres &
+  /usr/local/bin/docker-entrypoint.sh "$@" &
 else
-  postgres &
+  postgres "$@" &
 fi
 PG_PID=$!
 

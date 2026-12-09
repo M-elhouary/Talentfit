@@ -1,0 +1,59 @@
+groups:
+  - name: Talentfit_backend_alerts
+    rules:
+
+      # 1. Backend liveness probe failing — service is down or unreachable
+      - alert: BackendDown
+        expr: |
+          app_service_up{service="backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          layer: backend
+        annotations:
+          summary: "Backend service is down"
+          description: "The /health/live probe on the backend has stopped returning 2xx. The service is likely unreachable or crashing."
+
+      # 2. Backend readiness failing — a dependency (Postgres or Redis) is down
+      # The exporter maps a 503 from /health/ready to readiness failure.
+      - alert: BackendNotReady
+        expr: |
+          app_service_up{service="backend_ready"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          layer: backend
+        annotations:
+          summary: "Backend is not ready"
+          description: "The /health/ready probe on the backend is failing. A dependency (Postgres or Redis) may be down or unreachable."
+
+      # 3. Elevated 5xx error rate on backend API routes
+      - alert: BackendHighErrorRate
+        expr: |
+          (
+            sum(rate(app_http_requests_total{layer="backend", status=~"5.."}[5m]))
+            /
+            sum(rate(app_http_requests_total{layer="backend"}[5m]))
+          ) * 100 > 10
+        for: 5m
+        labels:
+          severity: warning
+          layer: backend
+        annotations:
+          summary: "High backend error rate"
+          description: "More than 10% of backend API requests are returning 5xx. Current error rate: {{ $value | printf \"%.1f\" }}%."
+
+      # 4. Slow backend responses — p95 upstream time is high
+      # Uses upstream time so nginx overhead is excluded.
+      - alert: BackendHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(app_http_upstream_duration_seconds_bucket{layer="backend"}[5m])) by (le)
+          ) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          layer: backend
+        annotations:
+          summary: "High backend latency"
+          description: "p95 backend upstream response time is {{ $value | printf \"%.2f\" }}s (threshold 1.0s)."

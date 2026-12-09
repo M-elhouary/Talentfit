@@ -1,0 +1,47 @@
+groups:
+  - name: Talentfit_frontend_alerts
+    rules:
+
+      # 1. nginx (which serves the frontend build) is down
+      # Either signal is enough: the stub_status gauge, or the /health/live
+      # probe on port 80 (served by nginx itself, independent of the backend).
+      - alert: FrontendDown
+        expr: |
+          nginx_up == 0
+          or
+          app_service_up{service="nginx"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          layer: frontend
+        annotations:
+          summary: "Frontend is down"
+          description: "nginx stub_status is unreachable, so the frontend build is not being served."
+
+      # 2. Broken static assets — missing or failing builds
+      # The frontend layer only serves nginx static files, so any 4xx/5xx there is a real failure.
+      - alert: FrontendAssetErrors
+        expr: |
+          sum(rate(app_http_requests_total{layer="frontend", status!~"2.."}[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          layer: frontend
+        annotations:
+          summary: "Frontend is returning errors"
+          description: "Static frontend requests are failing (4xx/5xx). A build asset may be missing or corrupted."
+
+      # 3. Slow frontend delivery — p95 total request time is high
+      # Frontend has no upstream (nginx serves static files), so total request time is used.
+      - alert: FrontendHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(app_http_request_duration_seconds_bucket{layer="frontend"}[5m])) by (le)
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          layer: frontend
+        annotations:
+          summary: "Frontend responses are slow"
+          description: "p95 frontend request time is {{ $value | printf \"%.2f\" }}s (threshold 0.5s)."

@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => {
     envDir: frontendDirectory,
     plugins: [react(), tailwindcss()],
     server: {
+      // this for local development
+      // allow this domain  without redirect t
+      allowedHosts: ["localhost", "talentfit.tech"],
       proxy: {
         "/api": apiProxyTarget,
       },

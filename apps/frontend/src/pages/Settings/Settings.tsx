@@ -60,70 +60,70 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
   }
 
   return (
-    <main className="stitch-page" tabIndex={-1}>
+    <main className="flex min-w-0 flex-col gap-6 px-6 py-8" tabIndex={-1}>
       <div>
-        <h1 className="text-stitch-heading">Settings</h1>
+        <h1 className="text-headline">Settings</h1>
         <p className="text-sm text-muted">Manage your account, security, and appearance.</p>
       </div>
-      <section className="stitch-card flex flex-col gap-4">
-        <h2 className="text-stitch-title">Account</h2>
-        <form className="flex items-end justify-between gap-4" onSubmit={(event) => {
+      <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
+        <h2 className="text-title">Account</h2>
+        <form className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4" onSubmit={(event) => {
           event.preventDefault();
           setNotice({ text: "Email changes are unavailable.", error: true });
         }}>
           <label className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-stitch-label">Email address</span>
-            <input type="email" required defaultValue={email} autoComplete="email" className="stitch-field" />
+            <span className="text-xs font-medium tracking-[0.1px]">Email address</span>
+            <input type="email" required defaultValue={email} autoComplete="email" className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
           </label>
-          <button type="submit" className="stitch-button stitch-secondary">Change email</button>
+          <button type="submit" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track self-start sm:self-auto">Change email</button>
         </form>
       </section>
 
-      <section className="stitch-card flex flex-col gap-4">
-        <h2 className="text-stitch-title">Security</h2>
-        <div className="flex items-center justify-between gap-4 py-1">
-          <div><p className="text-stitch-title-sm">Password</p><p className="text-stitch-small text-muted">Update your password to keep your account secure.</p></div>
-          <button type="button" className="stitch-button stitch-secondary" onClick={() => openDialog("password")}>Change password</button>
+      <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
+        <h2 className="text-title">Security</h2>
+        <div className="flex flex-col items-start gap-3 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Password</p><p className="text-[13px]/[18px] text-muted">Update your password to keep your account secure.</p></div>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => openDialog("password")}>Change password</button>
         </div>
-        <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
-          <div><p className="text-stitch-title-sm">Session</p><p className="text-stitch-small text-muted">Sign out of TalentFit on this device.</p></div>
-          <button type="button" className="stitch-button stitch-secondary" onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
+        <div className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Session</p><p className="text-[13px]/[18px] text-muted">Sign out of TalentFit on this device.</p></div>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
         </div>
-        {signOutError && <p role="alert" className="text-stitch-small text-error">{signOutError}</p>}
+        {signOutError && <p role="alert" className="text-[13px]/[18px] text-error">{signOutError}</p>}
       </section>
 
-      <section className="stitch-card flex flex-col gap-4">
-        <div><h2 className="text-stitch-title">Appearance</h2><p className="text-stitch-small text-muted">Choose how TalentFit looks on this device.</p></div>
-        <div className="flex gap-2">
+      <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
+        <div><h2 className="text-title">Appearance</h2><p className="text-[13px]/[18px] text-muted">Choose how TalentFit looks on this device.</p></div>
+        <div className="flex flex-wrap gap-2">
           {themes.map(({ value, label, Icon }) => (
             <button type="button" key={value} aria-pressed={theme === value} onClick={() => chooseTheme(value)}
-              className={`stitch-button flex-1 gap-1 border ${theme === value ? "border-primary bg-primary-tint text-on-primary-tint" : "border-line text-muted hover:border-primary"}`}>
+              className={`inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 flex-1 gap-1 border ${theme === value ? "border-primary bg-primary-tint text-on-primary-tint" : "border-line text-muted hover:border-primary"}`}>
               <Icon size={16} /> {label}
             </button>
           ))}
         </div>
       </section>
 
-      <section className="stitch-card flex flex-col gap-4 border-error/40">
-        <h2 className="text-stitch-title text-on-error-tint dark:text-error">Danger zone</h2>
-        <div className="flex items-center justify-between gap-4 py-1">
-          <div><p className="text-stitch-title-sm">Désactiver temporairement le compte</p><p className="text-stitch-small text-muted">Hide your profile and pause notifications until you sign back in.</p></div>
-          <button type="button" className="stitch-button border border-warning/30 bg-warning-tint text-on-warning-tint hover:opacity-90" onClick={() => openDialog("deactivate")}>Désactiver</button>
+      <section className="rounded-md border bg-panel p-6 flex flex-col gap-4 border-error/40">
+        <h2 className="text-title text-on-error-tint dark:text-error">Danger zone</h2>
+        <div className="flex flex-col items-start gap-3 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Désactiver temporairement le compte</p><p className="text-[13px]/[18px] text-muted">Hide your profile and pause notifications until you sign back in.</p></div>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-warning/30 bg-warning-tint text-on-warning-tint hover:opacity-90" onClick={() => openDialog("deactivate")}>Désactiver</button>
         </div>
-        <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
-          <div><p className="text-stitch-title-sm">Delete account</p><p className="text-stitch-small text-muted">Permanently delete your account, interview history, and messages.</p></div>
-          <button type="button" className="stitch-button border border-error/30 bg-error-tint text-on-error-tint hover:bg-error hover:text-neutral-950" onClick={() => openDialog("delete")}>Delete account</button>
+        <div className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Delete account</p><p className="text-[13px]/[18px] text-muted">Permanently delete your account, interview history, and messages.</p></div>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-error/30 bg-error-tint text-on-error-tint hover:bg-error hover:text-neutral-950" onClick={() => openDialog("delete")}>Delete account</button>
         </div>
       </section>
 
-      <dialog ref={dialog} role={action === "password" ? "dialog" : "alertdialog"} className="stitch-dialog" aria-labelledby="account-dialog-title" aria-describedby="account-dialog-description">
-        <h2 id="account-dialog-title" className="mb-4 text-stitch-title">{selectedAction.title}</h2>
+      <dialog ref={dialog} role={action === "password" ? "dialog" : "alertdialog"} className="m-auto w-full max-w-md rounded-md border border-outline bg-panel p-6 text-ink backdrop:bg-slate-900/60" aria-labelledby="account-dialog-title" aria-describedby="account-dialog-description">
+        <h2 id="account-dialog-title" className="mb-4 text-title">{selectedAction.title}</h2>
         <p id="account-dialog-description" className="mb-4 text-sm text-muted">{selectedAction.description}</p>
-        {confirmationError && <p role="alert" className="mb-4 rounded-md bg-error-tint p-2 text-stitch-small text-on-error-tint">{confirmationError}</p>}
+        {confirmationError && <p role="alert" className="mb-4 rounded-md bg-error-tint p-2 text-[13px]/[18px] text-on-error-tint">{confirmationError}</p>}
         <div className="flex justify-end gap-2">
-          <button type="button" className="stitch-button stitch-secondary" onClick={() => dialog.current?.close()}>{action === "password" ? "Close" : "Cancel"}</button>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => dialog.current?.close()}>{action === "password" ? "Close" : "Cancel"}</button>
           {action !== "password" && (
-            <button type="button" className={`stitch-button ${action === "delete" ? "bg-error text-neutral-950" : "bg-warning text-neutral-950"}`} onClick={() => {
+            <button type="button" className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${action === "delete" ? "bg-error text-neutral-950" : "bg-warning text-neutral-950"}`} onClick={() => {
               setConfirmationError(action === "delete" ? "Account deletion is unavailable. Your account was not deleted." : "Deactivation is unavailable. Your account is still active.");
             }}>
               {selectedAction.confirm}
@@ -132,7 +132,7 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
         </div>
       </dialog>
 
-      {notice && <div className="stitch-toast" role={notice.error ? "alert" : "status"}>
+      {notice && <div className="fixed right-6 bottom-6 z-50 flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-[13px]/[18px] text-canvas shadow-md dark:bg-track dark:text-ink" role={notice.error ? "alert" : "status"}>
         {notice.error ? <CircleAlert size={16} className="text-error" /> : <CircleCheck size={16} className="text-success" />} {notice.text}
       </div>}
     </main>

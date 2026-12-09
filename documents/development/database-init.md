@@ -246,7 +246,9 @@ $$;
 
 ## 4. Environment Variables Required
 
-These must be set in `.env` at the project root. The `db` service reads them:
+Set database credentials in `apps/backend/.env`; the `db` service reads that
+service file. Compose port mappings such as `POSTGRES_HOST_PORT` belong in the
+root `.env`:
 
 | Variable | Example | Used by | Purpose |
 |----------|---------|---------|---------|
@@ -261,31 +263,30 @@ These must be set in `.env` at the project root. The `db` service reads them:
 > [!CAUTION]
 > Never use the default `change_me` passwords in any deployed environment. Generate strong passwords with: `openssl rand -hex 32`
 
-The backend (inside Compose) needs `DATABASE_URL` using the **internal** port:
+Set `DATABASE_URL` in `apps/backend/.env` to use the **internal** Docker network:
 
 ```
 DATABASE_URL=postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@db:${POSTGRES_PORT}/${POSTGRES_DB}
 ```
 
-For tools running on the **host** (e.g. Prisma Studio, local backend), `.env` uses
-`localhost:${POSTGRES_HOST_PORT}` instead. Compose overrides `DATABASE_URL` for the
-backend container, so the two URLs can safely differ.
+For tools running on the **host** (e.g. Prisma Studio or a local backend), change
+`DATABASE_URL` in `apps/backend/.env` to use
+`localhost:${POSTGRES_HOST_PORT}` while running the tool.
 
 ---
 
 ## 5. How Docker Compose Wires It Together
 
-In both `compose.yaml` and `compose.dev.yaml`, the `db` service is configured as:
+Both Compose configurations load database credentials from the backend service
+environment file:
 
 ```yaml
 db:
   image: postgres:18-alpine
-  environment:
-    POSTGRES_DB: ${POSTGRES_DB}
-    POSTGRES_USER: ${POSTGRES_USER}
-    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    APP_DB_USER: ${APP_DB_USER:?Set APP_DB_USER in .env}
-    APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
+  env_file:
+    - ./apps/backend/.env
+  ports:
+    - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:${POSTGRES_PORT}"
   volumes:
     - postgres_data:/var/lib/postgresql                          # Persistent data
     - ./infrastructure/postgres/entrypoint.sh:/entrypoint.sh:ro  # Custom bootstrap
@@ -370,9 +371,10 @@ To make migrations run automatically before the server starts, modify the backen
 ### Development Environment
 
 ```bash
-# 1. Make sure you have .env configured
+# 1. Configure shared Compose settings and backend credentials
 cp .env.example .env
-# Edit .env — set real passwords for POSTGRES_PASSWORD and APP_DB_PASSWORD
+cp apps/backend/.env.example apps/backend/.env
+# Set real passwords in apps/backend/.env
 
 # 2. Start all services (builds images on first run)
 docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
@@ -392,9 +394,9 @@ curl -i http://localhost:8081/api/health
 ### Production Environment
 
 ```bash
-# 1. Ensure .env is configured with strong passwords
+# 1. Ensure .env and apps/backend/.env are configured with strong passwords
 # 2. Start services
-docker compose -f compose.yaml up -d --build --wait
+docker compose -f compose.prod.yaml up -d --build --wait
 
 # 3. Run migrations
 docker compose -f compose.yaml exec backend \
@@ -441,7 +443,8 @@ When deploying to a new environment with no existing database:
 ```bash
 # 1. Configure environment
 cp .env.example .env
-# Edit .env with real passwords:
+cp apps/backend/.env.example apps/backend/.env
+# Edit apps/backend/.env with real passwords:
 #   POSTGRES_PASSWORD=<openssl rand -hex 32>
 #   APP_DB_PASSWORD=<openssl rand -hex 32>
 
@@ -530,7 +533,7 @@ docker compose -p talentfit_dev -f compose.dev.yaml logs db
 ```
 
 **Common causes:**
-- Missing `.env` variables → logs show `ERROR: APP_DB_USER is required`
+- Missing `apps/backend/.env` variables → logs show `ERROR: APP_DB_USER is required`
 - Incorrect `POSTGRES_PASSWORD` → Postgres refuses connections during init
 
 ### Migration errors
@@ -545,7 +548,7 @@ docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
 
 **Common causes:**
 - Database not ready yet → wait for healthcheck to pass
-- `DATABASE_URL` wrong → check that `APP_DB_USER`, `APP_DB_PASSWORD`, `POSTGRES_DB` match between `.env` and what the init scripts created
+- `DATABASE_URL` wrong → check that `APP_DB_USER`, `APP_DB_PASSWORD`, `POSTGRES_DB` in `apps/backend/.env` match what the init scripts created
 - Migration conflict → consult the backend/DB team
 
 ### Cannot connect to database
@@ -563,13 +566,13 @@ docker compose -p talentfit_dev -f compose.dev.yaml exec db \
 ### Port already in use
 
 If port 5432 is taken by a local Postgres installation, change **only** the host
-side port in `.env` (e.g. `POSTGRES_HOST_PORT=5433`) and restart the stack.
+side port in the root `.env` (e.g. `POSTGRES_HOST_PORT=5433`) and restart the stack.
 `POSTGRES_PORT` must stay `5432` because that is the port the postgres image
 listens on inside the container; changing it breaks the backend's internal
 connections and the healthcheck.
 
 ```bash
-# .env
+# Root .env
 POSTGRES_PORT=5432        # container / Docker-network port, keep as is
 POSTGRES_HOST_PORT=5433   # host port, free on your machine
 
@@ -590,9 +593,10 @@ leave `POSTGRES_HOST_PORT=5432`.
 | [`infrastructure/postgres/init/00-init.sql`](../../infrastructure/postgres/init/00-init.sql) | DB/Security | Installs `pgcrypto` extension, hardens schema permissions | Every `db` container start (idempotent) |
 | [`apps/backend/prisma/schema.prisma`](../../apps/backend/prisma/schema.prisma) | DB/Backend | Source of truth for all application tables | Used by `prisma migrate` commands |
 | [`apps/backend/prisma/migrations/`](../../apps/backend/prisma/migrations/) | DB/Backend | Versioned SQL migration files | Applied by `prisma migrate deploy` |
-| [`.env.example`](../../.env.example) | Shared | Template for required environment variables | Reference only |
+| [`.env.example`](../../.env.example) | Shared | Template for Compose-wide settings | Reference only |
+| [`apps/backend/.env.example`](../../apps/backend/.env.example) | Backend | Template for database and backend settings | Reference only |
 | [`compose.dev.yaml`](../../compose.dev.yaml) | Infra | Development Docker Compose — wires volumes and env vars | `docker compose up` |
-| [`compose.yaml`](../../compose.yaml) | Infra | Production Docker Compose | `docker compose up` |
+| [`compose.prod.yaml`](../../compose.prod.yaml) | Infra | Production Docker Compose | `docker compose up` |
 
 ---
 
@@ -601,7 +605,8 @@ leave `POSTGRES_HOST_PORT=5432`.
 ```bash
 # ─── DEVELOPMENT ───────────────────────────────────────────────
 # First time
-cp .env.example .env                          # Configure passwords
+cp .env.example .env                          # Configure shared Compose settings
+cp apps/backend/.env.example apps/backend/.env # Configure database credentials
 docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
 docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
   npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
