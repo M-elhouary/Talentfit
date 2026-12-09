@@ -92,8 +92,8 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
   }
 
   return (
-    <div ref={layout} className={"flex min-h-dvh flex-col " + (isHome ? "bg-white text-neutral-950 dark:bg-neutral-950 dark:text-neutral-50" : "")}>
-      <header className="border-b border-neutral-200 bg-white text-neutral-950 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-50">
+    <div ref={layout} className={"flex min-h-dvh flex-col " + (isHome ? "bg-white text-neutral-950 dark:bg-canvas dark:text-ink" : "")}>
+      <header className={isHome ? "border-b border-neutral-200 dark:border-neutral-800" : "border-b border-line"}>
         <div className={"flex min-h-18 w-full flex-wrap items-center justify-between gap-1 px-6 py-3 sm:gap-4 lg:px-8 " + (isHome ? "motion-safe:animate-home-reveal focus-within:animate-none" : "")}>
           <BrandLink compact />
           <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3">
