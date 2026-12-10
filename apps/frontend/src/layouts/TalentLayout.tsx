@@ -118,7 +118,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
               <InterviewPreparation key={location.search} initialRole={role} understoodTopics={understoodTopics} onToggleUnderstood={toggleUnderstood} />
             ))}
             {pathname === talentRoutes.settings && <Settings email={session.email} theme={theme} onThemeChange={onThemeChange} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />}
-            {publicId && <PublicTalentProfile key={publicId} talentId={publicId} onBack={() => {
+            {publicId && <PublicTalentProfile key={publicId} talentId={publicId} canAddFriend={publicId.toLowerCase() !== session.id.toLowerCase()} onBack={() => {
               if (location.state?.fromTalent) navigate(-1);
               else navigate(talentRoutes.directory, { replace: true });
             }} />}

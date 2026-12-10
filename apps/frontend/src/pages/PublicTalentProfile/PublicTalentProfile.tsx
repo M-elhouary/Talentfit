@@ -1,7 +1,6 @@
-import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Link as LinkIcon, Linkedin, MapPin, MessageSquare, UserRound } from "lucide-react";
+import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRound, UserRoundPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { secondaryButton } from "../../assets/components/ui";
-import { talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, authErrorMessage, getPublicTalentProfile, type PublicTalentProfileData } from "../../services/api";
 import { availabilityOptions, parseAvailability } from "../TalentProfile/availability";
 
@@ -20,10 +19,10 @@ function socialLink(url: string | null | undefined, domain: string) {
   }
 }
 
-export default function PublicTalentProfile({ talentId, onBack }: { talentId: string; onBack: () => void }) {
+export default function PublicTalentProfile({ talentId, canAddFriend, onBack }: { talentId: string; canAddFriend: boolean; onBack: () => void }) {
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
+  const [friendRequestPending, setFriendRequestPending] = useState(false);
   const profile = state.status === "ready" ? state.profile : null;
   const availability = parseAvailability(profile?.availability ?? null);
   const availabilityLabel = availability ? availabilityOptions[availability] : profile?.availability;
@@ -44,22 +43,6 @@ export default function PublicTalentProfile({ talentId, onBack }: { talentId: st
     });
     return () => controller.abort();
   }, [talentId, attempt]);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(null), 4000);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
-
-  async function copyProfileLink() {
-    try {
-      const url = new URL(talentRoutes.publicProfile(talentId), window.location.origin);
-      await navigator.clipboard.writeText(url.href);
-      setNotice({ message: "Profile link copied", error: false });
-    } catch {
-      setNotice({ message: "Could not copy the profile link.", error: true });
-    }
-  }
 
   return (
     <main className="flex min-w-0 flex-col gap-6 px-6 py-8" tabIndex={-1}>
@@ -96,7 +79,13 @@ export default function PublicTalentProfile({ talentId, onBack }: { talentId: st
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={copyProfileLink}><LinkIcon size={16} /> Copy link</button>
+                {canAddFriend && (
+                  <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
+                    disabled={friendRequestPending} onClick={() => setFriendRequestPending(true)}>
+                    <UserRoundPlus size={16} aria-hidden="true" />
+                    {friendRequestPending ? "Request pending" : "Add Friend"}
+                  </button>
+                )}
                 <button type="button" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50" disabled title="Conversations are unavailable"><MessageSquare size={16} /> Message</button>
               </div>
             </div>
@@ -138,8 +127,6 @@ export default function PublicTalentProfile({ talentId, onBack }: { talentId: st
           </section>
         </>
       )}
-
-      {notice && <div role={notice.error ? "alert" : "status"} className="fixed right-6 bottom-6 z-50 flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-[13px]/[18px] text-canvas shadow-md dark:bg-track dark:text-ink"><CircleCheck size={16} className={notice.error ? "text-error" : "text-success"} /> {notice.message}</div>}
     </main>
   );
 }
