@@ -1,3 +1,7 @@
+import { isUuid } from "../../shared/uuid.js";
+
+export { isUuid };
+
 export type FriendRequestValidationIssue = { field: string; message: string };
 
 export type FriendMutationBodyParseResult =
@@ -7,12 +11,6 @@ export type FriendMutationBodyParseResult =
 export type SendFriendRequestBodyParseResult =
   | { success: true; data: { recipientId: string } }
   | { success: false; details: FriendRequestValidationIssue[] };
-
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function isUuid(value: string): boolean {
-  return uuidPattern.test(value);
-}
 
 export function parseSendFriendRequestBody(value: unknown): SendFriendRequestBodyParseResult {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
