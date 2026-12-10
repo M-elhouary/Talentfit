@@ -1,6 +1,7 @@
 import { CircleAlert, CircleCheck, Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Theme } from "../../assets/components/ThemeButton";
+import { requestPasswordReset } from "../../services/api";
 
 const themes = [
   { value: "light", label: "Light mode", Icon: Sun },
@@ -9,11 +10,6 @@ const themes = [
 ] as const;
 
 const accountActions = {
-  password: {
-    title: "Change password",
-    description: "Password changes are unavailable.",
-    confirm: "Change password",
-  },
   deactivate: {
     title: "Désactiver temporairement le compte ?",
     description: "Your profile will be hidden from search and notifications will pause. You can reactivate anytime by signing back in.",
@@ -36,7 +32,8 @@ type Props = {
 };
 
 export default function Settings({ email, theme, onThemeChange, onSignOut, signingOut, signOutError }: Props) {
-  const [action, setAction] = useState<keyof typeof accountActions>("password");
+  const [action, setAction] = useState<keyof typeof accountActions>("deactivate");
+  const [passwordReset, setPasswordReset] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [confirmationError, setConfirmationError] = useState("");
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -57,6 +54,17 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
   function chooseTheme(nextTheme: Theme) {
     onThemeChange(nextTheme);
     setNotice({ text: "Theme updated on this device", error: false });
+  }
+
+  async function sendPasswordReset() {
+    if (passwordReset === "sending") return;
+    setPasswordReset("sending");
+    try {
+      await requestPasswordReset(email);
+      setPasswordReset("sent");
+    } catch {
+      setPasswordReset("error");
+    }
   }
 
   return (
@@ -82,9 +90,13 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
       <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
         <h2 className="text-title">Security</h2>
         <div className="flex flex-col items-start gap-3 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Password</p><p className="text-[13px]/[18px] text-muted">Update your password to keep your account secure.</p></div>
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => openDialog("password")}>Change password</button>
+          <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Password</p><p className="text-[13px]/[18px] text-muted">Send a password reset link to your account email.</p></div>
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={sendPasswordReset} disabled={passwordReset === "sending"}>
+            {passwordReset === "sending" ? "Sending…" : "Change password"}
+          </button>
         </div>
+        {passwordReset === "sent" && <p role="status" className="rounded-md bg-success-tint px-4 py-2 text-sm text-on-success-tint">Check your inbox for a password reset link.</p>}
+        {passwordReset === "error" && <p role="alert" className="rounded-md bg-error-tint px-4 py-2 text-sm text-on-error-tint">Could not request a reset link. Please try again.</p>}
         <div className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Session</p><p className="text-[13px]/[18px] text-muted">Sign out of TalentFit on this device.</p></div>
           <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
@@ -116,19 +128,17 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
         </div>
       </section>
 
-      <dialog ref={dialog} role={action === "password" ? "dialog" : "alertdialog"} className="m-auto w-full max-w-md rounded-md border border-outline bg-panel p-6 text-ink backdrop:bg-slate-900/60" aria-labelledby="account-dialog-title" aria-describedby="account-dialog-description">
+      <dialog ref={dialog} role="alertdialog" className="m-auto w-full max-w-md rounded-md border border-outline bg-panel p-6 text-ink backdrop:bg-slate-900/60" aria-labelledby="account-dialog-title" aria-describedby="account-dialog-description">
         <h2 id="account-dialog-title" className="mb-4 text-title">{selectedAction.title}</h2>
         <p id="account-dialog-description" className="mb-4 text-sm text-muted">{selectedAction.description}</p>
         {confirmationError && <p role="alert" className="mb-4 rounded-md bg-error-tint p-2 text-[13px]/[18px] text-on-error-tint">{confirmationError}</p>}
         <div className="flex justify-end gap-2">
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => dialog.current?.close()}>{action === "password" ? "Close" : "Cancel"}</button>
-          {action !== "password" && (
-            <button type="button" className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${action === "delete" ? "bg-error text-neutral-950" : "bg-warning text-neutral-950"}`} onClick={() => {
-              setConfirmationError(action === "delete" ? "Account deletion is unavailable. Your account was not deleted." : "Deactivation is unavailable. Your account is still active.");
-            }}>
-              {selectedAction.confirm}
-            </button>
-          )}
+          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => dialog.current?.close()}>Cancel</button>
+          <button type="button" className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${action === "delete" ? "bg-error text-neutral-950" : "bg-warning text-neutral-950"}`} onClick={() => {
+            setConfirmationError(action === "delete" ? "Account deletion is unavailable. Your account was not deleted." : "Deactivation is unavailable. Your account is still active.");
+          }}>
+            {selectedAction.confirm}
+          </button>
         </div>
       </dialog>
 

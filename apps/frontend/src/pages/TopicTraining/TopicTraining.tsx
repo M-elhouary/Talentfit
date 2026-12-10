@@ -50,7 +50,7 @@ export default function TopicTraining({ topicId, role, understood, onToggleUnder
       if (controller.signal.aborted) return;
       const topic = topics.find(({ id }) => id === topicId);
       if (topic) setTitle(topic.name);
-      else setTopicError("This topic is unavailable.");
+      else navigate(talentRoutes.dashboard, { replace: true });
     }).catch((err: unknown) => {
       if (controller.signal.aborted) return;
       if (err instanceof ApiRequestError && err.status === 401) navigate("/sign-in", { replace: true });
@@ -102,7 +102,7 @@ export default function TopicTraining({ topicId, role, understood, onToggleUnder
   }
 
   return (
-    <main className="flex min-w-0 flex-col gap-6 px-6 py-8 md:min-h-[calc(100dvh-57px)]" tabIndex={-1}>
+    <main className="flex min-w-0 flex-col gap-6 px-6 py-8 md:min-h-[calc(100dvh-73px)]" tabIndex={-1}>
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <Link to={role ? `${talentRoutes.interview}?role=${encodeURIComponent(role)}` : talentRoutes.interview} className="inline-flex items-center gap-1 self-start text-xs font-medium tracking-[0.1px] text-muted hover:text-ink"><ArrowLeft size={14} /> Back to Interview Preparation</Link>
