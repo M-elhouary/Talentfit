@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
-import { primaryButton, secondaryButton } from "../assets/components/ui";
+import { navbarFrame, primaryButton, secondaryButton } from "../assets/components/ui";
 import { authErrorMessage, getSession, signOut } from "../services/api";
 import type { AuthUser } from "../services/api";
 
@@ -94,8 +94,8 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
   return (
     <div ref={layout} className={"flex min-h-dvh flex-col " + (isHome ? "bg-white text-neutral-950 dark:bg-canvas dark:text-ink" : "")}>
       <header className={isHome ? "border-b border-neutral-200 dark:border-neutral-800" : "border-b border-line"}>
-        <div className={"flex min-h-18 w-full flex-wrap items-center justify-between gap-1 px-6 py-3 sm:gap-4 lg:px-8 " + (isHome ? "motion-safe:animate-home-reveal focus-within:animate-none" : "")}>
-          <BrandLink compact />
+        <div className={`${navbarFrame} flex-wrap justify-between ${isHome ? "motion-safe:animate-home-reveal focus-within:animate-none" : ""}`}>
+          <BrandLink />
           <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3">
             <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm sm:gap-3">
               {user ? (
@@ -126,7 +126,7 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
           <div data-home-reveal="pending" className={homeFrame + " py-10 md:py-12 " + homeScrollReveal}>
             <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
               <div>
-                <BrandLink compact />
+                <BrandLink />
                 <p className="mt-2 max-w-xs text-sm leading-5 text-muted">
                   Practice technical interview questions with code examples and explanations.
                 </p>

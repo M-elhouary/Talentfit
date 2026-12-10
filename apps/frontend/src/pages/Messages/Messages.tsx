@@ -199,7 +199,7 @@ export default function Messages({ messaging, initialConversationId }: { messagi
   }
 
   return (
-    <main className="flex flex-col p-4 md:h-[calc(100dvh-57px)] md:min-h-[480px] md:p-6" tabIndex={-1} aria-label="Messages">
+    <main className="flex flex-col p-4 md:h-[calc(100dvh-73px)] md:min-h-[480px] md:p-6" tabIndex={-1} aria-label="Messages">
       <div className="grid min-h-0 grow overflow-hidden rounded-md border border-line bg-panel md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <aside aria-label="Conversations" className="flex min-h-0 min-w-0 flex-col border-b border-line md:border-r md:border-b-0">
           <div className="flex shrink-0 items-center gap-2 border-b border-line p-4">

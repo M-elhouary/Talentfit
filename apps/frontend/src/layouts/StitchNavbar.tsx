@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { BrandLink } from "../assets/components/BrandLink";
+import { navbarFrame } from "../assets/components/ui";
 import { Bell, BookOpen, LogOut, MessageSquare, Search, Settings, User } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { talentRoutes } from "./talentNavigation";
@@ -59,10 +60,10 @@ export default function StitchNavbar({ email, pathname, onSignOut, signingOut, s
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-canvas px-4 sm:px-6">
-      <div className="flex min-h-14 flex-wrap items-center gap-x-3 py-2 sm:flex-nowrap">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-canvas">
+      <div className={`${navbarFrame} flex-wrap sm:flex-nowrap`}>
         <BrandLink href={talentRoutes.dashboard} label="TalentFit dashboard" />
-        <nav aria-label="Talent navigation" className="ml-auto flex items-center justify-end gap-1 text-sm font-medium max-sm:w-full sm:gap-2">
+        <nav aria-label="Talent navigation" className="ml-auto flex items-center justify-end gap-1 text-sm font-medium sm:gap-2">
           <Link to={talentRoutes.messages} aria-current={pathname === talentRoutes.messages ? "page" : undefined}
             className={`${navLink} ${pathname === talentRoutes.messages ? "bg-primary-tint text-on-primary-tint" : "text-muted hover:bg-inset hover:text-ink"}`}>
             <MessageSquare size={16} aria-hidden="true" />
@@ -81,7 +82,7 @@ export default function StitchNavbar({ email, pathname, onSignOut, signingOut, s
               <Bell size={16} aria-hidden="true" />
               {hasUnread && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-red-500" aria-hidden="true" />}
             </summary>
-            <section aria-label="Notifications" className="absolute top-full right-4 z-40 mt-2 max-h-[min(22rem,60dvh)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-outline bg-panel shadow-md md:right-0">
+            <section aria-label="Notifications" className="absolute top-full right-6 z-40 mt-2 max-h-[min(22rem,60dvh)] w-80 max-w-[calc(100vw-3rem)] overflow-y-auto rounded-md border border-outline bg-panel shadow-md md:right-0">
               <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Notifications</h2>
               {notifications?.length ? (
                 <ul className="divide-y divide-line">

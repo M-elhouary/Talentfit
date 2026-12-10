@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { BrandLink } from "../assets/components/BrandLink";
 import type { Theme } from "../assets/components/ThemeButton";
-import { secondaryButton } from "../assets/components/ui";
+import { navbarFrame, secondaryButton } from "../assets/components/ui";
 import TalentDashboard from "../pages/TalentDashboard/TalentDashboard";
 import TalentDirectory from "../pages/TalentDirectory/TalentDirectory";
 import { TalentInterview } from "../pages/TalentDashboard/TalentWorkPages";
@@ -87,8 +87,8 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
       {session.status === "ready" ? (
         <StitchNavbar email={session.email} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />
       ) : (
-        <header className="flex h-14 items-center border-b border-line px-6">
-          <BrandLink />
+        <header className="border-b border-line">
+          <div className={navbarFrame}><BrandLink /></div>
         </header>
       )}
 
