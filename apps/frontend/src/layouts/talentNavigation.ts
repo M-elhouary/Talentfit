@@ -35,7 +35,7 @@ function routeId(pathname: string, prefix: string) {
 
 export function publicTalentId(pathname: string) {
   const id = routeId(pathname, "/talent/");
-  return id && !["dashboard", "directory", "interview", "profile", "settings", "messages"].includes(id) ? id : null;
+  return id && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id) ? id : null;
 }
 
 export function trainingTopicId(pathname: string) {
