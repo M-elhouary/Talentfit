@@ -99,8 +99,8 @@ export const sendFriendRequestController: RequestHandler = async (req, res, next
 };
 
 export const acceptFriendRequestController: RequestHandler = async (req, res, next) => {
-  const { requestId } = req.params;
-  if (!isUuid(requestId)) {
+  const requestId = req.params.requestId;
+  if (typeof requestId !== "string" || !isUuid(requestId)) {
     respondError(res, 400, "BAD_REQUEST", "Request ID must be a valid UUID.");
     return;
   }
@@ -114,8 +114,8 @@ export const acceptFriendRequestController: RequestHandler = async (req, res, ne
 };
 
 export const removeFriendshipController: RequestHandler = async (req, res, next) => {
-  const { friendUserId } = req.params;
-  if (!isUuid(friendUserId)) {
+  const friendUserId = req.params.friendUserId;
+  if (typeof friendUserId !== "string" || !isUuid(friendUserId)) {
     respondError(res, 400, "BAD_REQUEST", "User ID must be a valid UUID.");
     return;
   }
