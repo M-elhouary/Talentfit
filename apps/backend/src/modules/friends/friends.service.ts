@@ -61,7 +61,16 @@ export async function sendFriendRequest(currentUserId: string, recipientId: stri
   if (existingConnection) throw new FriendRequestConflictError();
 
   try {
-    return await createFriendRequest(currentUserId, recipient.id);
+    const request = await createFriendRequest(currentUserId, recipient.id);
+    return {
+      id: request.id,
+      status: request.status,
+      recipient: {
+        id: request.recipient.id,
+        firstName: request.recipient.studentProfile?.firstName ?? null,
+        lastName: request.recipient.studentProfile?.lastName ?? null,
+      },
+    };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       throw new FriendRequestConflictError();
@@ -71,15 +80,15 @@ export async function sendFriendRequest(currentUserId: string, recipientId: stri
 }
 
 export function listFriends(currentUserId: string) {
-  return listFriendsRecords(currentUserId);
+  return listFriendsRecords(currentUserId).then((friends) => ({ friends }));
 }
 
 export function listIncomingRequests(currentUserId: string) {
-  return listIncomingRequestRecords(currentUserId);
+  return listIncomingRequestRecords(currentUserId).then((requests) => ({ requests, nextCursor: null }));
 }
 
 export function listOutgoingRequests(currentUserId: string) {
-  return listOutgoingRequestRecords(currentUserId);
+  return listOutgoingRequestRecords(currentUserId).then((requests) => ({ requests, nextCursor: null }));
 }
 
 export async function acceptFriendRequest(currentUserId: string, requestId: string): Promise<void> {

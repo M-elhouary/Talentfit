@@ -27,9 +27,15 @@ export async function createFriendRequest(requesterId: string, recipientId: stri
     },
     select: {
       id: true,
-      requesterId: true,
-      recipientId: true,
-      createdAt: true,
+      status: true,
+      recipient: {
+        select: {
+          id: true,
+          studentProfile: {
+            select: { firstName: true, lastName: true },
+          },
+        },
+      },
     },
   });
 }

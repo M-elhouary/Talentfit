@@ -152,7 +152,16 @@ if (!friendsTestDatabaseUrl) {
   test("friend requests enforce ownership, conflicts, and lifecycle actions", async () => {
     const emails = Array.from({ length: 4 }, () => `friends-test-${randomUUID()}@example.test`);
     const users = await Promise.all(emails.slice(0, 3).map((email) => prisma.user.create({
-      data: { email, password: "unused-test-password" },
+      data: {
+        email,
+        password: "unused-test-password",
+        studentProfile: {
+          create: {
+            firstName: "Test",
+            lastName: "Talent",
+          },
+        },
+      },
       select: { id: true },
     })));
     const [requester, recipient, thirdUser] = users;
@@ -164,14 +173,15 @@ if (!friendsTestDatabaseUrl) {
 
     try {
       const request = await friendships.sendFriendRequest(requester.id, recipient.id);
-      assert.deepEqual(await friendships.listIncomingRequests(recipient.id), [{
+      assert.deepEqual(request, {
         id: request.id,
-        requesterId: requester.id,
-        recipientId: recipient.id,
-        createdAt: request.createdAt,
-      }]);
-      assert.equal((await friendships.listOutgoingRequests(requester.id)).length, 1);
-      assert.equal((await friendships.listIncomingRequests(requester.id)).length, 0);
+        status: "PENDING",
+        recipient: { id: recipient.id, firstName: "Test", lastName: "Talent" },
+      });
+      assert.equal((await friendships.listIncomingRequests(recipient.id)).requests.length, 1);
+      assert.equal((await friendships.listIncomingRequests(recipient.id)).nextCursor, null);
+      assert.equal((await friendships.listOutgoingRequests(requester.id)).requests.length, 1);
+      assert.equal((await friendships.listIncomingRequests(requester.id)).requests.length, 0);
 
       await assert.rejects(
         friendships.sendFriendRequest(requester.id, requester.id),
@@ -196,11 +206,11 @@ if (!friendsTestDatabaseUrl) {
 
       await friendships.acceptFriendRequest(recipient.id, request.id);
       const requesterFriends = await friendships.listFriends(requester.id);
-      assert.equal(requesterFriends.length, 1);
-      assert.equal(requesterFriends[0]?.id, request.id);
-      assert.equal(requesterFriends[0]?.userId, recipient.id);
-      assert.ok(requesterFriends[0]?.updatedAt instanceof Date);
-      assert.equal((await friendships.listFriends(recipient.id))[0]?.userId, requester.id);
+      assert.equal(requesterFriends.friends.length, 1);
+      assert.equal(requesterFriends.friends[0]?.id, request.id);
+      assert.equal(requesterFriends.friends[0]?.userId, recipient.id);
+      assert.ok(requesterFriends.friends[0]?.updatedAt instanceof Date);
+      assert.equal((await friendships.listFriends(recipient.id)).friends[0]?.userId, requester.id);
       await assert.rejects(
         friendships.sendFriendRequest(requester.id, recipient.id),
         friendships.FriendRequestConflictError,
@@ -211,21 +221,21 @@ if (!friendsTestDatabaseUrl) {
       );
 
       await friendships.removeFriend(recipient.id, requester.id);
-      assert.equal((await friendships.listFriends(requester.id)).length, 0);
+      assert.equal((await friendships.listFriends(requester.id)).friends.length, 0);
       await assert.rejects(
         friendships.removeFriend(requester.id, recipient.id),
         friendships.FriendshipNotFoundError,
       );
 
       const newRequest = await friendships.sendFriendRequest(thirdUser.id, requester.id);
-      assert.equal((await friendships.listIncomingRequests(requester.id))[0]?.id, newRequest.id);
-      assert.equal((await friendships.listOutgoingRequests(requester.id)).length, 0);
+      assert.equal((await friendships.listIncomingRequests(requester.id)).requests[0]?.id, newRequest.id);
+      assert.equal((await friendships.listOutgoingRequests(requester.id)).requests.length, 0);
       await assert.rejects(
         friendships.declineFriendRequest(thirdUser.id, newRequest.id),
         friendships.FriendRequestNotFoundError,
       );
       await friendships.declineFriendRequest(requester.id, newRequest.id);
-      assert.equal((await friendships.listIncomingRequests(requester.id)).length, 0);
+      assert.equal((await friendships.listIncomingRequests(requester.id)).requests.length, 0);
 
       const cancellableRequest = await friendships.sendFriendRequest(requester.id, thirdUser.id);
       await assert.rejects(
@@ -233,7 +243,7 @@ if (!friendsTestDatabaseUrl) {
         friendships.FriendRequestNotFoundError,
       );
       await friendships.cancelFriendRequest(requester.id, cancellableRequest.id);
-      assert.equal((await friendships.listOutgoingRequests(requester.id)).length, 0);
+      assert.equal((await friendships.listOutgoingRequests(requester.id)).requests.length, 0);
     } finally {
       await prisma.user.deleteMany({ where: { email: { in: emails } } });
     }
