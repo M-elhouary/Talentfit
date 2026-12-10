@@ -2,15 +2,6 @@ import { ChevronRight, LayoutGrid, List, Search, Users } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { talentRoutes } from "../../layouts/talentNavigation";
 
-const careerLabels: Record<string, string> = {
-  FRONTEND: "Frontend",
-  BACKEND: "Backend",
-  FULLSTACK: "Full-Stack",
-  DEVOPS: "Systems & DevOps",
-  AI: "Data & ML",
-  SECURITY: "Security",
-};
-
 const availabilityOptions = {
   open: "Open to Work",
   interviewing: "Interviewing",
@@ -23,7 +14,6 @@ type DirectoryTalent = {
   userId: string;
   firstName: string;
   lastName: string;
-  careerPath: string;
   professionalTitle: string;
   availability?: keyof typeof availabilityOptions;
   location: string;
@@ -33,16 +23,14 @@ type DirectoryTalent = {
 export default function TalentDirectory({ profiles = [] }: { profiles?: DirectoryTalent[] }) {
   const [params, setParams] = useSearchParams();
   const search = (params.get("q") ?? "").slice(0, 120);
-  const roleParam = params.get("role") ?? "";
-  const role = Object.hasOwn(careerLabels, roleParam) ? roleParam : "";
   const availabilityParam = params.get("availability") ?? "";
   const availability = Object.hasOwn(availabilityOptions, availabilityParam) ? availabilityParam : "";
   const grid = params.get("view") === "grid";
   const query = search.trim().toLowerCase();
   const results = profiles.filter((profile) => {
-    const { firstName, lastName, careerPath, professionalTitle, location, skills } = profile;
-    const searchable = [firstName, lastName, careerLabels[careerPath] ?? careerPath, professionalTitle, location, ...skills];
-    return (!role || careerPath === role) && (!availability || profile.availability === availability) &&
+    const { firstName, lastName, location, skills } = profile;
+    const searchable = [firstName, lastName, location, ...skills];
+    return (!availability || profile.availability === availability) &&
       searchable.join(" ").toLowerCase().includes(query);
   });
 
@@ -57,14 +45,14 @@ export default function TalentDirectory({ profiles = [] }: { profiles?: Director
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
       <header>
         <h1 className="text-headline">Talent Directory</h1>
-        <p className="mt-1 text-sm text-muted">Find talent by name, role, skill, or location.</p>
+        <p className="mt-1 text-sm text-muted">Find talent by name, skill, or location.</p>
       </header>
 
-      <section aria-label="Search and filter talent" className="flex flex-col gap-4 rounded-md border border-line bg-panel p-4 sm:p-6">
+      <section aria-label="Search and filter talent" className="rounded-md border border-line bg-panel p-4 sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label className="relative flex min-w-0 flex-1 items-center">
             <Search size={16} className="pointer-events-none absolute left-3 text-muted" aria-hidden="true" />
-            <input type="search" aria-label="Search talent" placeholder="Search by name, role, skill, or location…" value={search}
+            <input type="search" aria-label="Search talent" placeholder="Search by name, skill, or location…" value={search}
               maxLength={120} onChange={(event) => updateParam("q", event.target.value)}
               className={`${fieldStyle} w-full pr-3 pl-9 placeholder:text-muted/60`} />
           </label>
@@ -83,14 +71,6 @@ export default function TalentDirectory({ profiles = [] }: { profiles?: Director
               </button>
             </div>
           </div>
-        </div>
-        <div role="group" aria-label="Filter by role" className="flex flex-wrap gap-2">
-          {[["", "All Roles"], ...Object.entries(careerLabels)].map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={role === value} onClick={() => updateParam("role", value)}
-              className="cursor-pointer rounded-md border border-outline bg-panel px-3 py-1 text-xs font-medium text-muted hover:bg-inset focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white">
-              {label}
-            </button>
-          ))}
         </div>
       </section>
 
@@ -115,7 +95,7 @@ export default function TalentDirectory({ profiles = [] }: { profiles?: Director
           <p role="status" className="text-[15px]/[22px] font-semibold">
             {profiles.length ? "No matching talent found" : "No talent profiles available"}
           </p>
-          {(search || role || availability) && (
+          {(search || availability) && (
             <button type="button" onClick={() => setParams(grid ? { view: "grid" } : {}, { replace: true })}
               className="mt-1 cursor-pointer rounded-md border border-outline bg-panel px-3 py-1.5 text-sm font-medium hover:bg-inset focus-visible:outline-2 focus-visible:outline-primary">
               Clear all filters
