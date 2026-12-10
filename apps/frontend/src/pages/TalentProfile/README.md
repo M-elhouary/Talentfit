@@ -1,8 +1,8 @@
 # My Profile
 
-`/talent/profile` is the signed-in Talent user's own profile. The Personal Information card contains name, picture, title, location, and biography. The Professional Information card contains skills, experience, education, links, and the PDF drop area.
+`/talent/profile` opens in view mode with the signed-in Talent user's saved profile details. **Edit Profile** opens the form, including the profile picture and resume areas.
 
-React stores the last saved profile, whether the form is being edited or saved, load and save errors, a success notice, and a retry count. The load effect fills the cards and aborts if you leave. `setEditMode` switches modes and clears notices. `save` reads the form, validates the list of skills, and stores the profile returned by the API. An error keeps the current form and its edits. Cancel rebuilds the form from the last saved data.
+Save returns to view mode with the profile returned by the API. Cancel returns to the last saved profile. A save error keeps the form open with the current edits.
 
 Edit mode exposes separate first and last names, career path, and the account's other profile fields. Clearing an optional title, location, experience, or link sends `null`. Avatar and resume upload controls are unavailable. Dashboard completion uses the updated profile on return.
 

@@ -1,10 +1,11 @@
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
 import { navbarFrame, primaryButton, secondaryButton } from "../assets/components/ui";
 import { authErrorMessage, getSession, signOut } from "../services/api";
 import type { AuthUser } from "../services/api";
+import { talentRoutes } from "./talentNavigation";
 
 export const publicFrame = "mx-auto w-full max-w-[100rem] px-6 lg:px-[clamp(2rem,4vw,5rem)]";
 export const homeFrame = "mx-auto w-full max-w-[1440px] px-6 md:px-10 xl:px-16";
@@ -14,16 +15,18 @@ const footerLink = "rounded-sm hover:text-ink hover:underline focus-visible:outl
 
 type PublicLayoutProps = {
   children: ReactNode;
+  routeAccess?: "guest" | "not-found";
   isHome: boolean;
   onToggleTheme: () => void;
 };
 
-export default function PublicLayout({ children, isHome, onToggleTheme }: PublicLayoutProps) {
+export default function PublicLayout({ children, routeAccess, isHome, onToggleTheme }: PublicLayoutProps) {
   const layout = useRef<HTMLDivElement>(null);
   const privacyDialog = useRef<HTMLDialogElement>(null);
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<AuthUser | null>();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
+  const checkingSession = (isHome || Boolean(routeAccess)) && user === undefined;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,13 +35,13 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
         if (!controller.signal.aborted) setUser(sessionUser);
       })
       .catch(() => {
-        // Keep public navigation available when the session endpoint is unavailable.
+        if (!controller.signal.aborted) setUser(null);
       });
     return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    if (!isHome || !layout.current) return;
+    if (!isHome || checkingSession || !layout.current) return;
 
     const sections = layout.current.querySelectorAll<HTMLElement>("[data-home-reveal='pending']");
     if (typeof IntersectionObserver === "undefined") {
@@ -57,7 +60,7 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
 
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
-  }, [isHome]);
+  }, [isHome, checkingSession]);
 
   useEffect(() => {
     function openPrivacyFromLink() {
@@ -91,6 +94,17 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
     }
   }
 
+  if ((isHome || routeAccess) && user?.role === "TALENT") return <Navigate to={talentRoutes.dashboard} replace />;
+  if (routeAccess === "guest" && user) return <Navigate to="/" replace />;
+
+  const content = checkingSession ? (
+    <main className="mx-auto w-full max-w-lg px-6 py-12">
+      <p role="status" className="text-sm text-muted">Checking your session…</p>
+    </main>
+  ) : children;
+
+  if (routeAccess === "not-found") return content;
+
   return (
     <div ref={layout} className={"flex min-h-dvh flex-col " + (isHome ? "bg-white text-neutral-950 dark:bg-canvas dark:text-ink" : "")}>
       <header className={isHome ? "border-b border-neutral-200 dark:border-neutral-800" : "border-b border-line"}>
@@ -119,7 +133,7 @@ export default function PublicLayout({ children, isHome, onToggleTheme }: Public
 
       {signOutError && <p role="alert" className={(isHome ? homeFrame : publicFrame) + " py-3 text-sm text-error"}>{signOutError}</p>}
 
-      {children}
+      {content}
 
       {isHome && (
         <footer className="mt-auto border-t border-neutral-200 dark:border-neutral-800">

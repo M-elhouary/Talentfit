@@ -96,17 +96,20 @@ export default function App() {
 
   if (!Page) {
     return (
-      <main className="mx-auto w-full max-w-2xl px-6 py-16">
-        <h1 className="text-headline">Page not found</h1>
-        <Link to="/" className="mt-4 inline-block font-medium text-primary hover:underline dark:text-blue-300">
-          Back to TalentFit
-        </Link>
-      </main>
+      <PublicLayout key={pathname} routeAccess="not-found" isHome={false} onToggleTheme={toggleTheme}>
+        <main className="mx-auto w-full max-w-2xl px-6 py-16">
+          <h1 className="text-headline">Page not found</h1>
+          <Link to="/" className="mt-4 inline-block font-medium text-primary hover:underline dark:text-blue-300">
+            Back to TalentFit
+          </Link>
+        </main>
+      </PublicLayout>
     );
   }
 
   return (
-    <PublicLayout key={pathname} onToggleTheme={toggleTheme} isHome={pathname === "/"}>
+    <PublicLayout key={pathname} onToggleTheme={toggleTheme} isHome={pathname === "/"}
+      routeAccess={pathname === "/sign-in" || pathname === "/sign-up" ? "guest" : undefined}>
       <Page key={location.search} />
     </PublicLayout>
   );
