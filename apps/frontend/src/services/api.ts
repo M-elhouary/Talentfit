@@ -219,6 +219,11 @@ export async function getTalentFriendRequests(direction: "incoming" | "outgoing"
   return requests;
 }
 
+export async function sendTalentFriendRequest(recipientId: string) {
+  const response = await apiRequest("/talent/friends/requests", jsonPost({ recipientId }));
+  return readJson<{ id: string }>(response);
+}
+
 export async function acceptTalentFriendRequest(id: string) {
   await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}/accept`, { method: "PATCH" });
 }

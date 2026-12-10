@@ -1,13 +1,104 @@
-import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRound, UserRoundPlus } from "lucide-react";
+import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRound, UserRoundPlus, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { secondaryButton } from "../../assets/components/ui";
-import { ApiRequestError, authErrorMessage, getPublicTalentProfile, type PublicTalentProfileData } from "../../services/api";
+import {
+  ApiRequestError,
+  authErrorMessage,
+  dismissTalentFriendRequest,
+  getPublicTalentProfile,
+  getTalentFriendRequests,
+  getTalentFriends,
+  sendTalentFriendRequest,
+  type PublicTalentProfileData,
+} from "../../services/api";
 import { availabilityOptions, parseAvailability } from "../TalentProfile/availability";
 
 type ProfileState =
   | { status: "loading" | "not-found" }
   | { status: "error"; message: string }
   | { status: "ready"; profile: PublicTalentProfileData };
+
+type FriendState =
+  | { status: "loading" | "available" | "incoming" | "friends" }
+  | { status: "error"; message: string }
+  | { status: "outgoing"; requestId: string };
+
+function FriendAction({ talentId }: { talentId: string }) {
+  const [connection, setConnection] = useState<FriendState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    Promise.all([
+      getTalentFriends(signal),
+      getTalentFriendRequests("incoming", signal),
+      getTalentFriendRequests("outgoing", signal),
+    ]).then(([friends, incoming, outgoing]) => {
+      if (signal.aborted) return;
+      const userId = talentId.toLowerCase();
+      const request = outgoing.find(({ recipientId }) => recipientId === userId);
+      if (friends.some((friend) => friend.userId === userId)) setConnection({ status: "friends" });
+      else if (request) setConnection({ status: "outgoing", requestId: request.id });
+      else if (incoming.some(({ requesterId }) => requesterId === userId)) setConnection({ status: "incoming" });
+      else setConnection({ status: "available" });
+    }).catch((error: unknown) => {
+      if (!signal.aborted) setConnection({ status: "error", message: authErrorMessage(error) });
+    });
+    return () => controller.abort();
+  }, [talentId, attempt]);
+
+  function reload() {
+    setConnection({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  async function updateRequest() {
+    if (submitting || (connection.status !== "available" && connection.status !== "outgoing")) return;
+    setActionError("");
+    setSubmitting(true);
+    try {
+      if (connection.status === "outgoing") {
+        await dismissTalentFriendRequest(connection.requestId);
+        setConnection({ status: "available" });
+      } else {
+        const { id } = await sendTalentFriendRequest(talentId);
+        setConnection({ status: "outgoing", requestId: id });
+      }
+    } catch (error) {
+      setActionError(authErrorMessage(error));
+      reload();
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const canUpdate = connection.status === "available" || connection.status === "outgoing";
+  const label = {
+    loading: "Checking friendship…",
+    available: "Add Friend",
+    outgoing: "Cancel Request",
+    incoming: "Request received",
+    friends: "Friends",
+    error: "Retry",
+  }[connection.status];
+  const Icon = connection.status === "outgoing" ? UserRoundX : UserRoundPlus;
+  const error = connection.status === "error" ? connection.message : actionError;
+
+  return (
+    <div className="space-y-1" aria-busy={submitting || connection.status === "loading"}>
+      <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
+        disabled={submitting || (!canUpdate && connection.status !== "error")}
+        onClick={connection.status === "error" ? reload : updateRequest}>
+        <Icon size={16} aria-hidden="true" />
+        {label}
+      </button>
+      {error && <p role="alert" className="text-sm text-error">{error}</p>}
+    </div>
+  );
+}
 
 function socialLink(url: string | null | undefined, domain: string) {
   if (!url) return undefined;
@@ -22,7 +113,6 @@ function socialLink(url: string | null | undefined, domain: string) {
 export default function PublicTalentProfile({ talentId, canAddFriend, onBack }: { talentId: string; canAddFriend: boolean; onBack: () => void }) {
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [friendRequestPending, setFriendRequestPending] = useState(false);
   const profile = state.status === "ready" ? state.profile : null;
   const availability = parseAvailability(profile?.availability ?? null);
   const availabilityLabel = availability ? availabilityOptions[availability] : profile?.availability;
@@ -79,13 +169,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, onBack }: 
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {canAddFriend && (
-                  <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
-                    disabled={friendRequestPending} onClick={() => setFriendRequestPending(true)}>
-                    <UserRoundPlus size={16} aria-hidden="true" />
-                    {friendRequestPending ? "Request pending" : "Add Friend"}
-                  </button>
-                )}
+                {canAddFriend && <FriendAction talentId={talentId} />}
                 <button type="button" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50" disabled title="Conversations are unavailable"><MessageSquare size={16} /> Message</button>
               </div>
             </div>
