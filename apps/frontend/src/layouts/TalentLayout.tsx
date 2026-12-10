@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { BrandLink } from "../assets/components/BrandLink";
-import ThemeButton, { type Theme } from "../assets/components/ThemeButton";
+import type { Theme } from "../assets/components/ThemeButton";
 import { secondaryButton } from "../assets/components/ui";
 import TalentDashboard from "../pages/TalentDashboard/TalentDashboard";
 import TalentDirectory from "../pages/TalentDirectory/TalentDirectory";
@@ -27,7 +27,7 @@ function getUnderstoodTopics(userId: string): string[] {
   }
 }
 
-export default function TalentLayout({ theme, onThemeChange, onToggleTheme }: { theme: Theme; onThemeChange: (theme: Theme) => void; onToggleTheme: () => void }) {
+export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; onThemeChange: (theme: Theme) => void }) {
   const location = useLocation();
   const navigate = useNavigate();
   const search = new URLSearchParams(location.search);
@@ -85,11 +85,10 @@ export default function TalentLayout({ theme, onThemeChange, onToggleTheme }: { 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       {session.status === "ready" ? (
-        <StitchNavbar email={session.email} pathname={pathname} onToggleTheme={onToggleTheme} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />
+        <StitchNavbar email={session.email} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />
       ) : (
-        <header className="flex h-14 items-center justify-between border-b border-line px-6">
+        <header className="flex h-14 items-center border-b border-line px-6">
           <BrandLink />
-          <ThemeButton onToggleTheme={onToggleTheme} />
         </header>
       )}
 

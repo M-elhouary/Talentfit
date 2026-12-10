@@ -71,7 +71,7 @@ export default function App() {
   }, [location.pathname, location.hash]);
 
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
-  if (isTalentPage(pathname)) return <TalentLayout theme={theme} onThemeChange={setTheme} onToggleTheme={toggleTheme} />;
+  if (isTalentPage(pathname)) return <TalentLayout theme={theme} onThemeChange={setTheme} />;
 
   if (pathname === "/forgot-password" || pathname === "/reset-password") {
     return (

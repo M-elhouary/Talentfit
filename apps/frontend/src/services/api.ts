@@ -1,7 +1,7 @@
 export type AuthUser = {
   id: string;
   email: string;
-  role: "TALENT" | "COMPANY" | "ADMIN";
+  role: "TALENT" | "ADMIN";
 };
 
 export type TalentDashboardData = {
