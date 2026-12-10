@@ -47,6 +47,25 @@ export type TalentDirectoryPage = {
   nextCursor: string | null;
 };
 
+type FriendProfile = {
+  firstName: string;
+  lastName: string;
+  professionalTitle?: string | null;
+};
+
+export type TalentFriend = {
+  id: string;
+  userId: string;
+  profile?: FriendProfile | null;
+};
+
+export type TalentFriendRequest = {
+  id: string;
+  requesterId: string;
+  recipientId: string;
+  profile?: FriendProfile | null;
+};
+
 type TalentProfileUpdate = Omit<TalentProfileData, "education" | "bio"> & {
   education: string;
   bio: string;
@@ -173,6 +192,26 @@ export async function searchTalentDirectory(
   const query = params.toString();
   const response = await apiRequest(query ? `/talent/directory?${query}` : "/talent/directory", { signal, cache: "no-store" });
   return readJson<TalentDirectoryPage>(response);
+}
+
+export async function getTalentFriends(signal: AbortSignal) {
+  const response = await apiRequest("/talent/friends", { signal, cache: "no-store" });
+  const { friends } = await readJson<{ friends: TalentFriend[] }>(response);
+  return friends;
+}
+
+export async function getTalentFriendRequests(direction: "incoming" | "outgoing", signal: AbortSignal) {
+  const response = await apiRequest(`/talent/friends/requests/${direction}`, { signal, cache: "no-store" });
+  const { requests } = await readJson<{ requests: TalentFriendRequest[] }>(response);
+  return requests;
+}
+
+export async function acceptTalentFriendRequest(id: string) {
+  await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}/accept`, { method: "PATCH" });
+}
+
+export async function dismissTalentFriendRequest(id: string) {
+  await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 export async function getTalentProfile(signal: AbortSignal) {
