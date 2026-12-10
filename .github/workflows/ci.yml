@@ -204,6 +204,12 @@ jobs:
       - name: Docker compose production stack config check
         run: docker compose --project-directory . --env-file .env -p talentfit_ci -f compose.prod.yaml -f infrastructure/monitoring/compose.monitoring.yml config -q
 
+
+      - name: create docker networks
+        run: |
+          docker network create talentfit-app-net || true
+          docker network create talentfit-prometheus-net || true
+          docker network create talentfit-shared-net || true
       - name: Docker up containers and wait for health
         run: |
           docker compose --project-directory . --env-file .env -p talentfit_ci \
