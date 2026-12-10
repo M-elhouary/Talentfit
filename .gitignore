@@ -56,3 +56,24 @@ grafana-data/
 
 .venv/
 /infrastructure/monitoring/prometheus/secrets/*
+
+
+
+/apps/ai-gateway/.env
+/apps/ai-gateway/*.env
+/apps/ai-gateway/__pycache__/
+/apps/ai-gateway/*.py[c]
+/apps/ai-gateway/*.pyo
+/apps/ai-gateway/*.pyd
+/apps/ai-gateway/*.Python
+/apps/ai-gateway/.venv
+/apps/ai-gateway/env/
+/apps/ai-gateway/venv/
+/apps/ai-gateway/.idea/
+/apps/ai-gateway/.vscode/
+/apps/ai-gateway/.ipynb_checkpoints/
+/apps/ai-gateway/.coverage
+/apps/ai-gateway/htmlcov/
+/apps/ai-gateway/.pytest_cache/
+/apps/ai-gateway/.mypy_cache/
+/apps/ai-gateway/*.log

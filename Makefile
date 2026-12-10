@@ -7,6 +7,7 @@ ENV_FILE           = .env
 backend_env_file  = apps/backend/.env
 frontend_env_file = apps/frontend/.env
 ai_env_file       = apps/ai-service/.env
+ai-general_env_file = apps/ai-getway/app/.env
 
 
 # short cmd

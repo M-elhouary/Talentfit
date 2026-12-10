@@ -13,7 +13,7 @@ async def health() -> dict[str, str]:
     """Health check placeholder."""
     return {"status": "ok", "service": "ai-gateway"}
 
-
+    
 @app.post("/v1/ask")
 async def ask() -> dict[str, str]:
     """AI ask proxy placeholder."""
