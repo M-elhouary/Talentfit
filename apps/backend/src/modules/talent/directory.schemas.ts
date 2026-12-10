@@ -1,3 +1,5 @@
+import { isUuid } from "../../shared/uuid.js";
+
 export type TalentDirectoryAvailability = "open" | "interviewing";
 
 export type TalentDirectoryQuery = {
@@ -14,7 +16,6 @@ export type TalentDirectoryQueryParseResult =
   | { success: false; details: TalentDirectoryValidationIssue[] };
 
 const allowedQueryFields = new Set(["q", "availability", "limit", "cursor", "view"]);
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const viewValues = new Set(["list", "grid"]);
 const defaultLimit = 30;
 const maximumLimit = 50;
@@ -69,7 +70,7 @@ export function parseTalentDirectoryQuery(value: unknown): TalentDirectoryQueryP
 
   let cursor: string | null = null;
   if (query.cursor !== undefined) {
-    if (typeof query.cursor !== "string" || !uuidPattern.test(query.cursor)) {
+    if (!isUuid(query.cursor)) {
       details.push({ field: "cursor", message: "must be a valid UUID" });
     } else {
       cursor = query.cursor;
