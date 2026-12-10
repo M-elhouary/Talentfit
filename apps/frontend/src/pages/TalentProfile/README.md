@@ -6,6 +6,8 @@ Save returns to view mode with the profile returned by the API. Cancel returns t
 
 Edit mode exposes separate first and last names, career path, and the account's other profile fields. Clearing an optional title, location, experience, or link sends `null`. Avatar and resume upload controls are unavailable. Dashboard completion uses the updated profile on return.
 
+Availability is a local preference saved per account on this device. It appears in the My Profile overview. The profile API currently has no availability field in its request or response.
+
 | UI Element | Method | Stitch Endpoint | Actual Endpoint | Status |
 |---|---|---|---|---|
 | Talent session | GET | `/api/v1/auth/me` | `/api/v1/auth/session` | Connected. |

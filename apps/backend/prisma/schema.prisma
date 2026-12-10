@@ -36,6 +36,11 @@ enum EmailOutboxStatus {
   FAILED
 }
 
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+}
+
 // represents a registered user account on platform 
 // stores auth infos , account status , role , timestamps
 // user can have multy sessions and optionally one student profile
@@ -62,9 +67,28 @@ model User {
   //a user can have a project
   projects                StudentProject[]
   notifications            Notification[]
+  sentFriendRequests      FriendRequest[]      @relation("FriendRequestRequester")
+  receivedFriendRequests FriendRequest[]      @relation("FriendRequestRecipient")
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
+}
+
+model FriendRequest {
+  id          String             @id @default(uuid()) @db.Uuid
+  requesterId String             @map("requester_id") @db.Uuid
+  recipientId String             @map("recipient_id") @db.Uuid
+  status      FriendRequestStatus @default(PENDING)
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  requester User @relation("FriendRequestRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  recipient User @relation("FriendRequestRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, recipientId])
+  @@index([recipientId, status])
+  @@index([requesterId, status])
+  @@map("friend_requests")
 }
 
 // represents an authenticated session belonging to a user 

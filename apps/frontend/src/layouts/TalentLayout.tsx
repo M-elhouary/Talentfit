@@ -123,7 +123,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
               else navigate(talentRoutes.directory, { replace: true });
             }} />}
             {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} understood={understoodTopics.includes(topicId)} onToggleUnderstood={() => toggleUnderstood(topicId)} />}
-            {pathname === talentRoutes.profile && <TalentProfile />}
+            {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} />}
             {pathname === talentRoutes.messages && <Messages />}
           </>
         )}
