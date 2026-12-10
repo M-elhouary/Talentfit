@@ -1,5 +1,5 @@
-from pydantic import BaseSettings, Field
-
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     # Server
@@ -22,8 +22,6 @@ class Settings(BaseSettings):
     rate_limit_global_per_min: int = Field(default=200, env="RATE_LIMIT_GLOBAL_PER_MIN")
     rate_limit_anon_per_min: int = Field(default=5, env="RATE_LIMIT_ANON_PER_MIN")
 
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
+    model_config = SettingsConfigDict(env_file=".env")
 
 settings = Settings()
