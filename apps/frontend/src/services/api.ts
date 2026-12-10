@@ -32,6 +32,19 @@ export type TalentProfileData = {
   portfolio: string | null;
 };
 
+export type PublicTalentProfileData = {
+  name: string;
+  title: string | null;
+  availability: string | null;
+  location: string | null;
+  about: string | null;
+  skills: string[];
+  experience: string | null;
+  education: string | null;
+  github: string | null;
+  linkedin: string | null;
+};
+
 type DirectoryAvailability = "open" | "interviewing";
 
 export type TalentDirectoryPage = {
@@ -216,6 +229,11 @@ export async function dismissTalentFriendRequest(id: string) {
 
 export async function getTalentProfile(signal: AbortSignal) {
   return readJson<TalentProfileData>(await apiRequest("/talent/profile", { signal, cache: "no-store" }));
+}
+
+export async function getPublicTalentProfile(userId: string, signal: AbortSignal) {
+  const response = await apiRequest(`/talent/profiles/${encodeURIComponent(userId)}`, { signal, cache: "no-store" });
+  return readJson<PublicTalentProfileData>(response);
 }
 
 export async function saveTalentProfile(profile: TalentProfileUpdate) {
