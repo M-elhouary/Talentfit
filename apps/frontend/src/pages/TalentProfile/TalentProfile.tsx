@@ -1,6 +1,7 @@
 import { Pencil, Upload, UserRound } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
+import { field } from "../../assets/components/ui";
 import { ApiRequestError, authErrorMessage, getTalentProfile, saveTalentProfile, type TalentProfileData } from "../../services/api";
 
 const careerPaths = [
@@ -8,17 +9,10 @@ const careerPaths = [
   ["SECURITY", "Security"], ["DEVOPS", "DevOps"], ["AI", "AI and machine learning"],
 ];
 
-type ProfileDisplay = {
-  photo?: string;
-  title?: string;
-  location?: string;
-  experience?: string;
-  github?: string;
-  linkedin?: string;
-  portfolio?: string;
-};
+const profileField = field + " read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted";
+const profileLinks = [["github", "GitHub URL"], ["linkedin", "LinkedIn URL"], ["portfolio", "Portfolio URL"]] as const;
 
-export default function TalentProfile({ initialProfile, display }: { initialProfile?: TalentProfileData; display?: ProfileDisplay }) {
+export default function TalentProfile({ initialProfile, display }: { initialProfile?: TalentProfileData; display?: { photo?: string } }) {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(initialProfile ?? null);
   const [editing, setEditing] = useState(false);
@@ -63,6 +57,12 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
       setProfile(await saveTalentProfile({
         firstName: text("firstName"), lastName: text("lastName"), careerPath: text("careerPath") || null,
         skills, education: text("education"), bio: text("bio"),
+        title: text("title") || null,
+        location: text("location") || null,
+        experience: text("experience") || null,
+        github: text("github") || null,
+        linkedin: text("linkedin") || null,
+        portfolio: text("portfolio") || null,
       }));
       setEditing(false);
       setSaved(true);
@@ -104,8 +104,12 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
                 <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">First name<input name="firstName" defaultValue={profile.firstName} className="w-full rounded-md border border-outline px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" maxLength={100} required /></label>
                 <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Last name<input name="lastName" defaultValue={profile.lastName} className="w-full rounded-md border border-outline px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" maxLength={100} required /></label>
               </> : <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Full name<input readOnly value={[profile.firstName, profile.lastName].filter(Boolean).join(" ")} className="w-full rounded-md border border-outline px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>}
-              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Professional title<input disabled value={display?.title ?? ""} placeholder="Unavailable" className="w-full rounded-md border border-outline px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
-              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px] sm:col-span-2">Location<input disabled value={display?.location ?? ""} placeholder="Unavailable" className="w-full rounded-md border border-outline px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
+              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Professional title
+                <input name="title" maxLength={100} defaultValue={profile.title ?? ""} readOnly={!editing} className={profileField} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px] sm:col-span-2">Location
+                <input name="location" maxLength={100} defaultValue={profile.location ?? ""} readOnly={!editing} className={profileField} />
+              </label>
               <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px] sm:col-span-2">Short biography<textarea name="bio" rows={3} maxLength={1500} defaultValue={profile.bio ?? ""} readOnly={!editing} className="w-full rounded-md border border-outline px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
             </div>
           </fieldset>
@@ -118,11 +122,14 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
                 </div>
               )}
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Experience<input disabled value={display?.experience ?? ""} placeholder="Unavailable" className="w-full rounded-md border border-outline px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
+                <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Experience
+                  <input name="experience" maxLength={100} defaultValue={profile.experience ?? ""} readOnly={!editing} className={profileField} />
+                </label>
                 <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Education<input name="education" maxLength={300} defaultValue={profile.education ?? ""} readOnly={!editing} className="w-full rounded-md border border-outline px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" /></label>
-                {([["GitHub URL", display?.github], ["LinkedIn URL", display?.linkedin], ["Portfolio URL", display?.portfolio]] as const).map(([label, value]) => (
-                  <label key={label} className={`flex flex-col gap-1 text-xs font-medium tracking-[0.1px] ${label === "Portfolio URL" ? "sm:col-span-2" : ""}`}>
-                    {label}<input type="url" disabled value={value ?? ""} placeholder={label === "Portfolio URL" ? "https://yourportfolio.dev" : "Unavailable"} className="w-full rounded-md border border-outline px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 bg-panel read-only:bg-inset read-only:text-muted disabled:bg-inset disabled:text-muted" />
+                {profileLinks.map(([name, label]) => (
+                  <label key={name} className={`flex flex-col gap-1 text-xs font-medium tracking-[0.1px] ${name === "portfolio" ? "sm:col-span-2" : ""}`}>
+                    {label}
+                    <input type="url" name={name} maxLength={2048} defaultValue={profile[name] ?? ""} readOnly={!editing} className={profileField} />
                   </label>
                 ))}
                 {editing && <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Career path

@@ -24,6 +24,12 @@ export type TalentProfileData = {
   skills: string[];
   education: string | null;
   bio: string | null;
+  title: string | null;
+  location: string | null;
+  experience: string | null;
+  github: string | null;
+  linkedin: string | null;
+  portfolio: string | null;
 };
 
 type TalentProfileUpdate = Omit<TalentProfileData, "education" | "bio"> & {
