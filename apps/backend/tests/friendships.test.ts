@@ -5,12 +5,15 @@ import { createServer } from "node:http";
 import { after, test } from "node:test";
 import express from "express";
 import { friendsRouter } from "../src/modules/friends/friends.routes.js";
-import { parseFriendMutationBody } from "../src/modules/friends/friends.schemas.js";
+import {
+  parseFriendMutationBody,
+  parseSendFriendRequestBody,
+} from "../src/modules/friends/friends.schemas.js";
 
 async function requestFriendEndpoint(
   role?: "TALENT" | "ADMIN",
   options?: RequestInit,
-  path = "/requests",
+  path = "/friends/requests",
 ) {
   const app = express();
   app.use(express.json());
@@ -20,7 +23,7 @@ async function requestFriendEndpoint(
       next();
     });
   }
-  app.use("/friends", friendsRouter);
+  app.use("/", friendsRouter);
 
   const server = createServer(app);
   server.listen(0, "127.0.0.1");
@@ -29,7 +32,7 @@ async function requestFriendEndpoint(
   assert.ok(address && typeof address !== "string");
 
   try {
-    return await fetch(`http://127.0.0.1:${address.port}/friends${path}`, options);
+    return await fetch(`http://127.0.0.1:${address.port}${path}`, options);
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => error ? reject(error) : resolve());
@@ -38,6 +41,22 @@ async function requestFriendEndpoint(
 }
 
 test("friend mutation body parser permits empty bodies and rejects all fields", () => {
+  const recipientId = randomUUID();
+  assert.deepEqual(parseSendFriendRequestBody({ recipientId }), {
+    success: true,
+    data: { recipientId },
+  });
+  for (const body of [
+    {},
+    { recipientId: "not-a-uuid" },
+    { recipientId, requesterId: randomUUID() },
+    { recipientId, role: "ADMIN" },
+    { recipientId, status: "PENDING" },
+    null,
+  ]) {
+    assert.equal(parseSendFriendRequestBody(body).success, false);
+  }
+
   assert.deepEqual(parseFriendMutationBody(undefined), { success: true });
   assert.deepEqual(parseFriendMutationBody({}), { success: true });
   for (const body of [
@@ -62,26 +81,34 @@ test("friend request endpoint requires a Talent and rejects caller IDs in the bo
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ recipientId: randomUUID(), requesterId: randomUUID() }),
-  }, `/requests/${randomUUID()}`);
+  });
   assert.equal(response.status, 422);
   const body = await response.json() as { error?: { code?: string } };
   assert.equal(body.error?.code, "VALIDATION_ERROR");
 
-  const missingRecipient = await requestFriendEndpoint("TALENT", { method: "POST" });
+  const missingRecipient = await requestFriendEndpoint("TALENT", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
   assert.equal(missingRecipient.status, 422);
   const missingBody = await missingRecipient.json() as { error?: { code?: string } };
   assert.equal(missingBody.error?.code, "VALIDATION_ERROR");
 
-  const invalidRecipient = await requestFriendEndpoint("TALENT", { method: "POST" }, "/requests/not-a-uuid");
+  const invalidRecipient = await requestFriendEndpoint("TALENT", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ recipientId: "not-a-uuid" }),
+  });
   assert.equal(invalidRecipient.status, 422);
   const invalidBody = await invalidRecipient.json() as { error?: { code?: string } };
   assert.equal(invalidBody.error?.code, "VALIDATION_ERROR");
 
-  for (const action of ["accept", "cancel", "reject"]) {
+  for (const action of ["accept", "cancel"]) {
     const responseWithInvalidId = await requestFriendEndpoint(
       "TALENT",
-      { method: "POST" },
-      `/requests/not-a-uuid/${action}`,
+      { method: action === "accept" ? "PATCH" : "DELETE" },
+      `/friends/requests/not-a-uuid${action === "accept" ? "/accept" : ""}`,
     );
     assert.equal(responseWithInvalidId.status, 422);
     const invalidRequestIdBody = await responseWithInvalidId.json() as { error?: { code?: string } };
@@ -90,11 +117,11 @@ test("friend request endpoint requires a Talent and rejects caller IDs in the bo
     const responseWithStatus = await requestFriendEndpoint(
       "TALENT",
       {
-        method: "POST",
+        method: action === "accept" ? "PATCH" : "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: action === "accept" ? "ACCEPTED" : "REJECTED" }),
       },
-      `/requests/${randomUUID()}/${action}`,
+      `/friends/requests/${randomUUID()}${action === "accept" ? "/accept" : ""}`,
     );
     assert.equal(responseWithStatus.status, 422);
     const statusBody = await responseWithStatus.json() as { error?: { code?: string } };

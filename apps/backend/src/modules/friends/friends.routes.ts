@@ -2,12 +2,10 @@ import { Router } from "express";
 import { requireRole } from "../../middleware/auth.js";
 import {
   acceptFriendRequestController,
-  cancelFriendRequestController,
+  cancelOrDeclineFriendRequestController,
   getFriendsController,
   getIncomingFriendRequestsController,
   getOutgoingFriendRequestsController,
-  missingRecipientIdController,
-  rejectFriendRequestController,
   removeFriendshipController,
   sendFriendRequestController,
 } from "./friends.controller.js";
@@ -20,12 +18,10 @@ friendsRouter.use((_req, res, next) => {
   next();
 });
 
-friendsRouter.get("/", getFriendsController);
-friendsRouter.get("/requests/incoming", getIncomingFriendRequestsController);
-friendsRouter.get("/requests/outgoing", getOutgoingFriendRequestsController);
-friendsRouter.post("/requests", missingRecipientIdController);
-friendsRouter.post("/requests/:recipientId", sendFriendRequestController);
-friendsRouter.post("/requests/:requestId/accept", acceptFriendRequestController);
-friendsRouter.post("/requests/:requestId/cancel", cancelFriendRequestController);
-friendsRouter.post("/requests/:requestId/reject", rejectFriendRequestController);
-friendsRouter.delete("/:friendUserId", removeFriendshipController);
+friendsRouter.get("/friends", getFriendsController);
+friendsRouter.get("/friends/requests/incoming", getIncomingFriendRequestsController);
+friendsRouter.get("/friends/requests/outgoing", getOutgoingFriendRequestsController);
+friendsRouter.post("/friends/requests", sendFriendRequestController);
+friendsRouter.patch("/friends/requests/:requestId/accept", acceptFriendRequestController);
+friendsRouter.delete("/friends/requests/:requestId", cancelOrDeclineFriendRequestController);
+friendsRouter.delete("/friends/:friendId", removeFriendshipController);

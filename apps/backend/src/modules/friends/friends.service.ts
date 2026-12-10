@@ -127,6 +127,22 @@ export async function declineFriendRequest(currentUserId: string, requestId: str
   }
 }
 
+export async function cancelOrDeclineFriendRequest(currentUserId: string, requestId: string): Promise<void> {
+  const outgoingRequest = await findOutgoingFriendRequest(requestId, currentUserId);
+  if (outgoingRequest) {
+    await cancelFriendRequest(currentUserId, requestId);
+    return;
+  }
+
+  const incomingRequest = await findIncomingFriendRequest(requestId, currentUserId);
+  if (incomingRequest) {
+    await declineFriendRequest(currentUserId, requestId);
+    return;
+  }
+
+  throw new FriendRequestNotFoundError();
+}
+
 export async function removeFriend(currentUserId: string, friendId: string): Promise<void> {
   if (currentUserId.toLowerCase() === friendId.toLowerCase()) {
     throw new FriendshipNotFoundError();

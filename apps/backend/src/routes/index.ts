@@ -11,6 +11,6 @@ apiRouter.use("/health", healthRouter);
 apiRouter.use("/v1/auth", authRouter);
 apiRouter.use("/v1/talent", talentProfileRouter);
 apiRouter.use("/v1/talent", talentDashboardRouter);
-apiRouter.use("/v1/talent/friends", friendsRouter);
+apiRouter.use("/v1/talent", friendsRouter);
 
 export { apiRouter };
