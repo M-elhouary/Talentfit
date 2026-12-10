@@ -123,7 +123,7 @@ if (!friendsTestDatabaseUrl) {
       assert.equal(requesterFriends.length, 1);
       assert.equal(requesterFriends[0]?.id, request.id);
       assert.equal(requesterFriends[0]?.userId, recipient.id);
-      assert.ok(requesterFriends[0]?.acceptedAt instanceof Date);
+      assert.ok(requesterFriends[0]?.updatedAt instanceof Date);
       assert.equal((await friendships.getFriends(recipient.id))[0]?.userId, requester.id);
       await assert.rejects(
         friendships.sendFriendRequest(requester.id, recipient.id),

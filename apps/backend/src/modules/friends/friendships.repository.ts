@@ -1,15 +1,10 @@
 import { prisma } from "../../database/client.js";
 
-export function getFriendPairKey(firstUserId: string, secondUserId: string): string {
-  return [firstUserId.toLowerCase(), secondUserId.toLowerCase()].sort().join(":");
-}
-
 export async function createFriendRequest(requesterId: string, recipientId: string) {
-  return prisma.friendship.create({
+  return prisma.friendRequest.create({
     data: {
       requesterId,
       recipientId,
-      pairKey: getFriendPairKey(requesterId, recipientId),
     },
     select: {
       id: true,
@@ -21,7 +16,7 @@ export async function createFriendRequest(requesterId: string, recipientId: stri
 }
 
 export async function listIncomingFriendRequests(userId: string) {
-  return prisma.friendship.findMany({
+  return prisma.friendRequest.findMany({
     where: { recipientId: userId, status: "PENDING" },
     orderBy: { createdAt: "desc" },
     select: { id: true, requesterId: true, recipientId: true, createdAt: true },
@@ -29,7 +24,7 @@ export async function listIncomingFriendRequests(userId: string) {
 }
 
 export async function listOutgoingFriendRequests(userId: string) {
-  return prisma.friendship.findMany({
+  return prisma.friendRequest.findMany({
     where: { requesterId: userId, status: "PENDING" },
     orderBy: { createdAt: "desc" },
     select: { id: true, requesterId: true, recipientId: true, createdAt: true },
@@ -37,18 +32,18 @@ export async function listOutgoingFriendRequests(userId: string) {
 }
 
 export async function listFriendships(userId: string) {
-  const friendships = await prisma.friendship.findMany({
+  const friendships = await prisma.friendRequest.findMany({
     where: {
       status: "ACCEPTED",
       OR: [{ requesterId: userId }, { recipientId: userId }],
     },
-    orderBy: { acceptedAt: "desc" },
+    orderBy: { updatedAt: "desc" },
     select: {
       id: true,
       requesterId: true,
       recipientId: true,
       createdAt: true,
-      acceptedAt: true,
+      updatedAt: true,
     },
   });
 
@@ -58,22 +53,22 @@ export async function listFriendships(userId: string) {
   }));
 }
 
-export async function findFriendshipById(friendshipId: string) {
-  return prisma.friendship.findUnique({
-    where: { id: friendshipId },
+export async function findFriendRequestById(requestId: string) {
+  return prisma.friendRequest.findUnique({
+    where: { id: requestId },
     select: { id: true, requesterId: true, recipientId: true, status: true },
   });
 }
 
-export async function acceptFriendRequest(requestId: string, recipientId: string, acceptedAt: Date) {
-  return prisma.friendship.updateMany({
+export async function acceptFriendRequest(requestId: string, recipientId: string, updatedAt: Date) {
+  return prisma.friendRequest.updateMany({
     where: { id: requestId, recipientId, status: "PENDING" },
-    data: { status: "ACCEPTED", acceptedAt },
+    data: { status: "ACCEPTED", updatedAt },
   });
 }
 
 export async function removeFriendship(userId: string, friendUserId: string) {
-  return prisma.friendship.deleteMany({
+  return prisma.friendRequest.deleteMany({
     where: {
       status: "ACCEPTED",
       OR: [

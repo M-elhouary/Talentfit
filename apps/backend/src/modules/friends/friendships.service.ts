@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import {
   acceptFriendRequest as acceptFriendRequestRecord,
   createFriendRequest,
-  findFriendshipById,
+  findFriendRequestById,
   listFriendships,
   listIncomingFriendRequests,
   listOutgoingFriendRequests,
@@ -93,7 +93,7 @@ export function getFriends(userId: string) {
 }
 
 export async function acceptFriendRequest(requestId: string, userId: string) {
-  const request = await findFriendshipById(requestId);
+  const request = await findFriendRequestById(requestId);
   if (!request || (request.requesterId !== userId && request.recipientId !== userId)) {
     throw new FriendRequestNotFoundError();
   }
