@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { card, field, textLink } from "../../assets/components/ui";
 import { ApiRequestError, authErrorMessage, getTalentProfile, saveTalentProfile, type TalentProfileData } from "../../services/api";
+import { availabilityOptions, parseAvailability, type AvailabilityStatus } from "./availability";
 
 const careerPaths = [
   ["FULLSTACK", "Full stack"], ["BACKEND", "Backend"], ["FRONTEND", "Frontend"],
@@ -20,7 +21,7 @@ function ProfilePhoto({ photo }: { photo?: string }) {
   );
 }
 
-function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo?: string }) {
+function ProfileOverview({ profile, photo, availability }: { profile: TalentProfileData; photo?: string; availability: AvailabilityStatus | "" }) {
   const careerPath = careerPaths.find(([value]) => value === profile.careerPath)?.[1] ?? profile.careerPath;
   const details = [["Career path", careerPath], ["Experience", profile.experience], ["Education", profile.education]]
     .filter(([, value]) => value);
@@ -35,6 +36,7 @@ function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo
             <h2 className="text-subhead">{profile.firstName} {profile.lastName}</h2>
             {profile.title && <p className="text-sm text-muted">{profile.title}</p>}
             {profile.location && <p className="text-sm text-muted">{profile.location}</p>}
+            {availability && <p className="mt-2 inline-flex rounded-full bg-primary-tint px-2 py-1 text-xs font-medium text-on-primary-tint">{availabilityOptions[availability]}</p>}
           </div>
         </div>
         {profile.bio && (
@@ -78,14 +80,22 @@ function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo
   );
 }
 
-export default function TalentProfile({ initialProfile, display }: { initialProfile?: TalentProfileData; display?: { photo?: string } }) {
+export default function TalentProfile({ userId, initialProfile, display }: { userId: string; initialProfile?: TalentProfileData; display?: { photo?: string } }) {
   const navigate = useNavigate();
+  const availabilityKey = `talentfit-availability-${userId}`;
+  const [availability, setAvailability] = useState<AvailabilityStatus | "">(() => {
+    try {
+      return parseAvailability(localStorage.getItem(availabilityKey));
+    } catch {
+      return "";
+    }
+  });
   const [profile, setProfile] = useState(initialProfile ?? null);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [saveError, setSaveError] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saveNotice, setSaveNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -103,7 +113,7 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
 
   function setEditMode(next: boolean) {
     setSaveError("");
-    setSaved(false);
+    setSaveNotice("");
     setEditing(next);
   }
 
@@ -120,6 +130,7 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
     setSaving(true);
     setSaveError("");
     try {
+      const nextAvailability = parseAvailability(text("availability"));
       setProfile(await saveTalentProfile({
         firstName: text("firstName"), lastName: text("lastName"), careerPath: text("careerPath") || null,
         skills, education: text("education"), bio: text("bio"),
@@ -130,8 +141,17 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
         linkedin: text("linkedin") || null,
         portfolio: text("portfolio") || null,
       }));
+      let notice = "Profile changes saved.";
+      if (nextAvailability !== availability) {
+        setAvailability(nextAvailability);
+        try {
+          localStorage.setItem(availabilityKey, nextAvailability);
+        } catch {
+          notice = "Profile changes saved. Availability is visible for this visit only.";
+        }
+      }
       setEditing(false);
-      setSaved(true);
+      setSaveNotice(notice);
     } catch (error) {
       if (error instanceof ApiRequestError && error.status === 401) navigate("/sign-in", { replace: true });
       else setSaveError(`${authErrorMessage(error)} Your unsaved edits have been preserved.`);
@@ -143,7 +163,7 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
   return (
     <main className="flex min-w-0 flex-col px-6 py-8 gap-8" tabIndex={-1}>
       {saveError && <p role="alert" className="rounded-md border border-error/30 bg-error-tint px-4 py-2 text-[13px]/[18px] text-on-error-tint">{saveError}</p>}
-      {saved && <p role="status" className="rounded-md bg-success-tint px-4 py-2 text-[13px]/[18px] text-on-success-tint">Profile changes saved.</p>}
+      {saveNotice && <p role="status" className="rounded-md bg-success-tint px-4 py-2 text-[13px]/[18px] text-on-success-tint">{saveNotice}</p>}
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-headline">{editing ? "Edit Profile" : "My Profile"}</h1>
         {profile && (editing ? <div className="flex gap-2">
@@ -154,7 +174,7 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
       {loadError ? <div role="alert" className="flex items-center justify-between gap-4 rounded-md bg-error-tint p-4 text-on-error-tint">
         {loadError}<button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-error/40" onClick={() => { setLoadError(""); setAttempt(attempt + 1); }}>Retry</button>
       </div> : !profile ? <p role="status" className="text-sm text-muted">Loading profile…</p> : !editing ? (
-        <ProfileOverview profile={profile} photo={display?.photo} />
+        <ProfileOverview profile={profile} photo={display?.photo} availability={availability} />
       ) : (
         <form id="talent-profile-form" onSubmit={save} className="flex flex-col gap-8">
           <fieldset disabled={saving} className="rounded-md border border-line bg-panel p-6 flex min-w-0 flex-col gap-6">
@@ -175,9 +195,17 @@ export default function TalentProfile({ initialProfile, display }: { initialProf
               <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Professional title
                 <input name="title" maxLength={100} defaultValue={profile.title ?? ""} className={profileField} />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px] sm:col-span-2">Location
+              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Location
                 <input name="location" maxLength={100} defaultValue={profile.location ?? ""} className={profileField} />
               </label>
+              <div className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">
+                <label htmlFor="profile-availability">Availability</label>
+                <select id="profile-availability" name="availability" defaultValue={availability} aria-describedby="profile-availability-hint" className={profileField}>
+                  <option value="">Not specified</option>
+                  {Object.entries(availabilityOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+                <span id="profile-availability-hint" className="text-muted">Saved on this device only.</span>
+              </div>
               <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px] sm:col-span-2">Short biography
                 <textarea name="bio" rows={3} maxLength={1500} defaultValue={profile.bio ?? ""} className={profileField} />
               </label>

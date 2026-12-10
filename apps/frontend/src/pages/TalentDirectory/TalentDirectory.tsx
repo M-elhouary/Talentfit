@@ -1,11 +1,7 @@
 import { ChevronRight, LayoutGrid, List, Search, Users } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { talentRoutes } from "../../layouts/talentNavigation";
-
-const availabilityOptions = {
-  open: "Open to Work",
-  interviewing: "Interviewing",
-};
+import { availabilityOptions, parseAvailability, type AvailabilityStatus } from "../TalentProfile/availability";
 
 const fieldStyle = "h-10 rounded-md border border-outline bg-canvas text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 const viewButtonStyle = "inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-panel aria-pressed:text-ink";
@@ -15,7 +11,7 @@ type DirectoryTalent = {
   firstName: string;
   lastName: string;
   professionalTitle: string;
-  availability?: keyof typeof availabilityOptions;
+  availability?: AvailabilityStatus;
   location: string;
   skills: string[];
 };
@@ -23,8 +19,7 @@ type DirectoryTalent = {
 export default function TalentDirectory({ profiles = [] }: { profiles?: DirectoryTalent[] }) {
   const [params, setParams] = useSearchParams();
   const search = (params.get("q") ?? "").slice(0, 120);
-  const availabilityParam = params.get("availability") ?? "";
-  const availability = Object.hasOwn(availabilityOptions, availabilityParam) ? availabilityParam : "";
+  const availability = parseAvailability(params.get("availability"));
   const grid = params.get("view") === "grid";
   const query = search.trim().toLowerCase();
   const results = profiles.filter((profile) => {
