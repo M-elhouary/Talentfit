@@ -20,6 +20,11 @@ services:
   logstash:
     image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
     container_name: logstash
+    # Logstash refuses to run as root ("Logstash cannot be run as superuser"),
+    # so it keeps its default user (uid 1000) with supplementary group 0
+    # (root). Host-side, the log sources must be group-root readable:
+    #   - /var/lib/docker/containers/* dirs: chmod g+rx (glob listing)
+    #   - shared volume log files (e.g. redis.log): chgrp 0 + g+r
     group_add:
       - "0"
     environment:

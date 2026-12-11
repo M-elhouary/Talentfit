@@ -29,12 +29,29 @@ services:
     depends_on:
       backend:
         condition: service_healthy    
+      ai-gateway:
+        condition: service_healthy
     networks:
       - talentfit-app-net 
       - talentfit-front-net
     volumes:
       - logstash_nginx_logs:/var/log/nginx
       - nginx_certs:/etc/nginx/certs
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - talentfit-app-net
 
   ai-service:
     build:
@@ -63,6 +80,9 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
     networks:
       - talentfit-app-net 
       - talentfit-prometheus-net
@@ -221,7 +241,8 @@ services:
       timeout: 3s
       retries: 10
       start_period: 10s
-
+    networks:
+      - talentfit-app-net
 
 networks:
   talentfit-app-net :
@@ -250,3 +271,4 @@ volumes:
   redis_logs:
   nginx_certs:
   logstash_nginx_logs:
+  ollama_data:
