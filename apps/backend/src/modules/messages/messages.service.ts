@@ -17,6 +17,7 @@ import {
   createOrFindConversation,
   findActiveTalent,
   findConversationForParticipant,
+  findParticipantLastReadAt,
   listConversations as listConversationRecords,
   listMessages as listMessageRecords,
   markConversationRead as markConversationReadRecord,
@@ -78,12 +79,19 @@ export async function listMessages(
   pagination: MessagePagination,
 ) {
   const currentUserId = userId.toLowerCase();
-  await findAccessibleConversation(conversationId, currentUserId);
-  const records = await listMessageRecords(conversationId, pagination);
+  const conversation = await findAccessibleConversation(conversationId, currentUserId);
+  const otherParticipantId = conversation.participantAId === currentUserId
+    ? conversation.participantBId
+    : conversation.participantAId;
+  const [records, peerParticipant] = await Promise.all([
+    listMessageRecords(conversationId, pagination),
+    findParticipantLastReadAt(conversationId, otherParticipantId),
+  ]);
   const hasMore = records.length > pagination.limit;
   const page = records.slice(0, pagination.limit).reverse();
   const oldestMessage = page[0];
   return {
+    peerReadAt: peerParticipant?.lastReadAt?.toISOString() ?? null,
     messages: page.map((message) => ({
       id: message.id,
       text: message.body,
