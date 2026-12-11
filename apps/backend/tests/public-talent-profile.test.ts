@@ -9,6 +9,7 @@ import { toPublicTalentProfileResponse } from "../src/modules/talent/public-prof
 
 test("public profile response contains only page fields and normalizes values", () => {
   const profile = {
+    userId: randomUUID(),
     firstName: " Ada ",
     lastName: " Lovelace ",
     professionalTitle: " Engineer ",
@@ -20,6 +21,7 @@ test("public profile response contains only page fields and normalizes values", 
     education: " University ",
     githubUrl: " https://github.com/ada ",
     linkedinUrl: null,
+    avatarPath: null,
   };
 
   assert.deepEqual(toPublicTalentProfileResponse(profile), {
@@ -32,6 +34,7 @@ test("public profile response contains only page fields and normalizes values", 
     experience: "Senior",
     education: "University",
     github: "https://github.com/ada",
+    avatarUrl: null,
   });
 });
 

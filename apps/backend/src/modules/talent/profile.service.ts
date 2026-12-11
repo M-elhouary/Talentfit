@@ -4,7 +4,7 @@ import {
 } from "./profile.repository.js";
 import type { TalentProfileUpdateData } from "./profile.repository.js";
 import type { TalentProfileUpdateInput } from "./profile.schemas.js";
-import { missingProfileFields } from "./profile.shared.js";
+import { missingProfileFields, talentAvatarUrl } from "./profile.shared.js";
 
 type TalentProfileRecord = NonNullable<Awaited<ReturnType<typeof findTalentProfileByUserId>>>;
 
@@ -21,6 +21,8 @@ export type TalentProfileResponse = {
   github: string | null;
   linkedin: string | null;
   portfolio: string | null;
+  availability: string | null;
+  avatarUrl: string | null;
 };
 
 export class TalentProfileNotFoundError extends Error {
@@ -44,6 +46,8 @@ export function toTalentProfileResponse(profile: TalentProfileRecord): TalentPro
     github: profile.githubUrl?.trim() || null,
     linkedin: profile.linkedinUrl?.trim() || null,
     portfolio: profile.portfolioUrl?.trim() || null,
+    availability: profile.availability ?? null,
+    avatarUrl: profile.avatarPath ? talentAvatarUrl(profile.userId) : null,
   };
 }
 
@@ -69,6 +73,7 @@ export async function updateTalentProfile(userId: string, input: TalentProfileUp
   if (input.github !== undefined) profile.githubUrl = input.github || null;
   if (input.linkedin !== undefined) profile.linkedinUrl = input.linkedin || null;
   if (input.portfolio !== undefined) profile.portfolioUrl = input.portfolio || null;
+  if (input.availability !== undefined) profile.availability = input.availability;
 
   const updatedProfile = await updateTalentProfileByUserId(userId, profile);
 
