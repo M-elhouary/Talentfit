@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { test } from "node:test";
+import express from "express";
+import { uploadProfileFile } from "../src/modules/talent/profile-media.upload.js";
 import {
   getTalentResume,
   ProfileMediaForbiddenError,
@@ -55,4 +59,40 @@ test("resume downloads are limited to the owner or an admin", async () => {
     getTalentResume(randomUUID(), { id: randomUUID(), role: "TALENT" }),
     ProfileMediaForbiddenError,
   );
+});
+
+test("multipart upload rejects unbounded text fields but accepts the file field", async () => {
+  const app = express();
+  app.post("/upload", uploadProfileFile, (req, res) => {
+    res.status(req.file ? 204 : 422).end();
+  });
+
+  const server = createServer(app);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+
+  try {
+    const formWithField = new FormData();
+    formWithField.append("file", new Blob(["%PDF-1.7"], { type: "application/pdf" }), "resume.pdf");
+    formWithField.append("extra", "unbounded");
+    const rejected = await fetch(`http://127.0.0.1:${address.port}/upload`, {
+      method: "POST",
+      body: formWithField,
+    });
+    assert.equal(rejected.status, 422);
+
+    const fileOnly = new FormData();
+    fileOnly.append("file", new Blob(["%PDF-1.7"], { type: "application/pdf" }), "resume.pdf");
+    const accepted = await fetch(`http://127.0.0.1:${address.port}/upload`, {
+      method: "POST",
+      body: fileOnly,
+    });
+    assert.equal(accepted.status, 204);
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
 });
