@@ -1,6 +1,6 @@
 # TalentFit ELK and Project Status
 
-**Date:** 2026-12-08
+**Date:** 2026-12-10
 **Branch:** `chore/ELK-config`
 **Scope:** ELK stack, application services, infrastructure, and current repository state
 
@@ -296,18 +296,18 @@ snapshot and should be updated after the stack is started and validated.
 ## Immediate Next Steps
 
 1. Add `.env` values for `STACK_VERSION`, `ELASTIC_PASSWORD`, and
-   `KIBANA_PASSWORD`.
+  `KIBANA_PASSWORD`.
 2. Start Elasticsearch with `make dev-elk-up`.
 3. Verify setup, Elasticsearch, Logstash, and Kibana container health.
 4. Create Kibana data views and dashboards for the service indices.
 5. Recreate the application containers so Docker log records include the
-   `talentfit_service` labels, then verify the AI, backend, and frontend indices.
+  `talentfit_service` labels, then verify the AI, backend, and frontend indices.
 6. Replace or supplement nginx text parsing with JSON access logs.
 7. Add structured JSON logging to backend and AI services, with a shared schema.
 8. Add secret redaction and verify parsing for application JSON logs.
 9. Mount an Elasticsearch snapshot volume and enable disk watermarks.
 10. Create Kibana data views and dashboards for nginx and service indices, then
-    capture end-to-end ingestion evidence.
+  capture end-to-end ingestion evidence.
 
 ## Recommended Validation
 

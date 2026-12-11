@@ -10,6 +10,9 @@
 - pipeline.id: ai-service-logs
   path.config: "/usr/share/logstash/pipeline/ai/*.conf"
 
+- pipeline.id: ai-gateway-logs
+  path.config: "/usr/share/logstash/pipeline/ai-gateway/*.conf"
+
 - pipeline.id: backend-logs
   path.config: "/usr/share/logstash/pipeline/backend/*.conf"
 

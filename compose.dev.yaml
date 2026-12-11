@@ -23,10 +23,34 @@ services:
         condition: service_healthy
       backend:
         condition: service_healthy
+      ai-gateway:
+        condition: service_healthy
     networks:
       - talentfit-app-net 
       - talentfit-shared-net
       - talentfit-front-net
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama_dev
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    mem_limit: 4g
+    cpus: "4"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - talentfit-app-net
 
   ai-service:
     build:
@@ -51,6 +75,10 @@ services:
       - "127.0.0.1:${AI_SERVICE_PORT}:${AI_SERVICE_PORT}"
     volumes:
       - ./apps/ai-service/app:/apps/app:ro
+      - ./apps/ai-service/documents:/apps/documents:ro
+    depends_on:
+      ollama:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD
@@ -246,6 +274,44 @@ services:
       - talentfit-app-net 
       - talentfit-shared-net
 
+
+  ai-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/ai-gateway/dockerfile
+    container_name: ai_gateway_dev
+    labels:
+      talentfit_service: ai-gateway
+    env_file:
+      - ./apps/ai-gateway/.env
+    init: true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "talentfit_service"
+    mem_limit: 512m
+    cpus: "0.5"
+    depends_on:
+      ai-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health')"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - talentfit-app-net
+
 networks:
   talentfit-app-net :
     name: talentfit-app-net
@@ -277,6 +343,7 @@ volumes:
   redis_logs:
   prometheus_data:
   logstash_nginx_logs:
+  ollama_data:
 
 
 

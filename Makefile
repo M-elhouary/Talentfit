@@ -7,6 +7,7 @@ ENV_FILE           = .env
 backend_env_file  = apps/backend/.env
 frontend_env_file = apps/frontend/.env
 ai_env_file       = apps/ai-service/.env
+ai-general_env_file = apps/ai-getway/app/.env
 
 
 # short cmd
@@ -15,9 +16,9 @@ DN                     = docker network
 DV                     = docker volume
 PROJECT_NAME_DEV       = talentfit_dev
 PROJECT_NAME_PROD      = talentfit_prod
-PROMETHEUS_NET         = docker network create talentfit-prometheus-net
-SHARED_NET             =  docker network create talentfit-shared-net
-APP_NET                =  docker network create talentfit-app-net
+PROMETHEUS_NET         = $(DN) inspect talentfit-prometheus-net >/dev/null 2>&1 || $(DN) create talentfit-prometheus-net
+SHARED_NET             =  $(DN) inspect talentfit-shared-net >/dev/null 2>&1 || $(DN) create talentfit-shared-net
+APP_NET                =  $(DN) inspect talentfit-app-net >/dev/null 2>&1 || $(DN) create talentfit-app-net
 .DEFAULT_GOAL          := help
 
 # all files together = one compose project
