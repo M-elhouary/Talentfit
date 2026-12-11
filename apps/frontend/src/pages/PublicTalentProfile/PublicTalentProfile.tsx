@@ -1,6 +1,7 @@
-import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRound, UserRoundPlus, UserRoundX } from "lucide-react";
+import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRoundPlus, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
+import { TalentAvatar } from "../../assets/components/TalentAvatar";
 import {
   ApiRequestError,
   acceptTalentFriendRequest,
@@ -9,8 +10,10 @@ import {
   getPublicTalentProfile,
   getTalentFriendRequests,
   getTalentFriends,
+  hasTalentResume,
   removeTalentFriend,
   sendTalentFriendRequest,
+  talentResumeUrl,
   type PublicTalentProfileData,
 } from "../../services/api";
 import { availabilityOptions, parseAvailability } from "../TalentProfile/availability";
@@ -127,6 +130,48 @@ function FriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
   );
 }
 
+function ProfileResume({ talentId, friendshipVersion }: { talentId: string; friendshipVersion: number }) {
+  const [status, setStatus] = useState<"loading" | "available" | "missing" | "restricted" | "error">("loading");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    hasTalentResume(talentId, controller.signal).then((available) => {
+      if (!controller.signal.aborted) setStatus(available ? "available" : "missing");
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      setStatus(error instanceof ApiRequestError && error.status === 403 ? "restricted" : "error");
+    });
+    return () => controller.abort();
+  }, [talentId, friendshipVersion]);
+
+  const message = {
+    loading: "Checking resume…",
+    available: "",
+    missing: "No resume uploaded.",
+    restricted: "Available to accepted friends.",
+    error: "Could not check resume availability.",
+  }[status];
+
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-line bg-panel p-6">
+      <div className="flex min-w-0 items-center gap-4">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint">
+          <FileText size={20} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-[15px]/[22px] font-semibold">Resume</h2>
+          <p role="status" className="text-sm text-muted">{message}</p>
+        </div>
+      </div>
+      {status === "available" && (
+        <a href={talentResumeUrl(talentId)} download="resume.pdf" className={secondaryButton}>
+          <Download size={16} aria-hidden="true" /> Download PDF
+        </a>
+      )}
+    </section>
+  );
+}
+
 function socialLink(url: string | null | undefined, domain: string) {
   if (!url) return undefined;
   try {
@@ -188,7 +233,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
           <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-6">
             <div className="flex flex-col items-start gap-4 md:flex-row md:justify-between md:gap-6">
               <div className="flex min-w-0 items-center gap-4">
-                <span className="flex size-20 shrink-0 items-center justify-center rounded-full border border-outline bg-inset text-muted"><UserRound size={32} aria-hidden="true" /></span>
+                <TalentAvatar name={profile.name} avatarUrl={profile.avatarUrl} size="large" />
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-headline">{profile.name || "Talent profile"}</h1>
@@ -235,13 +280,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
             </div>
           </section>
 
-          <section className="rounded-md border border-line bg-panel p-6 flex items-center justify-between gap-4">
-            <div className="flex min-w-0 items-center gap-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-tint text-on-primary-tint"><FileText size={20} /></span>
-              <div className="min-w-0"><h2 className="truncate text-[15px]/[22px] font-semibold tracking-[-0.1px]">Resume</h2><p className="text-[13px]/[18px] text-muted">No authorized PDF available.</p></div>
-            </div>
-            <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" disabled><Download size={16} /> Download PDF</button>
-          </section>
+          <ProfileResume talentId={talentId} friendshipVersion={friendshipVersion} />
         </>
       )}
     </main>

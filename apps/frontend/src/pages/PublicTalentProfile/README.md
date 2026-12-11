@@ -10,7 +10,7 @@
 | Public profile details | GET | `/api/v1/talent/profiles/:userId` | Open a profile | Connected. |
 | Search Talent | GET | `/api/v1/talent/directory` | Search by name, skill, or location | Connected. |
 | Message | POST | `/api/v1/talent/conversations` | Select Message | Unavailable pending the conversation endpoint. |
-| Download PDF | GET | `/api/v1/talent/:id/resume` | Select Download PDF | Missing. |
+| Download PDF | HEAD, GET | `/api/v1/talent/profiles/:userId/resume` | Open a profile or select Download PDF | The API checks access and file availability before the download link is shown. |
 | Friendship status | GET | `/api/v1/talent/friends`, `/api/v1/talent/friends/requests/incoming`, `/api/v1/talent/friends/requests/outgoing` | Open another Talent's profile | Restores the current relationship. |
 | Add Friend | POST | `/api/v1/talent/friends/requests` | Select Add Friend | Creates an outgoing request for the selected Talent. |
 | Cancel Request | DELETE | `/api/v1/talent/friends/requests/:requestId` | Select Cancel Request | Cancels the current outgoing request. |
