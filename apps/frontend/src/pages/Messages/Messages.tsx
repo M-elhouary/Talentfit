@@ -1,4 +1,4 @@
-import { Mail, MessageSquare, Paperclip, Search, Send, UserPlus, X } from "lucide-react";
+import { Mail, MessageSquare, Paperclip, Search, Send, Users } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { authErrorMessage } from "../../services/api";
@@ -11,7 +11,6 @@ export type Messaging = {
   list: (signal: AbortSignal) => Promise<Conversation[]>;
   history: (id: string, signal: AbortSignal) => Promise<Message[]>;
   send: (id: string, text: string) => Promise<Message>;
-  find: (query: string, signal: AbortSignal) => Promise<Participant[]>;
   start: (participantId: string) => Promise<Conversation>;
   markRead?: (id: string) => Promise<void>;
   attach?: (id: string, file: File) => Promise<Message>;
@@ -129,23 +128,29 @@ function MessageThread({ conversation, messaging, onSent, onRead }: {
   );
 }
 
-export default function Messages({ messaging, initialConversationId }: { messaging?: Messaging; initialConversationId?: string }) {
+const sidebarTabs = [
+  { id: "conversations", label: "Conversations", Icon: MessageSquare },
+  { id: "friends", label: "Friends", Icon: Users },
+] as const;
+
+export default function Messages({ messaging, initialConversationId, friends }: {
+  messaging?: Messaging;
+  initialConversationId?: string;
+  friends?: readonly Participant[];
+}) {
   const [params, setParams] = useSearchParams();
+  const [sidebar, setSidebar] = useState<(typeof sidebarTabs)[number]["id"]>("conversations");
   const [conversations, setConversations] = useState<Conversation[] | null>(messaging ? null : []);
   const [query, setQuery] = useState("");
-  const [findQuery, setFindQuery] = useState("");
-  const [people, setPeople] = useState<Participant[]>([]);
-  const [finding, setFinding] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [findError, setFindError] = useState("");
+  const [startError, setStartError] = useState("");
   const [listError, setListError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [findOpen, setFindOpen] = useState(false);
-  const findDialog = useRef<HTMLDialogElement>(null);
   const participantId = params.get("participant");
   const requestedId = params.get("conversation") ?? initialConversationId;
   const active = conversations?.find((item) => requestedId ? item.id === requestedId : item.participant.id === participantId);
   const filtered = conversations?.filter(({ participant, preview }) => `${participant.name} ${preview}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const showFriends = sidebar === "friends";
 
   useEffect(() => {
     if (!messaging) return;
@@ -158,21 +163,6 @@ export default function Messages({ messaging, initialConversationId }: { messagi
     return () => controller.abort();
   }, [messaging, attempt]);
 
-  useEffect(() => {
-    if (!messaging || !findOpen) return;
-    const controller = new AbortController();
-    setFinding(true);
-    setFindError("");
-    messaging.find(findQuery.trim(), controller.signal).then((result) => {
-      if (!controller.signal.aborted) setPeople(result);
-    }).catch((err: unknown) => {
-      if (!controller.signal.aborted) setFindError(authErrorMessage(err));
-    }).finally(() => {
-      if (!controller.signal.aborted) setFinding(false);
-    });
-    return () => controller.abort();
-  }, [findQuery, findOpen, messaging]);
-
   const markConversationRead = useCallback((id: string) => {
     setConversations((items) => items?.map((item) => item.id === id ? { ...item, unread: false } : item) ?? null);
   }, []);
@@ -184,51 +174,85 @@ export default function Messages({ messaging, initialConversationId }: { messagi
   async function startConversation(id: string) {
     if (!messaging || starting) return;
     setStarting(true);
-    setFindError("");
+    setStartError("");
     try {
       const existing = conversations?.find(({ participant }) => participant.id === id);
       const conversation = existing ?? await messaging.start(id);
       setConversations((items) => items?.some((item) => item.id === conversation.id) ? items : [conversation, ...(items ?? [])]);
       selectConversation(conversation.id);
-      findDialog.current?.close();
     } catch (err) {
-      setFindError(authErrorMessage(err));
+      setStartError(authErrorMessage(err));
     } finally {
       setStarting(false);
     }
   }
 
   return (
-    <main className="flex flex-col p-4 md:h-[calc(100dvh-57px)] md:min-h-[480px] md:p-6" tabIndex={-1} aria-label="Messages">
+    <main className="flex flex-col p-4 md:h-[calc(100dvh-73px)] md:min-h-[480px] md:p-6" tabIndex={-1} aria-label="Messages">
       <div className="grid min-h-0 grow overflow-hidden rounded-md border border-line bg-panel md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <aside aria-label="Conversations" className="flex min-h-0 min-w-0 flex-col border-b border-line md:border-r md:border-b-0">
-          <div className="flex shrink-0 items-center gap-2 border-b border-line p-4">
-            <label className="relative flex min-w-0 grow items-center">
-              <Search size={16} className="pointer-events-none absolute left-3 text-muted" />
-              <input aria-label="Search conversations" type="search" className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 pl-9" placeholder="Search conversations..." value={query} onChange={(event) => setQuery(event.target.value)} />
-            </label>
-            <button type="button" aria-label="Find users" title="Find users" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track h-9 px-2" onClick={() => {
-              setFindQuery(""); setPeople([]); setFindError(""); setFindOpen(true); findDialog.current?.showModal();
-            }}><UserPlus size={16} /></button>
+        <aside aria-label="Messages sidebar" className="flex min-h-0 min-w-0 flex-col border-b border-line md:border-r md:border-b-0">
+          <div role="group" aria-label="Messages view" className="flex flex-wrap gap-1 border-b border-line p-2">
+            {sidebarTabs.map(({ id, label, Icon }) => (
+              <button key={id} type="button" aria-pressed={sidebar === id} onClick={() => setSidebar(id)}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted hover:bg-inset focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-primary-tint aria-pressed:text-on-primary-tint">
+                <Icon size={16} aria-hidden="true" /> {label}
+              </button>
+            ))}
           </div>
-          {listError ? <div role="alert" className="space-y-2 p-4 text-sm text-error">{listError}
-            <button type="button" onClick={() => { setListError(""); setAttempt(attempt + 1); }} className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track text-ink">Retry</button>
-          </div> : !conversations ? <p role="status" className="p-4 text-sm text-muted">Loading conversations…</p> : filtered?.length ? (
-            <div className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
-              {filtered.map((item) => (
-                <button type="button" key={item.id} aria-pressed={active?.id === item.id} onClick={() => selectConversation(item.id)} className={`flex w-full cursor-pointer items-start gap-2 p-4 text-left hover:bg-inset dark:hover:bg-track ${active?.id === item.id ? "bg-primary-tint/40 dark:bg-primary/15" : ""}`}>
-                  <Initials person={item.participant} active={active?.id === item.id} />
-                  <div className="min-w-0 grow">
-                    <div className="flex items-center justify-between gap-1"><span className="truncate text-[15px]/[22px] font-semibold tracking-[-0.1px]">{item.participant.name}</span><span className="shrink-0 font-mono text-xs text-muted">{item.time}</span></div>
-                    <div className="mt-0.5 flex items-center justify-between gap-1"><p className="truncate text-[13px]/[18px] text-muted">{item.preview}</p>{item.unread && <span aria-label="Unread message" className="size-2 shrink-0 rounded-full bg-primary" />}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : <div className="grid grow content-center justify-items-center gap-2 p-6 text-center">
-            <Mail size={24} className="text-muted" /><h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{query && conversations.length ? "No matching conversations" : "No messages yet"}</h1>
-            <p className="text-[13px]/[18px] text-muted">{messaging ? "Messages from hiring teams will appear here." : "Messaging is unavailable."}</p>
-          </div>}
+          {showFriends ? (
+            <>
+              {startError && <p role="alert" className="px-4 py-3 text-sm text-error">{startError}</p>}
+              {friends?.length ? (
+                <ul aria-label="Friends" className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
+                  {friends.map((friend) => (
+                    <li key={friend.id}>
+                      <button type="button" aria-label={`Message ${friend.name}`} disabled={!messaging || !conversations || starting}
+                        onClick={() => void startConversation(friend.id)}
+                        className="flex w-full cursor-pointer items-center gap-3 p-4 text-left hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50">
+                        <Initials person={friend} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">{friend.name}</span>
+                          {friend.role && <span className="block truncate text-xs text-muted">{friend.role}</span>}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="grid grow content-center justify-items-center gap-2 p-6 text-center">
+                  <Users size={24} className="text-muted" aria-hidden="true" />
+                  <p className="text-sm text-muted">{friends ? "No friends yet." : "Friends list is unavailable."}</p>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="shrink-0 border-b border-line p-4">
+                <label className="relative flex items-center">
+                  <Search size={16} className="pointer-events-none absolute left-3 text-muted" />
+                  <input aria-label="Search conversations" type="search" className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 pl-9" placeholder="Search conversations..." value={query} onChange={(event) => setQuery(event.target.value)} />
+                </label>
+              </div>
+              {listError ? <div role="alert" className="space-y-2 p-4 text-sm text-error">{listError}
+                <button type="button" onClick={() => { setListError(""); setAttempt(attempt + 1); }} className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track text-ink">Retry</button>
+              </div> : !conversations ? <p role="status" className="p-4 text-sm text-muted">Loading conversations…</p> : filtered?.length ? (
+                <div className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
+                  {filtered.map((item) => (
+                    <button type="button" key={item.id} aria-pressed={active?.id === item.id} onClick={() => selectConversation(item.id)} className={`flex w-full cursor-pointer items-start gap-2 p-4 text-left hover:bg-inset dark:hover:bg-track ${active?.id === item.id ? "bg-primary-tint/40 dark:bg-primary/15" : ""}`}>
+                      <Initials person={item.participant} active={active?.id === item.id} />
+                      <div className="min-w-0 grow">
+                        <div className="flex items-center justify-between gap-1"><span className="truncate text-[15px]/[22px] font-semibold tracking-[-0.1px]">{item.participant.name}</span><span className="shrink-0 font-mono text-xs text-muted">{item.time}</span></div>
+                        <div className="mt-0.5 flex items-center justify-between gap-1"><p className="truncate text-[13px]/[18px] text-muted">{item.preview}</p>{item.unread && <span aria-label="Unread message" className="size-2 shrink-0 rounded-full bg-primary" />}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              ) : <div className="grid grow content-center justify-items-center gap-2 p-6 text-center">
+                <Mail size={24} className="text-muted" /><h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{query && conversations.length ? "No matching conversations" : "No messages yet"}</h1>
+                <p className="text-[13px]/[18px] text-muted">{messaging ? "Messages from hiring teams will appear here." : "Messaging is unavailable."}</p>
+              </div>}
+            </>
+          )}
         </aside>
         <section aria-label="Conversation" className="flex min-h-64 min-w-0 flex-col bg-canvas md:min-h-0">
           {active && messaging ? <MessageThread key={active.id} conversation={active} messaging={messaging}
@@ -239,26 +263,11 @@ export default function Messages({ messaging, initialConversationId }: { messagi
               <h2 className="text-title">Select a conversation</h2>
               <p className="max-w-sm text-sm text-muted">{participantId && !messaging ? "Conversations with this Talent user are unavailable." : "Choose a company thread to read your message history or reply."}</p>
               {participantId && messaging && conversations && <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" onClick={() => startConversation(participantId)} disabled={starting}>Start conversation</button>}
-              {findError && !findOpen && <p role="alert" className="text-[13px]/[18px] text-error">{findError}</p>}
+              {startError && !showFriends && <p role="alert" className="text-[13px]/[18px] text-error">{startError}</p>}
             </div>
           )}
         </section>
       </div>
-      <dialog ref={findDialog} className="m-auto w-full max-w-md rounded-md border border-outline bg-panel p-6 text-ink backdrop:bg-slate-900/60" aria-labelledby="find-users-title" onClose={() => setFindOpen(false)}>
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div><h2 id="find-users-title" className="text-title">Find users</h2><p className="text-[13px]/[18px] text-muted">Search engineers and hiring contacts to start a conversation.</p></div>
-          <button type="button" aria-label="Close" onClick={() => findDialog.current?.close()} className="cursor-pointer p-1 text-muted hover:text-ink"><X size={16} /></button>
-        </div>
-        <input aria-label="Search users" type="search" className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" placeholder="Search by name or company..." value={findQuery} onChange={(event) => setFindQuery(event.target.value)} />
-        {!messaging ? <p className="mt-4 text-[13px]/[18px] text-muted">User search is unavailable.</p> : finding ? <p role="status" className="mt-4 text-[13px]/[18px] text-muted">Searching…</p> : findError ? <p role="alert" className="mt-4 text-[13px]/[18px] text-error">{findError}</p> : people.length ? (
-          <ul className="mt-4 max-h-64 divide-y divide-line overflow-y-auto rounded-md border border-line">
-            {people.map((person) => <li key={person.id} className="flex items-center gap-2 px-4 py-2">
-              <Initials person={person} /><div className="min-w-0 grow"><p className="truncate text-[15px]/[22px] font-semibold tracking-[-0.1px]">{person.name}</p><p className="truncate text-[13px]/[18px] text-muted">{person.role}</p></div>
-              <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90 px-2 py-1 text-xs font-medium tracking-[0.1px]" disabled={starting} onClick={() => startConversation(person.id)}>Message</button>
-            </li>)}
-          </ul>
-        ) : <p className="mt-4 text-[13px]/[18px] text-muted">No matching users found.</p>}
-      </dialog>
     </main>
   );
 }

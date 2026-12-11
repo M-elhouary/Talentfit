@@ -1,7 +1,7 @@
 export type AuthUser = {
   id: string;
   email: string;
-  role: "TALENT" | "COMPANY" | "ADMIN";
+  role: "TALENT" | "ADMIN";
 };
 
 export type TalentDashboardData = {
@@ -24,6 +24,59 @@ export type TalentProfileData = {
   skills: string[];
   education: string | null;
   bio: string | null;
+  title: string | null;
+  location: string | null;
+  experience: string | null;
+  github: string | null;
+  linkedin: string | null;
+  portfolio: string | null;
+};
+
+export type PublicTalentProfileData = {
+  name: string;
+  title: string | null;
+  availability: string | null;
+  location: string | null;
+  about: string | null;
+  skills: string[];
+  experience: string | null;
+  education: string | null;
+  github: string | null;
+  linkedin: string | null;
+};
+
+type DirectoryAvailability = "open" | "interviewing";
+
+export type TalentDirectoryPage = {
+  profiles: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    professionalTitle: string;
+    availability?: DirectoryAvailability;
+    location: string;
+    skills: string[];
+  }[];
+  nextCursor: string | null;
+};
+
+type FriendProfile = {
+  firstName: string;
+  lastName: string;
+  professionalTitle?: string | null;
+};
+
+export type TalentFriend = {
+  id: string;
+  userId: string;
+  profile?: FriendProfile | null;
+};
+
+export type TalentFriendRequest = {
+  id: string;
+  requesterId: string;
+  recipientId: string;
+  profile?: FriendProfile | null;
 };
 
 type TalentProfileUpdate = Omit<TalentProfileData, "education" | "bio"> & {
@@ -141,8 +194,46 @@ export async function getTalentDashboard(signal: AbortSignal) {
   return readJson<TalentDashboardData>(response);
 }
 
+export async function searchTalentDirectory(
+  filters: { query: string; availability: DirectoryAvailability | ""; cursor: string | null },
+  signal: AbortSignal,
+) {
+  const params = new URLSearchParams();
+  if (filters.query) params.set("q", filters.query);
+  if (filters.availability) params.set("availability", filters.availability);
+  if (filters.cursor) params.set("cursor", filters.cursor);
+  const query = params.toString();
+  const response = await apiRequest(query ? `/talent/directory?${query}` : "/talent/directory", { signal, cache: "no-store" });
+  return readJson<TalentDirectoryPage>(response);
+}
+
+export async function getTalentFriends(signal: AbortSignal) {
+  const response = await apiRequest("/talent/friends", { signal, cache: "no-store" });
+  const { friends } = await readJson<{ friends: TalentFriend[] }>(response);
+  return friends;
+}
+
+export async function getTalentFriendRequests(direction: "incoming" | "outgoing", signal: AbortSignal) {
+  const response = await apiRequest(`/talent/friends/requests/${direction}`, { signal, cache: "no-store" });
+  const { requests } = await readJson<{ requests: TalentFriendRequest[] }>(response);
+  return requests;
+}
+
+export async function acceptTalentFriendRequest(id: string) {
+  await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}/accept`, { method: "PATCH" });
+}
+
+export async function dismissTalentFriendRequest(id: string) {
+  await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
 export async function getTalentProfile(signal: AbortSignal) {
   return readJson<TalentProfileData>(await apiRequest("/talent/profile", { signal, cache: "no-store" }));
+}
+
+export async function getPublicTalentProfile(userId: string, signal: AbortSignal) {
+  const response = await apiRequest(`/talent/profiles/${encodeURIComponent(userId)}`, { signal, cache: "no-store" });
+  return readJson<PublicTalentProfileData>(response);
 }
 
 export async function saveTalentProfile(profile: TalentProfileUpdate) {

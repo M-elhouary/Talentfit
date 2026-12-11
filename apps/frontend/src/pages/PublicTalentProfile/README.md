@@ -8,7 +8,7 @@ The page shows unavailable details until a profile source is connected. `socialL
 |---|---|---|---|---|
 | Talent session | GET | `/api/v1/auth/session` | Page entry | Connected. Stitch refers to `/api/v1/auth/me`. |
 | Public profile details | GET | `/api/v1/talent/:id/profile` | Open a profile | Missing. |
-| Search Talent | — | — | Search by name, role, skill, or location | Directory UI shows an empty state until connected. |
+| Search Talent | — | — | Search by name, skill, or location | Directory UI shows an empty state until connected. |
 | Message | POST | `/api/v1/talent/conversations` | Select Message | Unavailable pending the conversation endpoint. |
 | Download PDF | GET | `/api/v1/talent/:id/resume` | Select Download PDF | Missing. |
 | Copy link | — | Clipboard API | Select Copy link | Working on HTTPS or localhost. |

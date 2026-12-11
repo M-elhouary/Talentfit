@@ -1,50 +1,20 @@
 import { ChevronRight, LayoutGrid, List, Search, Users } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-
-const careerLabels: Record<string, string> = {
-  FRONTEND: "Frontend",
-  BACKEND: "Backend",
-  FULLSTACK: "Full-Stack",
-  DEVOPS: "Systems & DevOps",
-  AI: "Data & ML",
-  SECURITY: "Security",
-};
-
-const availabilityOptions = {
-  open: "Open to Work",
-  interviewing: "Interviewing",
-};
+import { authErrorMessage, searchTalentDirectory, type TalentDirectoryPage } from "../../services/api";
+import { availabilityOptions, parseAvailability, type AvailabilityStatus } from "../TalentProfile/availability";
 
 const fieldStyle = "h-10 rounded-md border border-outline bg-canvas text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 const viewButtonStyle = "inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-panel aria-pressed:text-ink";
 
-type DirectoryTalent = {
-  userId: string;
-  firstName: string;
-  lastName: string;
-  careerPath: string;
-  professionalTitle: string;
-  availability?: keyof typeof availabilityOptions;
-  location: string;
-  skills: string[];
-};
-
-export default function TalentDirectory({ profiles = [] }: { profiles?: DirectoryTalent[] }) {
+export default function TalentDirectory() {
   const [params, setParams] = useSearchParams();
   const search = (params.get("q") ?? "").slice(0, 120);
-  const roleParam = params.get("role") ?? "";
-  const role = Object.hasOwn(careerLabels, roleParam) ? roleParam : "";
-  const availabilityParam = params.get("availability") ?? "";
-  const availability = Object.hasOwn(availabilityOptions, availabilityParam) ? availabilityParam : "";
+  const availability = parseAvailability(params.get("availability"));
   const grid = params.get("view") === "grid";
-  const query = search.trim().toLowerCase();
-  const results = profiles.filter((profile) => {
-    const { firstName, lastName, careerPath, professionalTitle, location, skills } = profile;
-    const searchable = [firstName, lastName, careerLabels[careerPath] ?? careerPath, professionalTitle, location, ...skills];
-    return (!role || careerPath === role) && (!availability || profile.availability === availability) &&
-      searchable.join(" ").toLowerCase().includes(query);
-  });
+  const query = search.trim();
 
   function updateParam(name: string, value: string) {
     const next = new URLSearchParams(params);
@@ -57,14 +27,14 @@ export default function TalentDirectory({ profiles = [] }: { profiles?: Director
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
       <header>
         <h1 className="text-headline">Talent Directory</h1>
-        <p className="mt-1 text-sm text-muted">Find talent by name, role, skill, or location.</p>
+        <p className="mt-1 text-sm text-muted">Find talent by name, skill, or location.</p>
       </header>
 
-      <section aria-label="Search and filter talent" className="flex flex-col gap-4 rounded-md border border-line bg-panel p-4 sm:p-6">
+      <section aria-label="Search and filter talent" className="rounded-md border border-line bg-panel p-4 sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label className="relative flex min-w-0 flex-1 items-center">
             <Search size={16} className="pointer-events-none absolute left-3 text-muted" aria-hidden="true" />
-            <input type="search" aria-label="Search talent" placeholder="Search by name, role, skill, or location…" value={search}
+            <input type="search" aria-label="Search talent" placeholder="Search by name, skill, or location…" value={search}
               maxLength={120} onChange={(event) => updateParam("q", event.target.value)}
               className={`${fieldStyle} w-full pr-3 pl-9 placeholder:text-muted/60`} />
           </label>
@@ -84,19 +54,66 @@ export default function TalentDirectory({ profiles = [] }: { profiles?: Director
             </div>
           </div>
         </div>
-        <div role="group" aria-label="Filter by role" className="flex flex-wrap gap-2">
-          {[["", "All Roles"], ...Object.entries(careerLabels)].map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={role === value} onClick={() => updateParam("role", value)}
-              className="cursor-pointer rounded-md border border-outline bg-panel px-3 py-1 text-xs font-medium text-muted hover:bg-inset focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white">
-              {label}
-            </button>
-          ))}
-        </div>
       </section>
 
-      {results.length > 0 ? (
+      <DirectoryResults
+        key={JSON.stringify([query, availability])}
+        query={query}
+        availability={availability}
+        grid={grid}
+        onClearFilters={() => setParams(grid ? { view: "grid" } : {}, { replace: true, preventScrollReset: true })}
+      />
+    </main>
+  );
+}
+
+function DirectoryResults({ query, availability, grid, onClearFilters }: {
+  query: string;
+  availability: AvailabilityStatus | "";
+  grid: boolean;
+  onClearFilters: () => void;
+}) {
+  const [page, setPage] = useState<TalentDirectoryPage>({ profiles: [], nextCursor: null });
+  const [request, setRequest] = useState<{ cursor: string | null }>({ cursor: null });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const { profiles, nextCursor } = page;
+  const hasFilters = Boolean(query || availability);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await searchTalentDirectory({ query, availability, cursor: request.cursor }, signal);
+        if (signal.aborted) return;
+        setPage((previous) => ({
+          profiles: request.cursor ? [...previous.profiles, ...result.profiles] : result.profiles,
+          nextCursor: result.nextCursor,
+        }));
+      } catch (error) {
+        if (!signal.aborted) setError(authErrorMessage(error));
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }, query && !request.cursor ? 250 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, availability, request]);
+
+  function loadPage(cursor: string | null) {
+    setError("");
+    setLoading(true);
+    setRequest({ cursor });
+  }
+
+  return (
+    <>
+      {profiles.length > 0 && (
         <ul aria-label="Search results" className={grid ? "grid gap-4 md:grid-cols-2" : "divide-y divide-line rounded-md border border-line bg-panel"}>
-          {results.map(({ userId, firstName, lastName, professionalTitle, location, skills }) => (
+          {profiles.map(({ userId, firstName, lastName, professionalTitle, location, skills }) => (
             <li key={userId}>
               <Link to={talentRoutes.publicProfile(userId)} state={{ fromTalent: true }} className={`flex h-full items-center justify-between gap-4 rounded-md px-4 py-3 hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${grid ? "border border-line bg-panel" : ""}`}>
                 <div className="min-w-0 space-y-1 wrap-anywhere">
@@ -109,20 +126,32 @@ export default function TalentDirectory({ profiles = [] }: { profiles?: Director
             </li>
           ))}
         </ul>
-      ) : (
+      )}
+      {loading && <p role="status" className="text-center text-sm text-muted">Loading talent…</p>}
+      {error && (
+        <div className="flex flex-col items-center gap-2 rounded-md border border-line bg-panel px-4 py-6 text-center">
+          <p role="alert" className="text-sm text-error">{error}</p>
+          <button type="button" className={secondaryButton} onClick={() => loadPage(request.cursor)}>Try again</button>
+        </div>
+      )}
+      {!loading && !error && profiles.length === 0 && (
         <section className="flex flex-col items-center gap-2 rounded-md border border-line bg-panel px-4 py-10 text-center">
           <Users size={24} className="text-muted" aria-hidden="true" />
           <p role="status" className="text-[15px]/[22px] font-semibold">
-            {profiles.length ? "No matching talent found" : "No talent profiles available"}
+            {hasFilters ? "No matching talent found" : "No talent profiles available"}
           </p>
-          {(search || role || availability) && (
-            <button type="button" onClick={() => setParams(grid ? { view: "grid" } : {}, { replace: true })}
-              className="mt-1 cursor-pointer rounded-md border border-outline bg-panel px-3 py-1.5 text-sm font-medium hover:bg-inset focus-visible:outline-2 focus-visible:outline-primary">
+          {hasFilters && (
+            <button type="button" onClick={onClearFilters} className={secondaryButton}>
               Clear all filters
             </button>
           )}
         </section>
       )}
-    </main>
+      {nextCursor && !error && (
+        <button type="button" className={`${secondaryButton} self-center`} disabled={loading} onClick={() => loadPage(nextCursor)}>
+          Load more
+        </button>
+      )}
+    </>
   );
 }

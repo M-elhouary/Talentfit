@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { BrandLink } from "./assets/components/BrandLink";
 import ThemeButton from "./assets/components/ThemeButton";
 import type { Theme } from "./assets/components/ThemeButton";
+import { navbarFrame } from "./assets/components/ui";
 import PublicLayout from "./layouts/PublicLayout";
 import TalentLayout from "./layouts/TalentLayout";
 import { isTalentPage } from "./layouts/talentNavigation";
@@ -71,14 +72,16 @@ export default function App() {
   }, [location.pathname, location.hash]);
 
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
-  if (isTalentPage(pathname)) return <TalentLayout theme={theme} onThemeChange={setTheme} onToggleTheme={toggleTheme} />;
+  if (isTalentPage(pathname)) return <TalentLayout theme={theme} onThemeChange={setTheme} />;
 
   if (pathname === "/forgot-password" || pathname === "/reset-password") {
     return (
       <div className="flex min-h-dvh flex-col bg-canvas">
-        <header className="flex items-center justify-between px-6 pt-6">
-          <BrandLink />
-          <ThemeButton onToggleTheme={toggleTheme} />
+        <header className="border-b border-line">
+          <div className={`${navbarFrame} justify-between`}>
+            <BrandLink />
+            <ThemeButton onToggleTheme={toggleTheme} />
+          </div>
         </header>
         <div className="flex grow items-center justify-center px-6 pt-8 pb-20">
           {pathname === "/forgot-password"
@@ -93,17 +96,20 @@ export default function App() {
 
   if (!Page) {
     return (
-      <main className="mx-auto w-full max-w-2xl px-6 py-16">
-        <h1 className="text-headline">Page not found</h1>
-        <Link to="/" className="mt-4 inline-block font-medium text-primary hover:underline dark:text-blue-300">
-          Back to TalentFit
-        </Link>
-      </main>
+      <PublicLayout key={pathname} routeAccess="not-found" isHome={false} onToggleTheme={toggleTheme}>
+        <main className="mx-auto w-full max-w-2xl px-6 py-16">
+          <h1 className="text-headline">Page not found</h1>
+          <Link to="/" className="mt-4 inline-block font-medium text-primary hover:underline dark:text-blue-300">
+            Back to TalentFit
+          </Link>
+        </main>
+      </PublicLayout>
     );
   }
 
   return (
-    <PublicLayout key={pathname} onToggleTheme={toggleTheme} isHome={pathname === "/"}>
+    <PublicLayout key={pathname} onToggleTheme={toggleTheme} isHome={pathname === "/"}
+      routeAccess={pathname === "/sign-in" || pathname === "/sign-up" ? "guest" : undefined}>
       <Page key={location.search} />
     </PublicLayout>
   );
