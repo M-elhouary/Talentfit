@@ -1,10 +1,41 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  encodeMessagePageCursor,
   parseEmptyMutationBody,
+  parseMessagePaginationQuery,
   parseSendMessageBody,
   parseStartConversationBody,
 } from "../src/modules/messages/messages.schemas.js";
+
+test("message pagination validates limits and round-trips opaque cursors", () => {
+  const timestamp = new Date("2026-12-11T06:00:00.000Z");
+  const cursor = encodeMessagePageCursor({
+    id: "a1b2c3d4-e5f6-4789-abcd-0123456789ab",
+    timestamp,
+  });
+
+  assert.deepEqual(parseMessagePaginationQuery({}), {
+    success: true,
+    data: { limit: 30, cursor: null },
+  });
+  assert.deepEqual(parseMessagePaginationQuery({ limit: "50", cursor }), {
+    success: true,
+    data: {
+      limit: 50,
+      cursor: { id: "a1b2c3d4-e5f6-4789-abcd-0123456789ab", timestamp },
+    },
+  });
+  for (const query of [
+    { limit: "0" },
+    { limit: "51" },
+    { limit: "1.5" },
+    { cursor: "invalid" },
+    { extra: "value" },
+  ]) {
+    assert.equal(parseMessagePaginationQuery(query).success, false);
+  }
+});
 
 test("start-conversation input validates and normalizes UUIDs", () => {
   assert.deepEqual(parseStartConversationBody({
