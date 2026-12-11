@@ -4,12 +4,14 @@ import { prisma } from "./database/client.js";
 import { closeAuthRateLimitRedisClient } from "./middleware/auth-rate-limit.js";
 import { closeHealthCheckClients } from "./modules/health/health.checks.js";
 import { startEmailOutboxWorker } from "./modules/email/email-outbox-worker.js";
+import { attachMessagesWebSocket, closeMessagesWebSocket } from "./modules/messages/messages.websocket.js";
 
 const port = getPort();
 const stopEmailOutboxWorker = startEmailOutboxWorker();
 const server = app.listen(port, "0.0.0.0", () => {
   console.info(`Backend listening on port ${port}`);
 });
+attachMessagesWebSocket(server);
 
 server.on("error", (error: NodeJS.ErrnoException) => {
   if (error.code === "EADDRINUSE") {
@@ -24,6 +26,13 @@ let shutdownPromise: Promise<void> | undefined;
 
 function shutdown(): Promise<void> {
   shutdownPromise ??= (async () => {
+    try {
+      await closeMessagesWebSocket();
+    } catch (error) {
+      console.error("Failed to close messaging WebSocket clients cleanly.", error);
+      process.exitCode = 1;
+    }
+
     if (server.listening) {
       await new Promise<void>((resolve, reject) => {
         server.close((error?: Error) => error ? reject(error) : resolve());
