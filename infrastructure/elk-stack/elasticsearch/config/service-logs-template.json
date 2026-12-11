@@ -2,6 +2,7 @@
   "index_patterns": [
     "logstash-nginx-*",
     "logstash-ai-service-*",
+    "logstash-ai-gateway-*",
     "logstash-backend-*",
     "logstash-frontend-*",
     "logstash-postgres-*",
@@ -105,7 +106,8 @@
           "type": "flattened"
         },
         "postgres_timestamp": {
-          "type": "date"
+          "type": "date",
+          "format": "yyyy-MM-dd HH:mm:ss.SSS||yyyy-MM-dd HH:mm:ss.SSSSSS||yyyy-MM-dd HH:mm:ss"
         },
         "postgres_timezone": {
           "type": "keyword"
