@@ -52,10 +52,13 @@ export async function createOrFindConversation(firstUserId: string, secondUserId
   }
 }
 
-export async function listConversations(userId: string) {
+export async function listConversations(userId: string, friendIds: string[]) {
   const conversations = await prisma.conversation.findMany({
     where: {
-      OR: [{ participantAId: userId }, { participantBId: userId }],
+      OR: [
+        { participantAId: userId, participantBId: { in: friendIds } },
+        { participantBId: userId, participantAId: { in: friendIds } },
+      ],
     },
     orderBy: { updatedAt: "desc" },
     include: {

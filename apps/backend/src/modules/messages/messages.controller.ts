@@ -2,6 +2,7 @@ import type { RequestHandler } from "express";
 import { isUuid } from "../../shared/uuid.js";
 import {
   MessageConversationNotFoundError,
+  MessageFriendshipRequiredError,
   MessageParticipantNotFoundError,
   SelfConversationError,
 } from "./messages.errors.js";
@@ -38,6 +39,8 @@ function respondError(
 function respondServiceError(error: unknown, res: Parameters<RequestHandler>[1]): boolean {
   if (error instanceof MessageConversationNotFoundError) {
     respondError(res, 404, "CONVERSATION_NOT_FOUND", error.message);
+  } else if (error instanceof MessageFriendshipRequiredError) {
+    respondError(res, 403, "FRIENDSHIP_REQUIRED", error.message);
   } else if (error instanceof MessageParticipantNotFoundError) {
     respondError(res, 404, "USER_NOT_FOUND", error.message);
   } else if (error instanceof SelfConversationError) {

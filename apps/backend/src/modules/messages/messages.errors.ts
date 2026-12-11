@@ -12,6 +12,13 @@ export class MessageParticipantNotFoundError extends Error {
   }
 }
 
+export class MessageFriendshipRequiredError extends Error {
+  constructor() {
+    super("You can only message accepted friends.");
+    this.name = "MessageFriendshipRequiredError";
+  }
+}
+
 export class SelfConversationError extends Error {
   constructor() {
     super("You cannot start a conversation with yourself.");

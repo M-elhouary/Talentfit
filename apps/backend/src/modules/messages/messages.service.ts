@@ -1,8 +1,13 @@
 import {
   MessageConversationNotFoundError,
+  MessageFriendshipRequiredError,
   MessageParticipantNotFoundError,
   SelfConversationError,
 } from "./messages.errors.js";
+import {
+  areAcceptedFriends,
+  listFriends as listFriendRecords,
+} from "../friends/friends.repository.js";
 import {
   createMessage as createMessageRecord,
   createOrFindConversation,
@@ -15,33 +20,54 @@ import {
 import { publishNewMessage } from "./messages.websocket.js";
 
 export async function startConversation(currentUserId: string, participantId: string) {
+  const normalizedCurrentUserId = currentUserId.toLowerCase();
   const normalizedParticipantId = participantId.toLowerCase();
-  if (currentUserId.toLowerCase() === normalizedParticipantId) {
+  if (normalizedCurrentUserId === normalizedParticipantId) {
     throw new SelfConversationError();
+  }
+
+  if (!await areAcceptedFriends(normalizedCurrentUserId, normalizedParticipantId)) {
+    throw new MessageFriendshipRequiredError();
   }
 
   const participant = await findActiveTalent(normalizedParticipantId);
   if (!participant) throw new MessageParticipantNotFoundError();
 
-  return createOrFindConversation(currentUserId.toLowerCase(), participant.id);
+  return createOrFindConversation(normalizedCurrentUserId, participant.id);
 }
 
-export function listConversations(userId: string) {
-  return listConversationRecords(userId.toLowerCase());
+export async function listConversations(userId: string) {
+  const normalizedUserId = userId.toLowerCase();
+  const friends = await listFriendRecords(normalizedUserId);
+  return listConversationRecords(normalizedUserId, friends.map((friend) => friend.userId));
+}
+
+async function findAccessibleConversation(conversationId: string, userId: string) {
+  const currentUserId = userId.toLowerCase();
+  const conversation = await findConversationForParticipant(conversationId, currentUserId);
+  if (!conversation) throw new MessageConversationNotFoundError();
+
+  const otherParticipantId = conversation.participantAId === currentUserId
+    ? conversation.participantBId
+    : conversation.participantAId;
+  if (!await areAcceptedFriends(currentUserId, otherParticipantId)) {
+    throw new MessageConversationNotFoundError();
+  }
+
+  return conversation;
 }
 
 export async function listMessages(conversationId: string, userId: string) {
-  if (!await findConversationForParticipant(conversationId, userId.toLowerCase())) {
-    throw new MessageConversationNotFoundError();
-  }
-  return listMessageRecords(conversationId, userId.toLowerCase());
+  const currentUserId = userId.toLowerCase();
+  await findAccessibleConversation(conversationId, currentUserId);
+  return listMessageRecords(conversationId, currentUserId);
 }
 
 export async function sendMessage(conversationId: string, userId: string, body: string) {
-  const conversation = await findConversationForParticipant(conversationId, userId.toLowerCase());
-  if (!conversation) throw new MessageConversationNotFoundError();
+  const currentUserId = userId.toLowerCase();
+  const conversation = await findAccessibleConversation(conversationId, currentUserId);
 
-  const message = await createMessageRecord(conversation.id, userId.toLowerCase(), body);
+  const message = await createMessageRecord(conversation.id, currentUserId, body);
   publishNewMessage(
     [conversation.participantAId, conversation.participantBId],
     {
@@ -61,6 +87,8 @@ export async function sendMessage(conversationId: string, userId: string, body: 
 }
 
 export async function markConversationRead(conversationId: string, userId: string): Promise<void> {
-  const result = await markConversationReadRecord(conversationId, userId.toLowerCase(), new Date());
+  const currentUserId = userId.toLowerCase();
+  await findAccessibleConversation(conversationId, currentUserId);
+  const result = await markConversationReadRecord(conversationId, currentUserId, new Date());
   if (result.count !== 1) throw new MessageConversationNotFoundError();
 }
