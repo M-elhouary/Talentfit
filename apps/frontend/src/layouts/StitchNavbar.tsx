@@ -1,8 +1,11 @@
 import { Link } from "react-router";
 import { BrandLink } from "../assets/components/BrandLink";
-import { navbarFrame } from "../assets/components/ui";
+import { TalentAvatar } from "../assets/components/TalentAvatar";
+import { navbarFrame, primaryButton, secondaryButton } from "../assets/components/ui";
+import { TalentContactLink } from "../assets/components/TalentContactLink";
 import { Bell, BookOpen, LogOut, MessageSquare, Search, Settings, User } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { acceptTalentFriendRequest, authErrorMessage, dismissTalentFriendRequest, getTalentFriendRequests, type TalentFriendRequest } from "../services/api";
 import { talentRoutes } from "./talentNavigation";
 
 type Notification = {
@@ -14,21 +17,80 @@ type Notification = {
 
 type Props = {
   email: string;
+  avatarUrl?: string | null;
   pathname: string;
   onSignOut: () => Promise<void>;
   signingOut: boolean;
   signOutError: string;
   notifications?: readonly Notification[];
+  friendshipVersion: number;
+  onFriendshipChange: () => void;
 };
 
 const iconButton = "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line bg-panel text-muted hover:bg-inset hover:text-ink focus-visible:outline-2 focus-visible:outline-primary";
 const navLink = "inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-primary md:px-3";
 
-export default function StitchNavbar({ email, pathname, onSignOut, signingOut, signOutError, notifications }: Props) {
+export default function StitchNavbar({ email, avatarUrl, pathname, onSignOut, signingOut, signOutError, notifications, friendshipVersion, onFriendshipChange }: Props) {
   const account = useRef<HTMLDetailsElement>(null);
   const notificationMenu = useRef<HTMLDetailsElement>(null);
   const activeInterview = pathname === talentRoutes.interview || pathname.startsWith("/training/");
-  const hasUnread = notifications?.some(({ isRead }) => !isRead);
+  const [requests, setRequests] = useState<TalentFriendRequest[] | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
+  const [requestLoadError, setRequestLoadError] = useState("");
+  const [requestActionError, setRequestActionError] = useState("");
+  const [requestNotice, setRequestNotice] = useState("");
+  const hasUnread = Boolean(requests?.length || notifications?.some(({ isRead }) => !isRead));
+
+  const refreshRequests = useCallback(() => {
+    setRefresh((value) => value + 1);
+  }, []);
+
+  useEffect(() => {
+    function refreshVisibleRequests() {
+      if (document.visibilityState !== "visible") return;
+      onFriendshipChange();
+    }
+    const interval = window.setInterval(refreshVisibleRequests, 15_000);
+    window.addEventListener("focus", refreshVisibleRequests);
+    document.addEventListener("visibilitychange", refreshVisibleRequests);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshVisibleRequests);
+      document.removeEventListener("visibilitychange", refreshVisibleRequests);
+    };
+  }, [onFriendshipChange]);
+
+  useEffect(() => {
+    if (pendingRequestId) return;
+    const controller = new AbortController();
+    getTalentFriendRequests("incoming", controller.signal).then((incoming) => {
+      if (controller.signal.aborted) return;
+      setRequests(incoming);
+      setRequestLoadError("");
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) setRequestLoadError(authErrorMessage(error));
+    });
+    return () => controller.abort();
+  }, [refresh, pendingRequestId, friendshipVersion]);
+
+  async function respondToRequest(requestId: string, accept: boolean) {
+    if (pendingRequestId) return;
+    setRequestActionError("");
+    setRequestNotice("");
+    setPendingRequestId(requestId);
+    try {
+      if (accept) await acceptTalentFriendRequest(requestId);
+      else await dismissTalentFriendRequest(requestId);
+      setRequests((incoming) => incoming?.filter(({ id }) => id !== requestId) ?? null);
+      setRequestNotice(accept ? "Friend request accepted." : "Friend request declined.");
+    } catch (error) {
+      setRequestActionError(authErrorMessage(error));
+    } finally {
+      setPendingRequestId(null);
+      onFriendshipChange();
+    }
+  }
 
   useEffect(() => {
     if (account.current) account.current.open = false;
@@ -75,7 +137,9 @@ export default function StitchNavbar({ email, pathname, onSignOut, signingOut, s
             <span className="sr-only md:not-sr-only">Interview Preparation</span>
           </Link>
 
-          <details ref={notificationMenu} className="shrink-0 md:relative">
+          <details ref={notificationMenu} className="shrink-0 md:relative" onToggle={(event) => {
+            if (event.currentTarget.open) refreshRequests();
+          }}>
             <summary aria-label={hasUnread ? "Notifications, unread items" : "Notifications"}
               onClick={() => { if (account.current) account.current.open = false; }}
               className={`${iconButton} relative list-none [&::-webkit-details-marker]:hidden`}>
@@ -84,6 +148,31 @@ export default function StitchNavbar({ email, pathname, onSignOut, signingOut, s
             </summary>
             <section aria-label="Notifications" className="absolute top-full right-6 z-40 mt-2 max-h-[min(22rem,60dvh)] w-80 max-w-[calc(100vw-3rem)] overflow-y-auto rounded-md border border-outline bg-panel shadow-md md:right-0">
               <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Notifications</h2>
+              {requestLoadError && (
+                <div className="space-y-2 px-4 py-3">
+                  <p role="alert" className="text-sm text-error">{requestLoadError}</p>
+                  <button type="button" className={secondaryButton} onClick={refreshRequests}>Retry</button>
+                </div>
+              )}
+              {requestActionError && <p role="alert" className="px-4 py-2 text-sm text-error">{requestActionError}</p>}
+              {requestNotice && <p role="status" className="px-4 py-2 text-sm text-muted">{requestNotice}</p>}
+              {requests?.length ? (
+                <ul aria-label="Friend requests" className="divide-y divide-line">
+                  {requests.map(({ id, requesterId, profile, createdAt }) => (
+                    <li key={id} className="space-y-2 bg-inset px-4 py-3 text-sm">
+                      <p className="text-xs text-muted">Friend request</p>
+                      <TalentContactLink userId={requesterId} profile={profile} />
+                      <time dateTime={createdAt} className="block text-xs text-muted">{new Date(createdAt).toLocaleString()}</time>
+                      <div className="flex flex-wrap gap-2" aria-busy={pendingRequestId === id}>
+                        <button type="button" className={primaryButton} disabled={Boolean(pendingRequestId)}
+                          onClick={() => void respondToRequest(id, true)}>Accept</button>
+                        <button type="button" className={secondaryButton} disabled={Boolean(pendingRequestId)}
+                          onClick={() => void respondToRequest(id, false)}>Decline</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {notifications?.length ? (
                 <ul className="divide-y divide-line">
                   {notifications.map(({ id, message, createdAt, isRead }) => (
@@ -93,7 +182,9 @@ export default function StitchNavbar({ email, pathname, onSignOut, signingOut, s
                     </li>
                   ))}
                 </ul>
-              ) : <p className="px-4 py-3 text-sm text-muted">No notifications yet</p>}
+              ) : !requestLoadError && (requests === null
+                ? <p role="status" className="px-4 py-3 text-sm text-muted">Loading notifications…</p>
+                : requests.length === 0 && <p className="px-4 py-3 text-sm text-muted">No notifications yet</p>)}
             </section>
           </details>
 
@@ -103,8 +194,8 @@ export default function StitchNavbar({ email, pathname, onSignOut, signingOut, s
           </Link>
           <details ref={account} className="relative shrink-0">
             <summary aria-label="Open profile menu" onClick={() => { if (notificationMenu.current) notificationMenu.current.open = false; }}
-              className="flex size-8 cursor-pointer list-none items-center justify-center rounded-full border border-outline bg-primary-tint font-mono text-sm font-semibold text-on-primary-tint [&::-webkit-details-marker]:hidden">
-              {Array.from(email)[0]?.toUpperCase() || <User size={16} />}
+              className="flex size-8 cursor-pointer list-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+              <TalentAvatar name={email} avatarUrl={avatarUrl} size="small" />
             </summary>
             <div className="absolute right-0 z-40 mt-2 w-48 rounded-md border border-outline bg-panel py-1 shadow-md">
               <Link to={talentRoutes.profile} className="flex items-center gap-2 px-4 py-2 text-sm hover:bg-inset dark:hover:bg-track"><User size={16} className="text-muted" /> My Profile</Link>

@@ -42,6 +42,7 @@ test("profile update parser accepts and normalizes optional profile details", ()
     github: "https://github.com/ada",
     linkedin: "https://www.linkedin.com/in/ada",
     portfolio: "https://ada.example",
+    availability: "open",
   });
 
   assert.equal(result.success, true);
@@ -53,6 +54,7 @@ test("profile update parser accepts and normalizes optional profile details", ()
   assert.equal(result.data.github, "https://github.com/ada");
   assert.equal(result.data.linkedin, "https://www.linkedin.com/in/ada");
   assert.equal(result.data.portfolio, "https://ada.example");
+  assert.equal(result.data.availability, "open");
 
   const omittedFields = parseTalentProfileUpdateBody(validProfile);
   assert.equal(omittedFields.success, true);
@@ -83,12 +85,24 @@ test("profile update parser normalizes blank optional details and rejects invali
     github: "javascript:alert(1)",
     linkedin: "https://user:password@linkedin.com/in/ada",
     portfolio: "not-a-url",
+    availability: "available",
   });
   assert.equal(invalidValues.success, false);
   if (!invalidValues.success) {
-    for (const field of ["title", "location", "experience", "github", "linkedin", "portfolio"]) {
+    for (const field of ["title", "location", "experience", "github", "linkedin", "portfolio", "availability"]) {
       assert.ok(invalidValues.details.some((issue) => issue.field === field), `expected validation issue for ${field}`);
     }
+  }
+});
+
+test("profile update parser accepts availability removal and rejects unsupported status values", () => {
+  const cleared = parseTalentProfileUpdateBody({ ...validProfile, availability: null });
+  assert.equal(cleared.success, true);
+  if (cleared.success) assert.equal(cleared.data.availability, null);
+
+  for (const availability of ["available", "", 4, false]) {
+    const invalid = parseTalentProfileUpdateBody({ ...validProfile, availability });
+    assert.equal(invalid.success, false);
   }
 });
 

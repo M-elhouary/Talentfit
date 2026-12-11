@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TalentContactLink } from "../../assets/components/TalentContactLink";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import {
   acceptTalentFriendRequest,
@@ -62,9 +63,11 @@ export default function FriendRequests() {
           <h2 className="text-title">{direction === "incoming" ? "Incoming requests" : "Outgoing requests"}</h2>
           {requests[direction].length === 0 ? <p className="mt-2 text-sm text-muted">No {direction} requests.</p> : (
             <ul className="mt-2 divide-y divide-line">
-              {requests[direction].map(({ id, profile }) => (
+              {requests[direction].map(({ id, profile, requesterId, recipientId }) => (
                 <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <span className="text-sm font-medium">{profile ? `${profile.firstName} ${profile.lastName}`.trim() || "Talent" : "Talent"}</span>
+                  <div className="text-sm">
+                    <TalentContactLink userId={direction === "incoming" ? requesterId : recipientId} profile={profile} />
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {direction === "incoming" ? (
                       <>

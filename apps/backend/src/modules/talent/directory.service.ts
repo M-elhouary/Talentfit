@@ -1,5 +1,6 @@
 import { searchTalentDirectoryRecords } from "./directory.repository.js";
 import type { TalentDirectoryQuery } from "./directory.schemas.js";
+import { talentAvatarUrl } from "./profile.shared.js";
 
 export async function searchTalentDirectory(currentUserId: string, query: TalentDirectoryQuery) {
   const records = await searchTalentDirectoryRecords({
@@ -17,6 +18,7 @@ export async function searchTalentDirectory(currentUserId: string, query: Talent
       professionalTitle: profile.professionalTitle ?? "",
       location: profile.location ?? "",
       skills: profile.skills ?? [],
+      avatarUrl: profile.avatarPath ? talentAvatarUrl(profile.userId) : null,
       ...(profile.availability === "open" || profile.availability === "interviewing"
         ? { availability: profile.availability }
         : {}),
