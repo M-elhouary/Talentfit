@@ -1,6 +1,7 @@
 import { ChevronRight, LayoutGrid, List, Search, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { TalentAvatar } from "../../assets/components/TalentAvatar";
 import { secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { authErrorMessage, searchTalentDirectory, type TalentDirectoryPage } from "../../services/api";
@@ -113,13 +114,16 @@ function DirectoryResults({ query, availability, grid, onClearFilters }: {
     <>
       {profiles.length > 0 && (
         <ul aria-label="Search results" className={grid ? "grid gap-4 md:grid-cols-2" : "divide-y divide-line rounded-md border border-line bg-panel"}>
-          {profiles.map(({ userId, firstName, lastName, professionalTitle, location, skills }) => (
+          {profiles.map(({ userId, firstName, lastName, avatarUrl, professionalTitle, location, skills }) => (
             <li key={userId}>
               <Link to={talentRoutes.publicProfile(userId)} state={{ fromTalent: true }} className={`flex h-full items-center justify-between gap-4 rounded-md px-4 py-3 hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${grid ? "border border-line bg-panel" : ""}`}>
-                <div className="min-w-0 space-y-1 wrap-anywhere">
-                  <h2 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{firstName} {lastName}</h2>
-                  <p className="text-sm text-muted">{[professionalTitle, location].filter(Boolean).join(" · ")}</p>
-                  {skills.length > 0 && <p className="text-[13px]/[18px] text-muted">{skills.join(", ")}</p>}
+                <div className="flex min-w-0 items-center gap-3">
+                  <TalentAvatar name={`${firstName} ${lastName}`} avatarUrl={avatarUrl} />
+                  <div className="min-w-0 space-y-1 wrap-anywhere">
+                    <h2 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{firstName} {lastName}</h2>
+                    <p className="text-sm text-muted">{[professionalTitle, location].filter(Boolean).join(" · ")}</p>
+                    {skills.length > 0 && <p className="text-[13px]/[18px] text-muted">{skills.join(", ")}</p>}
+                  </div>
                 </div>
                 <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden="true" />
               </Link>

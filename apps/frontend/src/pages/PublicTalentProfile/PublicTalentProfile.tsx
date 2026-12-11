@@ -1,14 +1,131 @@
-import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Link as LinkIcon, Linkedin, MapPin, MessageSquare, UserRound } from "lucide-react";
+import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRound, UserRoundPlus, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
-import { secondaryButton } from "../../assets/components/ui";
-import { talentRoutes } from "../../layouts/talentNavigation";
-import { ApiRequestError, authErrorMessage, getPublicTalentProfile, type PublicTalentProfileData } from "../../services/api";
+import { primaryButton, secondaryButton } from "../../assets/components/ui";
+import {
+  ApiRequestError,
+  acceptTalentFriendRequest,
+  authErrorMessage,
+  dismissTalentFriendRequest,
+  getPublicTalentProfile,
+  getTalentFriendRequests,
+  getTalentFriends,
+  removeTalentFriend,
+  sendTalentFriendRequest,
+  type PublicTalentProfileData,
+} from "../../services/api";
 import { availabilityOptions, parseAvailability } from "../TalentProfile/availability";
 
 type ProfileState =
   | { status: "loading" | "not-found" }
   | { status: "error"; message: string }
   | { status: "ready"; profile: PublicTalentProfileData };
+
+type FriendState =
+  | { status: "loading" | "available" | "friends" }
+  | { status: "error"; message: string }
+  | { status: "incoming" | "outgoing"; requestId: string };
+
+function FriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
+  talentId: string;
+  friendshipVersion: number;
+  onFriendshipChange: () => void;
+}) {
+  const [connection, setConnection] = useState<FriendState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    if (submitting) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    Promise.all([
+      getTalentFriends(signal),
+      getTalentFriendRequests("incoming", signal),
+      getTalentFriendRequests("outgoing", signal),
+    ]).then(([friends, incoming, outgoing]) => {
+      if (signal.aborted) return;
+      const userId = talentId.toLowerCase();
+      const outgoingRequest = outgoing.find(({ recipientId }) => recipientId === userId);
+      const incomingRequest = incoming.find(({ requesterId }) => requesterId === userId);
+      if (friends.some((friend) => friend.userId === userId)) setConnection({ status: "friends" });
+      else if (outgoingRequest) setConnection({ status: "outgoing", requestId: outgoingRequest.id });
+      else if (incomingRequest) setConnection({ status: "incoming", requestId: incomingRequest.id });
+      else setConnection({ status: "available" });
+    }).catch((error: unknown) => {
+      if (!signal.aborted) setConnection({ status: "error", message: authErrorMessage(error) });
+    });
+    return () => controller.abort();
+  }, [talentId, attempt, friendshipVersion, submitting]);
+
+  function reload() {
+    setConnection({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  async function updateRequest(response?: "accept" | "decline") {
+    if (submitting) return;
+    setActionError("");
+    setSubmitting(true);
+    try {
+      if (connection.status === "incoming" && response) {
+        if (response === "accept") {
+          await acceptTalentFriendRequest(connection.requestId);
+          setConnection({ status: "friends" });
+        } else {
+          await dismissTalentFriendRequest(connection.requestId);
+          setConnection({ status: "available" });
+        }
+      } else if (connection.status === "outgoing") {
+        await dismissTalentFriendRequest(connection.requestId);
+        setConnection({ status: "available" });
+      } else if (connection.status === "friends") {
+        await removeTalentFriend(talentId);
+        setConnection({ status: "available" });
+      } else if (connection.status === "available") {
+        const { id } = await sendTalentFriendRequest(talentId);
+        setConnection({ status: "outgoing", requestId: id });
+      }
+    } catch (error) {
+      setActionError(authErrorMessage(error));
+      reload();
+    } finally {
+      setSubmitting(false);
+      onFriendshipChange();
+    }
+  }
+
+  const canUpdate = connection.status === "available" || connection.status === "outgoing" || connection.status === "friends";
+  const label = {
+    loading: "Checking friendship…",
+    available: "Add Friend",
+    outgoing: "Cancel Request",
+    incoming: "Accept",
+    friends: "Remove Friend",
+    error: "Retry",
+  }[connection.status];
+  const Icon = connection.status === "outgoing" || connection.status === "friends" ? UserRoundX : UserRoundPlus;
+  const error = connection.status === "error" ? connection.message : actionError;
+
+  return (
+    <div className="space-y-1" aria-busy={submitting || connection.status === "loading"}>
+      {connection.status === "incoming" ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Friend request">
+          <button type="button" className={primaryButton} disabled={submitting} onClick={() => void updateRequest("accept")}>{label}</button>
+          <button type="button" className={secondaryButton} disabled={submitting} onClick={() => void updateRequest("decline")}>Decline</button>
+        </div>
+      ) : (
+        <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
+          disabled={submitting || (!canUpdate && connection.status !== "error")}
+          onClick={connection.status === "error" ? reload : () => void updateRequest()}>
+          <Icon size={16} aria-hidden="true" />
+          {label}
+        </button>
+      )}
+      {error && <p role="alert" className="text-sm text-error">{error}</p>}
+    </div>
+  );
+}
 
 function socialLink(url: string | null | undefined, domain: string) {
   if (!url) return undefined;
@@ -20,10 +137,15 @@ function socialLink(url: string | null | undefined, domain: string) {
   }
 }
 
-export default function PublicTalentProfile({ talentId, onBack }: { talentId: string; onBack: () => void }) {
+export default function PublicTalentProfile({ talentId, canAddFriend, friendshipVersion, onFriendshipChange, onBack }: {
+  talentId: string;
+  canAddFriend: boolean;
+  friendshipVersion: number;
+  onFriendshipChange: () => void;
+  onBack: () => void;
+}) {
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [notice, setNotice] = useState<{ message: string; error: boolean } | null>(null);
   const profile = state.status === "ready" ? state.profile : null;
   const availability = parseAvailability(profile?.availability ?? null);
   const availabilityLabel = availability ? availabilityOptions[availability] : profile?.availability;
@@ -44,22 +166,6 @@ export default function PublicTalentProfile({ talentId, onBack }: { talentId: st
     });
     return () => controller.abort();
   }, [talentId, attempt]);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(null), 4000);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
-
-  async function copyProfileLink() {
-    try {
-      const url = new URL(talentRoutes.publicProfile(talentId), window.location.origin);
-      await navigator.clipboard.writeText(url.href);
-      setNotice({ message: "Profile link copied", error: false });
-    } catch {
-      setNotice({ message: "Could not copy the profile link.", error: true });
-    }
-  }
 
   return (
     <main className="flex min-w-0 flex-col gap-6 px-6 py-8" tabIndex={-1}>
@@ -96,7 +202,7 @@ export default function PublicTalentProfile({ talentId, onBack }: { talentId: st
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={copyProfileLink}><LinkIcon size={16} /> Copy link</button>
+                {canAddFriend && <FriendAction talentId={talentId} friendshipVersion={friendshipVersion} onFriendshipChange={onFriendshipChange} />}
                 <button type="button" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50" disabled title="Conversations are unavailable"><MessageSquare size={16} /> Message</button>
               </div>
             </div>
@@ -138,8 +244,6 @@ export default function PublicTalentProfile({ talentId, onBack }: { talentId: st
           </section>
         </>
       )}
-
-      {notice && <div role={notice.error ? "alert" : "status"} className="fixed right-6 bottom-6 z-50 flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-[13px]/[18px] text-canvas shadow-md dark:bg-track dark:text-ink"><CircleCheck size={16} className={notice.error ? "text-error" : "text-success"} /> {notice.message}</div>}
     </main>
   );
 }

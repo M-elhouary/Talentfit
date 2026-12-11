@@ -34,6 +34,7 @@ export type TalentProfileData = {
 
 export type PublicTalentProfileData = {
   name: string;
+  avatarUrl?: string | null;
   title: string | null;
   availability: string | null;
   location: string | null;
@@ -52,6 +53,7 @@ export type TalentDirectoryPage = {
     userId: string;
     firstName: string;
     lastName: string;
+    avatarUrl?: string | null;
     professionalTitle: string;
     availability?: DirectoryAvailability;
     location: string;
@@ -63,6 +65,7 @@ export type TalentDirectoryPage = {
 type FriendProfile = {
   firstName: string;
   lastName: string;
+  avatarUrl?: string | null;
   professionalTitle?: string | null;
 };
 
@@ -76,6 +79,7 @@ export type TalentFriendRequest = {
   id: string;
   requesterId: string;
   recipientId: string;
+  createdAt: string;
   profile?: FriendProfile | null;
 };
 
@@ -219,12 +223,21 @@ export async function getTalentFriendRequests(direction: "incoming" | "outgoing"
   return requests;
 }
 
+export async function sendTalentFriendRequest(recipientId: string) {
+  const response = await apiRequest("/talent/friends/requests", jsonPost({ recipientId }));
+  return readJson<{ id: string }>(response);
+}
+
 export async function acceptTalentFriendRequest(id: string) {
   await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}/accept`, { method: "PATCH" });
 }
 
 export async function dismissTalentFriendRequest(id: string) {
   await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function removeTalentFriend(userId: string) {
+  await apiRequest(`/talent/friends/${encodeURIComponent(userId)}`, { method: "DELETE" });
 }
 
 export async function getTalentProfile(signal: AbortSignal) {
