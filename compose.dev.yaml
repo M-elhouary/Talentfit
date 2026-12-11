@@ -113,7 +113,7 @@ services:
     env_file:
       - ./apps/backend/.env
     environment:
-      MEDIA_STORAGE_DIR: /var/lib/talentfit/uploads
+      MEDIA_STORAGE_DIR: /app/uploads
     init: true
     restart: unless-stopped
     logging:
@@ -127,7 +127,7 @@ services:
     volumes:
       - ./apps/backend:/app/apps/backend:ro
       - backend_node_modules:/app/backend/node_modules
-      - backend_uploads:/var/lib/talentfit/uploads
+      - backend_uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy

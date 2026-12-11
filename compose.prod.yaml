@@ -77,9 +77,9 @@ services:
     env_file:
       - ./apps/backend/.env
     environment:
-      MEDIA_STORAGE_DIR: /var/lib/talentfit/uploads
+      MEDIA_STORAGE_DIR: /app/uploads
     volumes:
-      - backend_uploads:/var/lib/talentfit/uploads
+      - backend_uploads:/app/uploads
     init: true
     logging:
       driver: json-file
