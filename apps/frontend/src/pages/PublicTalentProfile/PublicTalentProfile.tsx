@@ -1,6 +1,7 @@
-import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRound, UserRoundPlus, UserRoundX } from "lucide-react";
+import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRoundPlus, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
+import { TalentAvatar } from "../../assets/components/TalentAvatar";
 import {
   ApiRequestError,
   acceptTalentFriendRequest,
@@ -188,7 +189,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
           <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-6">
             <div className="flex flex-col items-start gap-4 md:flex-row md:justify-between md:gap-6">
               <div className="flex min-w-0 items-center gap-4">
-                <span className="flex size-20 shrink-0 items-center justify-center rounded-full border border-outline bg-inset text-muted"><UserRound size={32} aria-hidden="true" /></span>
+                <TalentAvatar name={profile.name} avatarUrl={profile.avatarUrl} large />
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-headline">{profile.name || "Talent profile"}</h1>
