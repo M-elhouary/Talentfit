@@ -76,6 +76,7 @@ export type TalentFriendRequest = {
   id: string;
   requesterId: string;
   recipientId: string;
+  createdAt: string;
   profile?: FriendProfile | null;
 };
 
@@ -230,6 +231,10 @@ export async function acceptTalentFriendRequest(id: string) {
 
 export async function dismissTalentFriendRequest(id: string) {
   await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function removeTalentFriend(userId: string) {
+  await apiRequest(`/talent/friends/${encodeURIComponent(userId)}`, { method: "DELETE" });
 }
 
 export async function getTalentProfile(signal: AbortSignal) {

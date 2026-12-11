@@ -14,3 +14,6 @@
 | Friendship status | GET | `/api/v1/talent/friends`, `/api/v1/talent/friends/requests/incoming`, `/api/v1/talent/friends/requests/outgoing` | Open another Talent's profile | Restores the current relationship. |
 | Add Friend | POST | `/api/v1/talent/friends/requests` | Select Add Friend | Creates an outgoing request for the selected Talent. |
 | Cancel Request | DELETE | `/api/v1/talent/friends/requests/:requestId` | Select Cancel Request | Cancels the current outgoing request. |
+| Remove Friend | DELETE | `/api/v1/talent/friends/:friendId` | Select Remove Friend | Removes an accepted friendship. |
+
+Incoming requests can be accepted or declined from the sender's profile or the Notifications menu. Both views update after a response. Accepted friends appear in the Friends tab in Messages.

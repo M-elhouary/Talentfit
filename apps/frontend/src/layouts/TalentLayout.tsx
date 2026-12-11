@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { BrandLink } from "../assets/components/BrandLink";
 import type { Theme } from "../assets/components/ThemeButton";
@@ -36,6 +36,8 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const [understoodTopics, setUnderstoodTopics] = useState<string[]>([]);
+  const [friendshipVersion, setFriendshipVersion] = useState(0);
+  const refreshFriendships = useCallback(() => setFriendshipVersion((version) => version + 1), []);
   const pathname = talentPath(location.pathname);
   const publicId = publicTalentId(pathname);
   const topicId = trainingTopicId(pathname);
@@ -85,7 +87,8 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       {session.status === "ready" ? (
-        <StitchNavbar email={session.email} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />
+        <StitchNavbar email={session.email} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError}
+          friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />
       ) : (
         <header className="border-b border-line">
           <div className={navbarFrame}><BrandLink /></div>
@@ -118,13 +121,16 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
               <InterviewPreparation key={location.search} initialRole={role} understoodTopics={understoodTopics} onToggleUnderstood={toggleUnderstood} />
             ))}
             {pathname === talentRoutes.settings && <Settings email={session.email} theme={theme} onThemeChange={onThemeChange} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />}
-            {publicId && <PublicTalentProfile key={publicId} talentId={publicId} canAddFriend={publicId.toLowerCase() !== session.id.toLowerCase()} onBack={() => {
-              if (location.state?.fromTalent) navigate(-1);
-              else navigate(talentRoutes.directory, { replace: true });
-            }} />}
+            {publicId && (
+              <PublicTalentProfile key={publicId} talentId={publicId} canAddFriend={publicId.toLowerCase() !== session.id.toLowerCase()}
+                friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} onBack={() => {
+                  if (location.state?.fromTalent) navigate(-1);
+                  else navigate(talentRoutes.directory, { replace: true });
+                }} />
+            )}
             {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} understood={understoodTopics.includes(topicId)} onToggleUnderstood={() => toggleUnderstood(topicId)} />}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} />}
-            {pathname === talentRoutes.messages && <Messages />}
+            {pathname === talentRoutes.messages && <Messages friendshipVersion={friendshipVersion} />}
           </>
         )}
       </div>

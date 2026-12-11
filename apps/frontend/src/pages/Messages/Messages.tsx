@@ -2,6 +2,7 @@ import { Mail, MessageSquare, Paperclip, Search, Send, Users } from "lucide-reac
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { authErrorMessage } from "../../services/api";
+import FriendsPanel from "./FriendsPanel";
 
 type Participant = { id: string; name: string; role: string; avatar?: string };
 type Conversation = { id: string; participant: Participant; preview: string; time: string; unread: boolean };
@@ -133,10 +134,11 @@ const sidebarTabs = [
   { id: "friends", label: "Friends", Icon: Users },
 ] as const;
 
-export default function Messages({ messaging, initialConversationId, friends }: {
+export default function Messages({ messaging, initialConversationId, friends, friendshipVersion = 0 }: {
   messaging?: Messaging;
   initialConversationId?: string;
   friends?: readonly Participant[];
+  friendshipVersion?: number;
 }) {
   const [params, setParams] = useSearchParams();
   const [sidebar, setSidebar] = useState<(typeof sidebarTabs)[number]["id"]>("conversations");
@@ -202,7 +204,10 @@ export default function Messages({ messaging, initialConversationId, friends }: 
           {showFriends ? (
             <>
               {startError && <p role="alert" className="px-4 py-3 text-sm text-error">{startError}</p>}
-              {friends?.length ? (
+              {friends === undefined ? (
+                <FriendsPanel friendshipVersion={friendshipVersion} onMessage={messaging ? startConversation : undefined}
+                  messageDisabled={!messaging || !conversations || starting} />
+              ) : friends.length ? (
                 <ul aria-label="Friends" className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
                   {friends.map((friend) => (
                     <li key={friend.id}>
@@ -221,7 +226,7 @@ export default function Messages({ messaging, initialConversationId, friends }: 
               ) : (
                 <div className="grid grow content-center justify-items-center gap-2 p-6 text-center">
                   <Users size={24} className="text-muted" aria-hidden="true" />
-                  <p className="text-sm text-muted">{friends ? "No friends yet." : "Friends list is unavailable."}</p>
+                  <p className="text-sm text-muted">No friends yet.</p>
                 </div>
               )}
             </>

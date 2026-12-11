@@ -1,13 +1,15 @@
 import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRound, UserRoundPlus, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
-import { secondaryButton } from "../../assets/components/ui";
+import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import {
   ApiRequestError,
+  acceptTalentFriendRequest,
   authErrorMessage,
   dismissTalentFriendRequest,
   getPublicTalentProfile,
   getTalentFriendRequests,
   getTalentFriends,
+  removeTalentFriend,
   sendTalentFriendRequest,
   type PublicTalentProfileData,
 } from "../../services/api";
@@ -19,17 +21,22 @@ type ProfileState =
   | { status: "ready"; profile: PublicTalentProfileData };
 
 type FriendState =
-  | { status: "loading" | "available" | "incoming" | "friends" }
+  | { status: "loading" | "available" | "friends" }
   | { status: "error"; message: string }
-  | { status: "outgoing"; requestId: string };
+  | { status: "incoming" | "outgoing"; requestId: string };
 
-function FriendAction({ talentId }: { talentId: string }) {
+function FriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
+  talentId: string;
+  friendshipVersion: number;
+  onFriendshipChange: () => void;
+}) {
   const [connection, setConnection] = useState<FriendState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState("");
 
   useEffect(() => {
+    if (submitting) return;
     const controller = new AbortController();
     const { signal } = controller;
     Promise.all([
@@ -39,31 +46,43 @@ function FriendAction({ talentId }: { talentId: string }) {
     ]).then(([friends, incoming, outgoing]) => {
       if (signal.aborted) return;
       const userId = talentId.toLowerCase();
-      const request = outgoing.find(({ recipientId }) => recipientId === userId);
+      const outgoingRequest = outgoing.find(({ recipientId }) => recipientId === userId);
+      const incomingRequest = incoming.find(({ requesterId }) => requesterId === userId);
       if (friends.some((friend) => friend.userId === userId)) setConnection({ status: "friends" });
-      else if (request) setConnection({ status: "outgoing", requestId: request.id });
-      else if (incoming.some(({ requesterId }) => requesterId === userId)) setConnection({ status: "incoming" });
+      else if (outgoingRequest) setConnection({ status: "outgoing", requestId: outgoingRequest.id });
+      else if (incomingRequest) setConnection({ status: "incoming", requestId: incomingRequest.id });
       else setConnection({ status: "available" });
     }).catch((error: unknown) => {
       if (!signal.aborted) setConnection({ status: "error", message: authErrorMessage(error) });
     });
     return () => controller.abort();
-  }, [talentId, attempt]);
+  }, [talentId, attempt, friendshipVersion, submitting]);
 
   function reload() {
     setConnection({ status: "loading" });
     setAttempt((value) => value + 1);
   }
 
-  async function updateRequest() {
-    if (submitting || (connection.status !== "available" && connection.status !== "outgoing")) return;
+  async function updateRequest(response?: "accept" | "decline") {
+    if (submitting) return;
     setActionError("");
     setSubmitting(true);
     try {
-      if (connection.status === "outgoing") {
+      if (connection.status === "incoming" && response) {
+        if (response === "accept") {
+          await acceptTalentFriendRequest(connection.requestId);
+          setConnection({ status: "friends" });
+        } else {
+          await dismissTalentFriendRequest(connection.requestId);
+          setConnection({ status: "available" });
+        }
+      } else if (connection.status === "outgoing") {
         await dismissTalentFriendRequest(connection.requestId);
         setConnection({ status: "available" });
-      } else {
+      } else if (connection.status === "friends") {
+        await removeTalentFriend(talentId);
+        setConnection({ status: "available" });
+      } else if (connection.status === "available") {
         const { id } = await sendTalentFriendRequest(talentId);
         setConnection({ status: "outgoing", requestId: id });
       }
@@ -72,29 +91,37 @@ function FriendAction({ talentId }: { talentId: string }) {
       reload();
     } finally {
       setSubmitting(false);
+      onFriendshipChange();
     }
   }
 
-  const canUpdate = connection.status === "available" || connection.status === "outgoing";
+  const canUpdate = connection.status === "available" || connection.status === "outgoing" || connection.status === "friends";
   const label = {
     loading: "Checking friendship…",
     available: "Add Friend",
     outgoing: "Cancel Request",
-    incoming: "Request received",
-    friends: "Friends",
+    incoming: "Accept",
+    friends: "Remove Friend",
     error: "Retry",
   }[connection.status];
-  const Icon = connection.status === "outgoing" ? UserRoundX : UserRoundPlus;
+  const Icon = connection.status === "outgoing" || connection.status === "friends" ? UserRoundX : UserRoundPlus;
   const error = connection.status === "error" ? connection.message : actionError;
 
   return (
     <div className="space-y-1" aria-busy={submitting || connection.status === "loading"}>
-      <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
-        disabled={submitting || (!canUpdate && connection.status !== "error")}
-        onClick={connection.status === "error" ? reload : updateRequest}>
-        <Icon size={16} aria-hidden="true" />
-        {label}
-      </button>
+      {connection.status === "incoming" ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Friend request">
+          <button type="button" className={primaryButton} disabled={submitting} onClick={() => void updateRequest("accept")}>{label}</button>
+          <button type="button" className={secondaryButton} disabled={submitting} onClick={() => void updateRequest("decline")}>Decline</button>
+        </div>
+      ) : (
+        <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
+          disabled={submitting || (!canUpdate && connection.status !== "error")}
+          onClick={connection.status === "error" ? reload : () => void updateRequest()}>
+          <Icon size={16} aria-hidden="true" />
+          {label}
+        </button>
+      )}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
     </div>
   );
@@ -110,7 +137,13 @@ function socialLink(url: string | null | undefined, domain: string) {
   }
 }
 
-export default function PublicTalentProfile({ talentId, canAddFriend, onBack }: { talentId: string; canAddFriend: boolean; onBack: () => void }) {
+export default function PublicTalentProfile({ talentId, canAddFriend, friendshipVersion, onFriendshipChange, onBack }: {
+  talentId: string;
+  canAddFriend: boolean;
+  friendshipVersion: number;
+  onFriendshipChange: () => void;
+  onBack: () => void;
+}) {
   const [state, setState] = useState<ProfileState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const profile = state.status === "ready" ? state.profile : null;
@@ -169,7 +202,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, onBack }: 
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {canAddFriend && <FriendAction talentId={talentId} />}
+                {canAddFriend && <FriendAction talentId={talentId} friendshipVersion={friendshipVersion} onFriendshipChange={onFriendshipChange} />}
                 <button type="button" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50" disabled title="Conversations are unavailable"><MessageSquare size={16} /> Message</button>
               </div>
             </div>
