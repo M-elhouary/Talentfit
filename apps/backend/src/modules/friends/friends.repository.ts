@@ -19,6 +19,20 @@ export async function findFriendConnection(firstUserId: string, secondUserId: st
   });
 }
 
+export async function areAcceptedFriends(firstUserId: string, secondUserId: string): Promise<boolean> {
+  const friendship = await prisma.friendRequest.findFirst({
+    where: {
+      status: "ACCEPTED",
+      OR: [
+        { requesterId: firstUserId, recipientId: secondUserId },
+        { requesterId: secondUserId, recipientId: firstUserId },
+      ],
+    },
+    select: { id: true },
+  });
+  return friendship !== null;
+}
+
 export async function createFriendRequest(requesterId: string, recipientId: string) {
   return prisma.friendRequest.create({
     data: {

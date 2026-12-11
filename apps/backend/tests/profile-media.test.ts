@@ -6,8 +6,7 @@ import { test } from "node:test";
 import express from "express";
 import { uploadProfileFile } from "../src/modules/talent/profile-media.upload.js";
 import {
-  getTalentResume,
-  ProfileMediaForbiddenError,
+  canDownloadTalentResume,
   ProfileMediaValidationError,
   validateProfileFile,
 } from "../src/modules/talent/profile-media.service.js";
@@ -54,11 +53,14 @@ test("media validation rejects uploads above the configured size limit", () => {
   }, "resume"), ProfileMediaValidationError);
 });
 
-test("resume downloads are limited to the owner or an admin", async () => {
-  await assert.rejects(
-    getTalentResume(randomUUID(), { id: randomUUID(), role: "TALENT" }),
-    ProfileMediaForbiddenError,
-  );
+test("resume download authorization allows owners, admins, and accepted Talent friends", () => {
+  const profileUserId = randomUUID();
+  const friendId = randomUUID();
+
+  assert.equal(canDownloadTalentResume(profileUserId, { id: profileUserId, role: "TALENT" }, false), true);
+  assert.equal(canDownloadTalentResume(profileUserId, { id: randomUUID(), role: "ADMIN" }, false), true);
+  assert.equal(canDownloadTalentResume(profileUserId, { id: friendId, role: "TALENT" }, true), true);
+  assert.equal(canDownloadTalentResume(profileUserId, { id: friendId, role: "TALENT" }, false), false);
 });
 
 test("multipart upload rejects unbounded text fields but accepts the file field", async () => {
