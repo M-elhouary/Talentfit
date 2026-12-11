@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../database/client.js";
+import type { MessagePagination } from "./messages.schemas.js";
 
 const participantSelect = {
   id: true,
@@ -52,15 +53,31 @@ export async function createOrFindConversation(firstUserId: string, secondUserId
   }
 }
 
-export async function listConversations(userId: string, friendIds: string[]) {
+export async function listConversations(
+  userId: string,
+  friendIds: string[],
+  pagination: MessagePagination,
+) {
+  const where: Prisma.ConversationWhereInput = {
+    AND: [
+      {
+        OR: [
+          { participantAId: userId, participantBId: { in: friendIds } },
+          { participantBId: userId, participantAId: { in: friendIds } },
+        ],
+      },
+      ...(pagination.cursor ? [{
+        OR: [
+          { updatedAt: { lt: pagination.cursor.timestamp } },
+          { updatedAt: pagination.cursor.timestamp, id: { lt: pagination.cursor.id } },
+        ],
+      }] : []),
+    ],
+  };
   const conversations = await prisma.conversation.findMany({
-    where: {
-      OR: [
-        { participantAId: userId, participantBId: { in: friendIds } },
-        { participantBId: userId, participantAId: { in: friendIds } },
-      ],
-    },
-    orderBy: { updatedAt: "desc" },
+    where,
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: pagination.limit + 1,
     include: {
       participantA: { select: participantSelect },
       participantB: { select: participantSelect },
@@ -92,17 +109,20 @@ export async function listConversations(userId: string, friendIds: string[]) {
       : conversation.participantA;
     const lastMessage = conversation.messages[0];
     return {
-      id: conversation.id,
-      participant: {
-        id: participant.id,
-        name: [participant.studentProfile?.firstName, participant.studentProfile?.lastName]
-          .filter(Boolean)
-          .join(" ") || "Talent",
-        role: "Talent",
+      summary: {
+        id: conversation.id,
+        participant: {
+          id: participant.id,
+          name: [participant.studentProfile?.firstName, participant.studentProfile?.lastName]
+            .filter(Boolean)
+            .join(" ") || "Talent",
+          role: "Talent",
+        },
+        preview: lastMessage?.body ?? "",
+        time: lastMessage?.createdAt.toISOString() ?? conversation.updatedAt.toISOString(),
+        unread: unreadCount > 0,
       },
-      preview: lastMessage?.body ?? "",
-      time: lastMessage?.createdAt.toISOString() ?? conversation.updatedAt.toISOString(),
-      unread: unreadCount > 0,
+      cursor: { id: conversation.id, timestamp: conversation.updatedAt },
     };
   }));
 }
@@ -117,17 +137,23 @@ export async function findConversationForParticipant(conversationId: string, use
   });
 }
 
-export async function listMessages(conversationId: string, userId: string) {
+export async function listMessages(conversationId: string, pagination: MessagePagination) {
+  const where: Prisma.MessageWhereInput = {
+    conversationId,
+    deletedAt: null,
+    ...(pagination.cursor ? {
+      OR: [
+        { createdAt: { lt: pagination.cursor.timestamp } },
+        { createdAt: pagination.cursor.timestamp, id: { lt: pagination.cursor.id } },
+      ],
+    } : {}),
+  };
   return prisma.message.findMany({
-    where: { conversationId, deletedAt: null },
-    orderBy: { createdAt: "asc" },
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: pagination.limit + 1,
     select: { id: true, senderId: true, body: true, createdAt: true },
-  }).then((messages) => messages.map((message) => ({
-    id: message.id,
-    text: message.body,
-    time: message.createdAt.toISOString(),
-    sent: message.senderId === userId,
-  })));
+  });
 }
 
 export async function createMessage(conversationId: string, senderId: string, body: string) {

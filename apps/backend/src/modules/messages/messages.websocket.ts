@@ -13,6 +13,12 @@ type NewMessageEvent = {
   createdAt: string;
 };
 
+type ConversationReadEvent = {
+  conversationId: string;
+  readerId: string;
+  lastReadAt: string;
+};
+
 const webSocketServer = new WebSocketServer({ noServer: true });
 const userSockets = new Map<string, Set<WebSocket>>();
 
@@ -66,11 +72,22 @@ function rejectUpgrade(socket: Duplex, status: number, message: string): void {
 }
 
 export function publishNewMessage(userIds: readonly string[], message: NewMessageEvent): void {
-  const event = JSON.stringify({ type: "message.created", message });
+  publishToUsers(userIds, { type: "message.created", message });
+}
+
+export function publishConversationRead(
+  userIds: readonly string[],
+  event: ConversationReadEvent,
+): void {
+  publishToUsers(userIds, { type: "conversation.read", ...event });
+}
+
+function publishToUsers(userIds: readonly string[], event: object): void {
+  const serializedEvent = JSON.stringify(event);
   for (const userId of userIds) {
     for (const socket of userSockets.get(userId) ?? []) {
       if (socket.readyState === WebSocket.OPEN) {
-        socket.send(event, (error) => {
+        socket.send(serializedEvent, (error) => {
           if (error) console.error("Failed to deliver messaging WebSocket event.", error);
         });
       }

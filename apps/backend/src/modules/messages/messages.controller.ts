@@ -8,6 +8,7 @@ import {
 } from "./messages.errors.js";
 import {
   parseEmptyMutationBody,
+  parseMessagePaginationQuery,
   parseSendMessageBody,
   parseStartConversationBody,
 } from "./messages.schemas.js";
@@ -57,8 +58,14 @@ function getAuthenticatedUserId(req: Parameters<RequestHandler>[0]): string {
 }
 
 export const listConversationsController: RequestHandler = async (req, res, next) => {
+  const parsedQuery = parseMessagePaginationQuery(req.query);
+  if (!parsedQuery.success) {
+    respondError(res, 422, "VALIDATION_ERROR", "Query parameters are invalid.", parsedQuery.details);
+    return;
+  }
+
   try {
-    res.json({ conversations: await listConversations(getAuthenticatedUserId(req)) });
+    res.json(await listConversations(getAuthenticatedUserId(req), parsedQuery.data));
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
   }
@@ -109,9 +116,14 @@ function getConversationId(req: Parameters<RequestHandler>[0], res: Parameters<R
 export const listMessagesController: RequestHandler = async (req, res, next) => {
   const conversationId = getConversationId(req, res);
   if (!conversationId) return;
+  const parsedQuery = parseMessagePaginationQuery(req.query);
+  if (!parsedQuery.success) {
+    respondError(res, 422, "VALIDATION_ERROR", "Query parameters are invalid.", parsedQuery.details);
+    return;
+  }
 
   try {
-    res.json({ messages: await listMessages(conversationId, getAuthenticatedUserId(req)) });
+    res.json(await listMessages(conversationId, getAuthenticatedUserId(req), parsedQuery.data));
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
   }
