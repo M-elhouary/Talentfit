@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { useSearchParams } from "react-router";
 import { ApiRequestError, authErrorMessage, talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/api";
 import { secondaryButton } from "../../assets/components/ui";
+import type { ChatConnection, ChatEvent } from "../../services/useChatConnection";
 import FriendsPanel from "./FriendsPanel";
+import PresenceStatus from "./PresenceStatus";
 
 type Participant = Conversation["participant"];
 export type Messaging = typeof talentMessaging & {
@@ -26,12 +28,13 @@ function Initials({ person, active = false, compact = false }: { person: Partici
   </span>;
 }
 
-function MessageThread({ conversation, messaging, update, liveMessages, lastReadAt, onSent, onRead, onPeerRead }: {
+function MessageThread({ conversation, messaging, update, liveMessages, lastReadAt, online, onSent, onRead, onPeerRead }: {
   conversation: Conversation;
   messaging: Messaging;
   update: number;
   liveMessages: EventTarget;
   lastReadAt?: string;
+  online?: boolean;
   onSent: (id: string, message: Message) => void;
   onRead: (id: string) => void;
   onPeerRead: (id: string, readAt: string | null) => void;
@@ -170,7 +173,10 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
     <>
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-4 py-2">
         <Initials person={conversation.participant} active compact />
-        <div><h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{conversation.participant.name}</h1><p className="text-[13px]/[18px] text-muted">{conversation.participant.role}</p></div>
+        <div>
+          <h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{conversation.participant.name}</h1>
+          <PresenceStatus online={online} />
+        </div>
       </header>
       <div ref={history} role="log" aria-label="Message history" className="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-6">
         {messages && nextCursor && <button type="button" className={`${secondaryButton} self-center`} disabled={loadingOlder}
@@ -211,8 +217,8 @@ const sidebarTabs = [
   { id: "friends", label: "Friends", Icon: Users },
 ] as const;
 
-export default function Messages({ userId, messaging = talentMessaging, initialConversationId, friends, friendshipVersion = 0 }: {
-  userId: string;
+export default function Messages({ chat, messaging = talentMessaging, initialConversationId, friends, friendshipVersion = 0 }: {
+  chat: ChatConnection;
   messaging?: Messaging;
   initialConversationId?: string;
   friends?: readonly Participant[];
@@ -230,8 +236,8 @@ export default function Messages({ userId, messaging = talentMessaging, initialC
   const [loadedPages, setLoadedPages] = useState(0);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingList, setLoadingList] = useState(true);
-  const [socketReady, setSocketReady] = useState(false);
-  const [reconnectVersion, setReconnectVersion] = useState(0);
+  const [pollVersion, setPollVersion] = useState(0);
+  const { events, connected, connectionVersion, onlineUsers } = chat;
   const [liveMessages] = useState(() => new EventTarget());
   const knownConversations = useRef(new Set<string>());
   const [readTimes, setReadTimes] = useState<Record<string, string>>({});
@@ -289,66 +295,29 @@ export default function Messages({ userId, messaging = talentMessaging, initialC
     }
     void loadConversations();
     return () => controller.abort();
-  }, [messaging, attempt, friendshipVersion, pagesToLoad, requestedId]);
+  }, [messaging, attempt, friendshipVersion, pagesToLoad, requestedId, connectionVersion, pollVersion]);
 
   useEffect(() => {
-    let socket: WebSocket;
-    let retry: number | undefined;
-    let disposed = false;
-    const url = new URL("/api/chat/ws", window.location.href);
-    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-
-    function connect() {
-      socket = new WebSocket(url);
-      socket.onopen = () => {
-        if (disposed) return;
-        setSocketReady(true);
-        setReconnectVersion((version) => version + 1);
-        setAttempt((version) => version + 1);
-      };
-      socket.onmessage = (event) => {
-        if (disposed || typeof event.data !== "string") return;
-        try {
-          const payload = JSON.parse(event.data);
-          if (payload?.type === "message.created") {
-            const message = payload.message;
-            if (typeof message?.conversationId !== "string" || typeof message.id !== "string" ||
-              typeof message.body !== "string" || typeof message.createdAt !== "string" || typeof message.senderId !== "string") return;
-            const detail: Message = {
-              id: message.id, text: message.body, time: message.createdAt, sent: message.senderId === userId,
-            };
-            liveMessages.dispatchEvent(new CustomEvent(message.conversationId, { detail }));
-            updatePreview(message.conversationId, detail);
-            if (!knownConversations.current.has(message.conversationId)) setAttempt((version) => version + 1);
-          } else if (payload?.type === "conversation.read" && typeof payload.conversationId === "string" && typeof payload.lastReadAt === "string") {
-            updateReadTime(payload.conversationId, payload.lastReadAt);
-          }
-        } catch {
-          // Ignore malformed events and keep the connection open.
-        }
-      };
-      socket.onclose = () => {
-        if (disposed) return;
-        setSocketReady(false);
-        retry = window.setTimeout(connect, 3000);
-      };
-    }
-    connect();
-    return () => {
-      disposed = true;
-      window.clearTimeout(retry);
-      socket.close();
+    const receive = (event: Event) => {
+      const chatEvent = (event as CustomEvent<ChatEvent>).detail;
+      if (chatEvent.type === "read") {
+        updateReadTime(chatEvent.conversationId, chatEvent.lastReadAt);
+        return;
+      }
+      const { conversationId, message } = chatEvent;
+      liveMessages.dispatchEvent(new CustomEvent(conversationId, { detail: message }));
+      updatePreview(conversationId, message);
+      if (!knownConversations.current.has(conversationId)) setAttempt((version) => version + 1);
     };
-  }, [liveMessages, updatePreview, updateReadTime, userId]);
+    events.addEventListener("chat", receive);
+    return () => events.removeEventListener("chat", receive);
+  }, [events, liveMessages, updatePreview, updateReadTime]);
 
   useEffect(() => {
-    if (socketReady) return;
-    const interval = window.setInterval(() => {
-      setReconnectVersion((version) => version + 1);
-      setAttempt((version) => version + 1);
-    }, 2500);
+    if (connected) return;
+    const interval = window.setInterval(() => setPollVersion((version) => version + 1), 2500);
     return () => window.clearInterval(interval);
-  }, [socketReady]);
+  }, [connected]);
 
   const markConversationRead = useCallback((id: string) => {
     setConversations((items) => items?.map((item) => item.id === id ? { ...item, unread: false } : item) ?? null);
@@ -392,7 +361,7 @@ export default function Messages({ userId, messaging = talentMessaging, initialC
             <>
               {startError && <p role="alert" className="px-4 py-3 text-sm text-error">{startError}</p>}
               {friends === undefined ? (
-                <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation} messageDisabled={starting} />
+                <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation} messageDisabled={starting} onlineUsers={onlineUsers} />
               ) : friends.length ? (
                 <ul aria-label="Friends" className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
                   {friends.map((friend) => (
@@ -403,7 +372,7 @@ export default function Messages({ userId, messaging = talentMessaging, initialC
                         <Initials person={friend} />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{friend.name}</span>
-                          {friend.role && <span className="block truncate text-xs text-muted">{friend.role}</span>}
+                          <PresenceStatus online={onlineUsers?.has(friend.id)} />
                         </span>
                       </button>
                     </li>
@@ -450,7 +419,8 @@ export default function Messages({ userId, messaging = talentMessaging, initialC
           )}
         </aside>
         <section aria-label="Conversation" className="flex min-h-64 min-w-0 flex-col bg-canvas md:min-h-0">
-          {active ? <MessageThread key={active.id} conversation={active} messaging={messaging} update={reconnectVersion} liveMessages={liveMessages} lastReadAt={readTimes[active.id]}
+          {active ? <MessageThread key={active.id} conversation={active} messaging={messaging} update={connectionVersion + pollVersion}
+            liveMessages={liveMessages} lastReadAt={readTimes[active.id]} online={onlineUsers?.has(active.participant.id)}
             onRead={markConversationRead}
             onPeerRead={updateReadTime}
             onSent={updatePreview} /> : (

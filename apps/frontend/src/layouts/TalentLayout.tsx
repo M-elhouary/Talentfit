@@ -13,6 +13,7 @@ import Settings from "../pages/Settings/Settings";
 import TalentProfile from "../pages/TalentProfile/TalentProfile";
 import TopicTraining from "../pages/TopicTraining/TopicTraining";
 import { authErrorMessage, getSession, getTalentProfile, signOut } from "../services/api";
+import { useChatConnection } from "../services/useChatConnection";
 import { publicTalentId, talentFrame, talentPath, talentRoutes, trainingTopicId } from "./talentNavigation";
 import StitchNavbar from "./StitchNavbar";
 
@@ -45,6 +46,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const legacyQuiz = search.get("topic");
   const role = search.get("role");
   const userId = session.status === "ready" ? session.id : null;
+  const chat = useChatConnection(userId, friendshipVersion);
   useEffect(() => {
     const controller = new AbortController();
     getSession(controller.signal).then((user) => {
@@ -143,7 +145,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
             )}
             {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} understood={understoodTopics.includes(topicId)} onToggleUnderstood={() => toggleUnderstood(topicId)} />}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} onAvatarChange={setAvatarUrl} />}
-            {pathname === talentRoutes.messages && <Messages key={session.id} userId={session.id} friendshipVersion={friendshipVersion} />}
+            {pathname === talentRoutes.messages && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} />}
           </>
         )}
       </div>
