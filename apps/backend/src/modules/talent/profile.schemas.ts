@@ -13,6 +13,7 @@ export type TalentProfileUpdateInput = {
   github?: string | null;
   linkedin?: string | null;
   portfolio?: string | null;
+  availability?: "open" | "interviewing" | null;
 };
 
 export type ProfileValidationIssue = {
@@ -37,6 +38,7 @@ const allowedFields = new Set([
   "github",
   "linkedin",
   "portfolio",
+  "availability",
 ]);
 
 function parseObject(value: unknown):
@@ -126,6 +128,16 @@ export function parseTalentProfileUpdateBody(value: unknown): TalentProfileUpdat
   const github = parseOptionalUrlField(body, "github", details);
   const linkedin = parseOptionalUrlField(body, "linkedin", details);
   const portfolio = parseOptionalUrlField(body, "portfolio", details);
+  let availability: TalentProfileUpdateInput["availability"];
+  if (Object.hasOwn(body, "availability")) {
+    if (body.availability === null) {
+      availability = null;
+    } else if (body.availability === "open" || body.availability === "interviewing") {
+      availability = body.availability;
+    } else {
+      details.push({ field: "availability", message: "must be open, interviewing, or null" });
+    }
+  }
 
   if (firstName.length < 1 || firstName.length > 100) {
     details.push({ field: "firstName", message: "must contain 1 to 100 characters" });
@@ -191,6 +203,7 @@ export function parseTalentProfileUpdateBody(value: unknown): TalentProfileUpdat
       ...(github !== undefined ? { github } : {}),
       ...(linkedin !== undefined ? { linkedin } : {}),
       ...(portfolio !== undefined ? { portfolio } : {}),
+      ...(availability !== undefined ? { availability } : {}),
     },
   };
 }

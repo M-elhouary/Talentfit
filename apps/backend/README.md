@@ -30,3 +30,10 @@ registration is no longer available. The `20261204060730_remove_company_platform
 migration removes legacy company accounts and company-oriented tables, including
 organizations, opportunities, labs, workspaces, submissions, and company chat.
 Apply it only where deleting this legacy data is intended.
+
+Talent profile media is uploaded as `multipart/form-data` using the `file` field.
+Avatar uploads accept JPEG, PNG, and WebP; resumes accept PDF, with a 5 MB limit
+and content-signature checks. Files are stored under `MEDIA_STORAGE_DIR` (the
+Compose deployments mount this directory to persistent storage). Resume
+downloads are restricted to the profile owner and admins; avatar reads require
+an authenticated Talent account.

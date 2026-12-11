@@ -16,6 +16,7 @@ export type TalentProfileUpdateData = {
   githubUrl?: string | null;
   linkedinUrl?: string | null;
   portfolioUrl?: string | null;
+  availability?: string | null;
 };
 
 export async function findTalentProfileByUserId(userId: string) {
@@ -41,6 +42,7 @@ export async function updateTalentProfileByUserId(userId: string, profile: Talen
       ...(profile.githubUrl !== undefined ? { githubUrl: profile.githubUrl } : {}),
       ...(profile.linkedinUrl !== undefined ? { linkedinUrl: profile.linkedinUrl } : {}),
       ...(profile.portfolioUrl !== undefined ? { portfolioUrl: profile.portfolioUrl } : {}),
+      ...(profile.availability !== undefined ? { availability: profile.availability } : {}),
     };
     const updated = await transaction.studentProfile.updateMany({
       where: { userId },
@@ -52,5 +54,48 @@ export async function updateTalentProfileByUserId(userId: string, profile: Talen
       where: { userId },
       select: profileFields,
     });
+  });
+}
+
+export async function findTalentAvatar(userId: string) {
+  return prisma.studentProfile.findFirst({
+    where: {
+      userId,
+      user: { is: { role: "TALENT", isActive: true } },
+    },
+    select: { avatarPath: true },
+  });
+}
+
+export async function findTalentResume(userId: string) {
+  return prisma.studentProfile.findFirst({
+    where: {
+      userId,
+      user: { is: { role: "TALENT", isActive: true } },
+    },
+    select: { resumePath: true },
+  });
+}
+
+export async function replaceTalentProfileMedia(
+  userId: string,
+  field: "avatarPath" | "resumePath",
+  mediaPath: string | null,
+): Promise<{ found: false } | { found: true; previousPath: string | null }> {
+  return prisma.$transaction(async (transaction) => {
+    const profile = await transaction.studentProfile.findUnique({
+      where: { userId },
+      select: { avatarPath: true, resumePath: true },
+    });
+    if (!profile) return { found: false };
+
+    await transaction.studentProfile.update({
+      where: { userId },
+      data: field === "avatarPath" ? { avatarPath: mediaPath } : { resumePath: mediaPath },
+    });
+    return {
+      found: true,
+      previousPath: profile[field],
+    };
   });
 }
