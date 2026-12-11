@@ -189,7 +189,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
           <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-6">
             <div className="flex flex-col items-start gap-4 md:flex-row md:justify-between md:gap-6">
               <div className="flex min-w-0 items-center gap-4">
-                <TalentAvatar name={profile.name} avatarUrl={profile.avatarUrl} large />
+                <TalentAvatar name={profile.name} avatarUrl={profile.avatarUrl} size="large" />
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-headline">{profile.name || "Talent profile"}</h1>

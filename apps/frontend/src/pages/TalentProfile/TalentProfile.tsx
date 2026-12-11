@@ -1,5 +1,5 @@
 import { Pencil } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
 import { card, field, secondaryButton, textLink } from "../../assets/components/ui";
@@ -17,6 +17,30 @@ const careerPaths = [
 const profileField = field + " disabled:bg-inset disabled:text-muted";
 const profileLinks = [["github", "GitHub URL"], ["linkedin", "LinkedIn URL"], ["portfolio", "Portfolio URL"]] as const;
 
+function ChooseFile({ label, accept, hintId, disabled, onSelect }: {
+  label: string;
+  accept: string;
+  hintId: string;
+  disabled?: boolean;
+  onSelect: (file: File) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+
+  return (
+    <>
+      <button type="button" disabled={disabled} aria-describedby={hintId} onClick={() => input.current?.click()}
+        className="w-fit rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white enabled:cursor-pointer enabled:hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
+        {label}
+      </button>
+      <input ref={input} type="file" accept={accept} disabled={disabled} hidden onChange={(event) => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = "";
+        if (file) onSelect(file);
+      }} />
+    </>
+  );
+}
+
 function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo?: string | null }) {
   const availability = parseAvailability(profile.availability);
   const careerPath = careerPaths.find(([value]) => value === profile.careerPath)?.[1] ?? profile.careerPath;
@@ -28,7 +52,7 @@ function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo
     <div className="grid gap-6">
       <section className={`${card} space-y-5 p-5 sm:p-6`}>
         <div className="flex items-center gap-4">
-          <TalentAvatar name={`${profile.firstName} ${profile.lastName}`} avatarUrl={photo} large />
+          <TalentAvatar name={`${profile.firstName} ${profile.lastName}`} avatarUrl={photo} size="large" />
           <div className="min-w-0 wrap-anywhere">
             <h2 className="text-subhead">{profile.firstName} {profile.lastName}</h2>
             {profile.title && <p className="text-sm text-muted">{profile.title}</p>}
@@ -77,7 +101,12 @@ function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo
   );
 }
 
-export default function TalentProfile({ userId, initialProfile, display }: { userId: string; initialProfile?: TalentProfileData; display?: { photo?: string } }) {
+export default function TalentProfile({ userId, initialProfile, display, onAvatarChange }: {
+  userId: string;
+  initialProfile?: TalentProfileData;
+  display?: { photo?: string };
+  onAvatarChange?: (avatarUrl: string | null) => void;
+}) {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(initialProfile ?? null);
   const [editing, setEditing] = useState(false);
@@ -170,7 +199,9 @@ export default function TalentProfile({ userId, initialProfile, display }: { use
       const avatarUrl = await updateTalentProfileMedia(kind, file);
       if (kind === "avatar") {
         setProfile((current) => current && { ...current, avatarUrl });
-        setAvatarVersion(Date.now());
+        const version = Date.now();
+        setAvatarVersion(version);
+        onAvatarChange?.(avatarUrl ? `${avatarUrl}?v=${version}` : null);
       } else {
         setResume(file ? "present" : "missing");
       }
@@ -212,16 +243,11 @@ export default function TalentProfile({ userId, initialProfile, display }: { use
           <fieldset disabled={busy} className="rounded-md border border-line bg-panel p-6 flex min-w-0 flex-col gap-6">
             <h2 className="text-title">Personal Information</h2>
             <div className="flex flex-wrap items-center gap-4">
-              <TalentAvatar name={`${profile.firstName} ${profile.lastName}`} avatarUrl={photo} large />
-              <div className="flex flex-col items-start gap-2">
-                <label className="flex flex-col gap-1 text-sm font-medium">Profile picture
-                  <input type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="avatar-hint" className="max-w-full text-sm"
-                    onChange={(event) => {
-                      const file = event.currentTarget.files?.[0];
-                      event.currentTarget.value = "";
-                      if (file) void saveMedia("avatar", file);
-                    }} />
-                </label>
+              <TalentAvatar name={`${profile.firstName} ${profile.lastName}`} avatarUrl={photo} size="large" />
+              <div className="flex min-w-0 flex-col items-start gap-2">
+                <p className="text-sm font-medium">Profile picture</p>
+                <ChooseFile label="Choose photo" accept="image/jpeg,image/png,image/webp" hintId="avatar-hint"
+                  onSelect={(file) => void saveMedia("avatar", file)} />
                 <p id="avatar-hint" className="text-xs text-muted">JPEG, PNG or WebP up to 5 MB. Changes save immediately.</p>
                 {profile.avatarUrl && <button type="button" className={secondaryButton} onClick={() => void saveMedia("avatar")}>Remove photo</button>}
               </div>
@@ -275,14 +301,9 @@ export default function TalentProfile({ userId, initialProfile, display }: { use
                 </label>
               </div>
               <div className="flex flex-col items-start gap-2 pt-2">
-                <label className="flex flex-col gap-1 text-sm font-medium">Resume
-                  <input type="file" accept="application/pdf" disabled={resume === "loading"} aria-describedby="resume-hint" className="max-w-full text-sm"
-                    onChange={(event) => {
-                      const file = event.currentTarget.files?.[0];
-                      event.currentTarget.value = "";
-                      if (file) void saveMedia("resume", file);
-                    }} />
-                </label>
+                <p className="text-sm font-medium">Resume</p>
+                <ChooseFile label="Choose PDF" accept="application/pdf" hintId="resume-hint" disabled={resume === "loading"}
+                  onSelect={(file) => void saveMedia("resume", file)} />
                 <p id="resume-hint" className="text-xs text-muted">PDF up to 5 MB. Changes save immediately.</p>
                 {resume === "error" && <p role="status" className="text-xs text-muted">Could not check for an existing resume.</p>}
                 {resume === "present" && <div className="flex flex-wrap gap-2">
