@@ -140,9 +140,10 @@ if (!friendsTestDatabaseUrl) {
   }
 
   process.env.DATABASE_URL = friendsTestDatabaseUrl;
-  const [{ prisma }, friendships] = await Promise.all([
+  const [{ prisma }, friendships, friendshipRepository] = await Promise.all([
     import("../src/database/client.js"),
     import("../src/modules/friends/friends.service.js"),
+    import("../src/modules/friends/friends.repository.js"),
   ]);
 
   after(async () => {
@@ -179,6 +180,7 @@ if (!friendsTestDatabaseUrl) {
         recipient: { id: recipient.id, firstName: "Test", lastName: "Talent" },
       });
       assert.equal((await friendships.listIncomingRequests(recipient.id)).requests.length, 1);
+      assert.equal(await friendshipRepository.areAcceptedFriends(requester.id, recipient.id), false);
       assert.equal((await friendships.listIncomingRequests(recipient.id)).nextCursor, null);
       assert.equal((await friendships.listOutgoingRequests(requester.id)).requests.length, 1);
       assert.equal((await friendships.listIncomingRequests(requester.id)).requests.length, 0);
@@ -205,6 +207,8 @@ if (!friendsTestDatabaseUrl) {
       );
 
       await friendships.acceptFriendRequest(recipient.id, request.id);
+      assert.equal(await friendshipRepository.areAcceptedFriends(requester.id, recipient.id), true);
+      assert.equal(await friendshipRepository.areAcceptedFriends(recipient.id, requester.id), true);
       const requesterFriends = await friendships.listFriends(requester.id);
       assert.equal(requesterFriends.friends.length, 1);
       assert.equal(requesterFriends.friends[0]?.id, request.id);
@@ -221,6 +225,7 @@ if (!friendsTestDatabaseUrl) {
       );
 
       await friendships.removeFriend(recipient.id, requester.id);
+      assert.equal(await friendshipRepository.areAcceptedFriends(requester.id, recipient.id), false);
       assert.equal((await friendships.listFriends(requester.id)).friends.length, 0);
       await assert.rejects(
         friendships.removeFriend(requester.id, recipient.id),

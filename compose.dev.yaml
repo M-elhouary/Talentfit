@@ -140,6 +140,8 @@ services:
       talentfit_service: backend
     env_file:
       - ./apps/backend/.env
+    environment:
+      MEDIA_STORAGE_DIR: /app/uploads
     init: true
     restart: unless-stopped
     logging:
@@ -153,6 +155,7 @@ services:
     volumes:
       - ./apps/backend:/app/apps/backend:ro
       - backend_node_modules:/app/backend/node_modules
+      - backend_uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -333,6 +336,7 @@ networks:
 volumes:
   frontend_node_modules:
   backend_node_modules:
+  backend_uploads:
   postgres_data:
   redis_data:
   postgres_logs:
