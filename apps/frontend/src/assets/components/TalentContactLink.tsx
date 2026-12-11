@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { getPublicTalentProfile, type PublicTalentProfileData, type TalentFriend } from "../../services/api";
+import { TalentAvatar } from "./TalentAvatar";
 
 export function TalentContactLink({ userId, profile, showTitle }: {
   userId: string;
@@ -23,13 +24,17 @@ export function TalentContactLink({ userId, profile, showTitle }: {
   }, [listedName, userId]);
 
   const title = profile?.professionalTitle || publicProfile?.title;
+  const name = listedName || publicProfile?.name || "";
   return (
-    <div className="min-w-0">
-      <Link to={talentRoutes.publicProfile(userId)} state={{ fromTalent: true }}
-        className="rounded-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-primary">
-        {listedName || publicProfile?.name || "Talent profile"}
-      </Link>
-      {showTitle && title && <p className="text-xs text-muted">{title}</p>}
+    <div className="flex min-w-0 items-center gap-3">
+      <TalentAvatar name={name} avatarUrl={profile?.avatarUrl || publicProfile?.avatarUrl} />
+      <div className="min-w-0">
+        <Link to={talentRoutes.publicProfile(userId)} state={{ fromTalent: true }}
+          className="rounded-sm font-medium wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-primary">
+          {name || "Talent profile"}
+        </Link>
+        {showTitle && title && <p className="text-xs text-muted">{title}</p>}
+      </div>
     </div>
   );
 }

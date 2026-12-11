@@ -34,6 +34,7 @@ export type TalentProfileData = {
 
 export type PublicTalentProfileData = {
   name: string;
+  avatarUrl?: string | null;
   title: string | null;
   availability: string | null;
   location: string | null;
@@ -52,6 +53,7 @@ export type TalentDirectoryPage = {
     userId: string;
     firstName: string;
     lastName: string;
+    avatarUrl?: string | null;
     professionalTitle: string;
     availability?: DirectoryAvailability;
     location: string;
@@ -63,6 +65,7 @@ export type TalentDirectoryPage = {
 type FriendProfile = {
   firstName: string;
   lastName: string;
+  avatarUrl?: string | null;
   professionalTitle?: string | null;
 };
 
