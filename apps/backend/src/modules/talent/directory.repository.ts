@@ -10,6 +10,7 @@ export type TalentDirectoryRecord = {
   availability: string | null;
   location: string | null;
   skills: string[];
+  avatarPath: string | null;
 };
 
 export async function searchTalentDirectoryRecords(input: {
@@ -43,7 +44,8 @@ export async function searchTalentDirectoryRecords(input: {
       profile.professional_title AS "professionalTitle",
       profile.availability AS "availability",
       profile.location AS "location",
-      profile.skills AS "skills"
+      profile.skills AS "skills",
+      profile.avatar_path AS "avatarPath"
     FROM student_profiles AS profile
     INNER JOIN users AS account ON account.id = profile.user_id
     WHERE account.role = 'TALENT'

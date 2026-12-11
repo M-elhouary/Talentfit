@@ -69,6 +69,10 @@ model User {
   notifications            Notification[]
   sentFriendRequests      FriendRequest[]      @relation("FriendRequestRequester")
   receivedFriendRequests FriendRequest[]      @relation("FriendRequestRecipient")
+  conversationsAsParticipantA Conversation[]   @relation("ConversationParticipantA")
+  conversationsAsParticipantB Conversation[]   @relation("ConversationParticipantB")
+  conversationParticipants ConversationParticipant[]
+  sentMessages             Message[]
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
@@ -89,6 +93,50 @@ model FriendRequest {
   @@index([recipientId, status])
   @@index([requesterId, status])
   @@map("friend_requests")
+}
+
+model Conversation {
+  id             String   @id @default(uuid()) @db.Uuid
+  participantAId String   @map("participant_a_id") @db.Uuid
+  participantBId String   @map("participant_b_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  participantA User                      @relation("ConversationParticipantA", fields: [participantAId], references: [id], onDelete: Cascade)
+  participantB User                      @relation("ConversationParticipantB", fields: [participantBId], references: [id], onDelete: Cascade)
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@unique([participantAId, participantBId])
+  @@map("direct_conversations")
+}
+
+model ConversationParticipant {
+  conversationId String    @map("conversation_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  lastReadAt     DateTime? @map("last_read_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@map("direct_conversation_participants")
+}
+
+model Message {
+  id             String    @id @default(uuid()) @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  senderId       String    @map("sender_id") @db.Uuid
+  body           String    @db.Text
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("direct_messages")
 }
 
 // represents an authenticated session belonging to a user 

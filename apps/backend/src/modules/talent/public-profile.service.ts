@@ -1,4 +1,5 @@
 import { findPublicTalentProfile } from "./public-profile.repository.js";
+import { talentAvatarUrl } from "./profile.shared.js";
 
 type PublicTalentProfileRecord = NonNullable<Awaited<ReturnType<typeof findPublicTalentProfile>>>;
 
@@ -13,6 +14,7 @@ export type PublicTalentProfileResponse = {
   education: string;
   github?: string;
   linkedin?: string;
+  avatarUrl: string | null;
 };
 
 export class PublicTalentProfileNotFoundError extends Error {
@@ -40,6 +42,7 @@ export function toPublicTalentProfileResponse(
     education: profile.education?.trim() || "",
     ...(profile.githubUrl?.trim() ? { github: profile.githubUrl.trim() } : {}),
     ...(profile.linkedinUrl?.trim() ? { linkedin: profile.linkedinUrl.trim() } : {}),
+    avatarUrl: profile.avatarPath ? talentAvatarUrl(profile.userId) : null,
   };
 }
 

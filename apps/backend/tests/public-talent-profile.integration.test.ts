@@ -95,6 +95,7 @@ if (!publicProfileTestDatabaseUrl) {
         education: "University",
         github: "https://github.com/ada",
         linkedin: "https://www.linkedin.com/in/ada",
+        avatarUrl: `/api/v1/talent/profiles/${activeTalent.id}/avatar`,
       });
 
       await assert.rejects(

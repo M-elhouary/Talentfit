@@ -30,10 +30,13 @@ export type TalentProfileData = {
   github: string | null;
   linkedin: string | null;
   portfolio: string | null;
+  availability: DirectoryAvailability | null;
+  avatarUrl: string | null;
 };
 
 export type PublicTalentProfileData = {
   name: string;
+  avatarUrl?: string | null;
   title: string | null;
   availability: string | null;
   location: string | null;
@@ -52,6 +55,7 @@ export type TalentDirectoryPage = {
     userId: string;
     firstName: string;
     lastName: string;
+    avatarUrl?: string | null;
     professionalTitle: string;
     availability?: DirectoryAvailability;
     location: string;
@@ -63,6 +67,7 @@ export type TalentDirectoryPage = {
 type FriendProfile = {
   firstName: string;
   lastName: string;
+  avatarUrl?: string | null;
   professionalTitle?: string | null;
 };
 
@@ -76,10 +81,11 @@ export type TalentFriendRequest = {
   id: string;
   requesterId: string;
   recipientId: string;
+  createdAt: string;
   profile?: FriendProfile | null;
 };
 
-type TalentProfileUpdate = Omit<TalentProfileData, "education" | "bio"> & {
+type TalentProfileUpdate = Omit<TalentProfileData, "education" | "bio" | "avatarUrl"> & {
   education: string;
   bio: string;
 };
@@ -219,12 +225,21 @@ export async function getTalentFriendRequests(direction: "incoming" | "outgoing"
   return requests;
 }
 
+export async function sendTalentFriendRequest(recipientId: string) {
+  const response = await apiRequest("/talent/friends/requests", jsonPost({ recipientId }));
+  return readJson<{ id: string }>(response);
+}
+
 export async function acceptTalentFriendRequest(id: string) {
   await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}/accept`, { method: "PATCH" });
 }
 
 export async function dismissTalentFriendRequest(id: string) {
   await apiRequest(`/talent/friends/requests/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function removeTalentFriend(userId: string) {
+  await apiRequest(`/talent/friends/${encodeURIComponent(userId)}`, { method: "DELETE" });
 }
 
 export async function getTalentProfile(signal: AbortSignal) {
@@ -238,6 +253,37 @@ export async function getPublicTalentProfile(userId: string, signal: AbortSignal
 
 export async function saveTalentProfile(profile: TalentProfileUpdate) {
   return readJson<TalentProfileData>(await apiRequest("/talent/profile", { ...jsonPost(profile), method: "PUT" }));
+}
+
+export async function updateTalentProfileMedia(kind: "avatar" | "resume", file?: File) {
+  const path = `/talent/profile/${kind}`;
+  if (!file) {
+    await apiRequest(path, { method: "DELETE" });
+    return null;
+  }
+
+  const body = new FormData();
+  body.append("file", file);
+  const response = await apiRequest(path, { method: "POST", body });
+  return kind === "avatar" ? (await readJson<{ avatarUrl: string }>(response)).avatarUrl : null;
+}
+
+function talentResumePath(userId: string) {
+  return `/talent/profiles/${encodeURIComponent(userId)}/resume`;
+}
+
+export function talentResumeUrl(userId: string) {
+  return "/api/v1" + talentResumePath(userId);
+}
+
+export async function hasTalentResume(userId: string, signal: AbortSignal) {
+  try {
+    await apiRequest(talentResumePath(userId), { method: "HEAD", cache: "no-store", signal });
+    return true;
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return false;
+    throw error;
+  }
 }
 
 export async function getPracticeQuestions(topicId: string, signal: AbortSignal) {

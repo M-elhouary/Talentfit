@@ -3,7 +3,7 @@ FROM node:24-alpine AS base
 
 WORKDIR /app
 
-RUN chown node:node /app
+RUN mkdir -p /app/uploads && chown node:node /app /app/uploads
 
 USER node
 
