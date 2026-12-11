@@ -156,6 +156,13 @@ export async function listMessages(conversationId: string, pagination: MessagePa
   });
 }
 
+export async function findParticipantLastReadAt(conversationId: string, userId: string) {
+  return prisma.conversationParticipant.findUnique({
+    where: { conversationId_userId: { conversationId, userId } },
+    select: { lastReadAt: true },
+  });
+}
+
 export async function createMessage(conversationId: string, senderId: string, body: string) {
   return prisma.$transaction(async (transaction) => {
     const message = await transaction.message.create({
