@@ -143,7 +143,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
             )}
             {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} understood={understoodTopics.includes(topicId)} onToggleUnderstood={() => toggleUnderstood(topicId)} />}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} onAvatarChange={setAvatarUrl} />}
-            {pathname === talentRoutes.messages && <Messages friendshipVersion={friendshipVersion} />}
+            {pathname === talentRoutes.messages && <Messages key={session.id} userId={session.id} friendshipVersion={friendshipVersion} />}
           </>
         )}
       </div>
