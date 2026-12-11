@@ -41,7 +41,9 @@ async def health() -> dict[str, bool | str]:
         "status": "ok",
         "service": "ai-service",
         "openrouter_configured": bool(settings.openrouter_api_key),
-        "gemini_configured": bool(settings.gemini_api_key),
+        "embedding_configured": bool(
+            settings.ollama_base_url and settings.ollama_embedding_model
+        ),
         "database_configured": bool(settings.database_url),
     }
 
