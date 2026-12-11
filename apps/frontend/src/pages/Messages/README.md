@@ -4,7 +4,7 @@
 
 The conversation list and message history support cursor pagination. The `/api/chat/ws` connection shows incoming messages and read receipts as they arrive. HTTP refreshes keep the chat current while the client reconnects.
 
-The latest outgoing message shows **Envoyé** or **Vu**. Read receipts received over the socket are kept in the current tab's session storage so the status survives a refresh in that tab.
+The latest outgoing message shows **Envoyé** or **Vu**. Message history supplies `peerReadAt` when a conversation opens. WebSocket read receipts update that time while the conversation is open.
 
 Text messages appear after the send succeeds. A failed send keeps the draft.
 

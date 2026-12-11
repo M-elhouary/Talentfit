@@ -26,7 +26,7 @@ function Initials({ person, active = false, compact = false }: { person: Partici
   </span>;
 }
 
-function MessageThread({ conversation, messaging, update, liveMessages, lastReadAt, onSent, onRead }: {
+function MessageThread({ conversation, messaging, update, liveMessages, lastReadAt, onSent, onRead, onPeerRead }: {
   conversation: Conversation;
   messaging: Messaging;
   update: number;
@@ -34,6 +34,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
   lastReadAt?: string;
   onSent: (id: string, message: Message) => void;
   onRead: (id: string) => void;
+  onPeerRead: (id: string, readAt: string | null) => void;
 }) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [draft, setDraft] = useState("");
@@ -66,6 +67,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
       if (controller.signal.aborted) return;
       setAccessLost(false);
       setMessages((previous) => mergeMessages(previous ?? [], result.messages));
+      onPeerRead(conversation.id, result.peerReadAt);
       if (!initializedHistory.current) {
         setNextCursor(result.nextCursor);
         initializedHistory.current = true;
@@ -82,7 +84,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
       setError(authErrorMessage(err));
     });
     return () => controller.abort();
-  }, [conversation.id, messaging, attempt, update]);
+  }, [conversation.id, messaging, attempt, update, onPeerRead]);
 
   useEffect(() => () => olderRequest.current?.abort(), []);
 
@@ -122,6 +124,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
       const result = await messaging.history(conversation.id, controller.signal, nextCursor);
       if (controller.signal.aborted) return;
       setMessages((previous) => mergeMessages(previous ?? [], result.messages));
+      onPeerRead(conversation.id, result.peerReadAt);
       setNextCursor(result.nextCursor);
     } catch (err) {
       if (!controller.signal.aborted) setError(authErrorMessage(err));
@@ -231,27 +234,17 @@ export default function Messages({ userId, messaging = talentMessaging, initialC
   const [reconnectVersion, setReconnectVersion] = useState(0);
   const [liveMessages] = useState(() => new EventTarget());
   const knownConversations = useRef(new Set<string>());
-  const readTimesKey = `talentfit-read-times-${userId}`;
-  const [readTimes, setReadTimes] = useState<Record<string, string>>(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem(readTimesKey) ?? "{}") ?? {};
-    } catch {
-      return {};
-    }
-  });
+  const [readTimes, setReadTimes] = useState<Record<string, string>>({});
   const participantId = params.get("participant");
   const requestedId = params.get("conversation") ?? initialConversationId;
   const active = conversations?.find((item) => requestedId ? item.id === requestedId : item.participant.id === participantId);
   const filtered = conversations?.filter(({ participant, preview }) => `${participant.name} ${preview}`.toLowerCase().includes(query.trim().toLowerCase()));
   const showFriends = sidebar === "friends";
 
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(readTimesKey, JSON.stringify(readTimes));
-    } catch {
-      // Read receipts still work for the current page if storage is unavailable.
-    }
-  }, [readTimes, readTimesKey]);
+  const updateReadTime = useCallback((id: string, readAt: string | null) => {
+    if (!readAt) return;
+    setReadTimes((times) => readAt > (times[id] ?? "") ? { ...times, [id]: readAt } : times);
+  }, []);
 
   const updatePreview = useCallback((id: string, message: Message) => {
     setConversations((items) => {
@@ -328,8 +321,7 @@ export default function Messages({ userId, messaging = talentMessaging, initialC
             updatePreview(message.conversationId, detail);
             if (!knownConversations.current.has(message.conversationId)) setAttempt((version) => version + 1);
           } else if (payload?.type === "conversation.read" && typeof payload.conversationId === "string" && typeof payload.lastReadAt === "string") {
-            const { conversationId, lastReadAt } = payload;
-            setReadTimes((times) => lastReadAt > (times[conversationId] ?? "") ? { ...times, [conversationId]: lastReadAt } : times);
+            updateReadTime(payload.conversationId, payload.lastReadAt);
           }
         } catch {
           // Ignore malformed events and keep the connection open.
@@ -347,7 +339,7 @@ export default function Messages({ userId, messaging = talentMessaging, initialC
       window.clearTimeout(retry);
       socket.close();
     };
-  }, [liveMessages, updatePreview, userId]);
+  }, [liveMessages, updatePreview, updateReadTime, userId]);
 
   useEffect(() => {
     if (socketReady) return;
@@ -460,6 +452,7 @@ export default function Messages({ userId, messaging = talentMessaging, initialC
         <section aria-label="Conversation" className="flex min-h-64 min-w-0 flex-col bg-canvas md:min-h-0">
           {active ? <MessageThread key={active.id} conversation={active} messaging={messaging} update={reconnectVersion} liveMessages={liveMessages} lastReadAt={readTimes[active.id]}
             onRead={markConversationRead}
+            onPeerRead={updateReadTime}
             onSent={updatePreview} /> : (
             <div className="grid grow content-center justify-items-center gap-2 p-8 text-center">
               <span className="grid size-10 place-items-center rounded-full bg-inset text-muted"><MessageSquare size={20} /></span>
