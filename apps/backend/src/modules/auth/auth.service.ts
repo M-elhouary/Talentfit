@@ -4,6 +4,8 @@ import {
   createTalentAccount,
   consumeEmailVerificationToken,
   createPasswordResetEmailOutbox,
+  deactivateUserById,
+  deleteUserById,
   findActiveVerifiedUserById,
   findActiveVerifiedUserForPasswordReset,
   findUserForSession,
@@ -194,7 +196,7 @@ export async function signIn(input: LoginInput) {
   const user = await findUserForLogin(input.email);
   const passwordMatches = await verifyPassword(input.password, user?.password ?? "");
 
-  if (!user || !user.isActive || !passwordMatches) {
+  if (!user || !passwordMatches) {
     throw new InvalidCredentialsError();
   }
   if (!user.emailVerified) {
@@ -235,6 +237,14 @@ export async function signOut(sessionToken: string | undefined): Promise<void> {
   }
 
   await revokeSessionByTokenHash(hashToken(sessionToken));
+}
+
+export async function deleteAccount(userId: string): Promise<boolean> {
+  return deleteUserById(userId);
+}
+
+export async function deactivateAccount(userId: string): Promise<boolean> {
+  return deactivateUserById(userId);
 }
 
 export async function getSessionUser(sessionToken: string | undefined) {

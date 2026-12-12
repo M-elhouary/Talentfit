@@ -154,6 +154,8 @@ jobs:
           sed -i 's|^APP_PUBLIC_URL=.*|APP_PUBLIC_URL=https://talentfit.example.test|' apps/backend/.env
           cp apps/frontend/.env.example apps/frontend/.env
           cp apps/ai-service/.env.example apps/ai-service/.env
+          cp apps/ai-gateway/.env.example apps/ai-gateway/.env
+
 
       - name: Create placeholder Alertmanager webhook secret
         run: |
@@ -173,6 +175,10 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
+          driver-opts: |
+            image=docker/buildx:latest
 
       - name: Docker build images
         run: |
@@ -181,6 +187,12 @@ jobs:
             --load \
             --set '*.cache-from=type=gha' \
             --set '*.cache-to=type=gha,mode=max'
+            
+      - name: create docker networks
+        run: |
+          docker network create talentfit-app-net || true
+          docker network create talentfit-prometheus-net || true
+          docker network create talentfit-shared-net || true
 
       - name: Docker compose dev  config check 
         run: docker compose --env-file .env -p talentfit_ci -f compose.dev.yaml config -q

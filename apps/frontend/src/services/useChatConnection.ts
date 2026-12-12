@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { getTalentFriends, type ChatMessage } from "./api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getTalentFriends, talentMessaging, type ChatMessage } from "./api";
 
 type ChatEvent =
   | { type: "message"; conversationId: string; message: ChatMessage }
@@ -10,8 +10,59 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
   const [connected, setConnected] = useState(false);
   const [connectionVersion, setConnectionVersion] = useState(0);
   const [onlineUsers, setOnlineUsers] = useState<ReadonlySet<string> | null>(null);
+  const [unreadConversations, setUnreadConversations] = useState<ReadonlySet<string>>(() => new Set());
+  const pendingUnreadUpdates = useRef<Map<string, boolean> | null>(null);
   const [friendshipRevision, setFriendshipRevision] = useState(0);
   const previousFriends = useRef<{ userId: string; ids: string } | null>(null);
+
+  const updateUnread = useCallback((id: string, unread: boolean) => {
+    pendingUnreadUpdates.current?.set(id, unread);
+    setUnreadConversations((current) => {
+      if (current.has(id) === unread) return current;
+      const next = new Set(current);
+      if (unread) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    setUnreadConversations(new Set());
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const controller = new AbortController();
+    const updates = new Map<string, boolean>();
+    pendingUnreadUpdates.current = updates;
+
+    async function loadUnreadConversations() {
+      const unread = new Set<string>();
+      let cursor: string | undefined;
+      do {
+        const page = await talentMessaging.list(controller.signal, cursor);
+        for (const conversation of page.conversations) {
+          if (conversation.unread) unread.add(conversation.id);
+        }
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor && !controller.signal.aborted);
+      if (controller.signal.aborted) return;
+      for (const [id, isUnread] of updates) {
+        if (isUnread) unread.add(id);
+        else unread.delete(id);
+      }
+      setUnreadConversations(unread);
+    }
+    void loadUnreadConversations().catch(() => {
+      // Keep the last known unread state if the list is temporarily unavailable.
+    }).finally(() => {
+      if (pendingUnreadUpdates.current === updates) pendingUnreadUpdates.current = null;
+    });
+    return () => {
+      controller.abort();
+      if (pendingUnreadUpdates.current === updates) pendingUnreadUpdates.current = null;
+    };
+  }, [userId, connectionVersion, friendshipVersion]);
 
   useEffect(() => {
     if (!userId) return;
@@ -66,11 +117,13 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
             const message = payload.message;
             if (typeof message?.conversationId !== "string" || typeof message.id !== "string" ||
               typeof message.body !== "string" || typeof message.createdAt !== "string" || typeof message.senderId !== "string") return;
+            const sent = message.senderId === userId;
+            if (!sent) updateUnread(message.conversationId, true);
             events.dispatchEvent(new CustomEvent<ChatEvent>("chat", {
               detail: {
                 type: "message",
                 conversationId: message.conversationId,
-                message: { id: message.id, text: message.body, time: message.createdAt, sent: message.senderId === userId },
+                message: { id: message.id, text: message.body, time: message.createdAt, sent },
               },
             }));
           } else if (payload?.type === "conversation.read" && typeof payload.conversationId === "string" && typeof payload.lastReadAt === "string") {
@@ -95,9 +148,9 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
       window.clearTimeout(retry);
       socket.close();
     };
-  }, [events, userId, friendshipRevision]);
+  }, [events, userId, friendshipRevision, updateUnread]);
 
-  return { events, connected, connectionVersion, onlineUsers };
+  return { events, connected, connectionVersion, onlineUsers, unreadCount: unreadConversations.size, updateUnread };
 }
 
 export type ChatConnection = ReturnType<typeof useChatConnection>;

@@ -62,8 +62,16 @@ export async function listConversations(
     AND: [
       {
         OR: [
-          { participantAId: userId, participantBId: { in: friendIds } },
-          { participantBId: userId, participantAId: { in: friendIds } },
+          {
+            participantAId: userId,
+            participantBId: { in: friendIds },
+            participantB: { is: { isActive: true } },
+          },
+          {
+            participantBId: userId,
+            participantAId: { in: friendIds },
+            participantA: { is: { isActive: true } },
+          },
         ],
       },
       ...(pagination.cursor ? [{

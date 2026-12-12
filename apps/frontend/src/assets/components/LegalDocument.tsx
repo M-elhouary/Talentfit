@@ -1,0 +1,41 @@
+import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+
+export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h2 className="text-title text-ink">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function LegalDocument({ title, summary, children }: {
+  title: string;
+  summary: string;
+  children: ReactNode;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = `${title} | TalentFit`;
+    heading.current?.focus({ preventScroll: true });
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [title]);
+
+  return (
+    <main className="grow bg-canvas px-4 py-10 text-ink sm:px-6 sm:py-14">
+      <article aria-labelledby="legal-title" className="mx-auto max-w-3xl space-y-8">
+        <header className="space-y-3 border-b border-line pb-6">
+          <h1 ref={heading} id="legal-title" tabIndex={-1} className="text-headline">{title}</h1>
+          <p className="text-sm text-muted">Effective <time dateTime="2026-12-12">12 December 2026</time> · Version 1.0</p>
+          <p className="leading-7 text-muted">{summary}</p>
+        </header>
+        <div className="space-y-7 leading-7 text-muted">{children}</div>
+      </article>
+    </main>
+  );
+}

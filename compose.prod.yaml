@@ -29,12 +29,29 @@ services:
     depends_on:
       backend:
         condition: service_healthy    
+      ai-gateway:
+        condition: service_healthy
     networks:
       - talentfit-app-net 
       - talentfit-front-net
     volumes:
       - logstash_nginx_logs:/var/log/nginx
       - nginx_certs:/etc/nginx/certs
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - talentfit-app-net
 
   ai-service:
     build:
@@ -63,6 +80,9 @@ services:
       retries: 5
       start_period: 10s
     restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_healthy
     networks:
       - talentfit-app-net 
       - talentfit-prometheus-net
@@ -189,6 +209,45 @@ services:
       - talentfit-app-net 
       - talentfit-shared-net
 
+
+
+  ai-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/ai-gateway/dockerfile
+    container_name: ai_gateway
+    labels:
+      talentfit_service: ai-gateway
+    env_file:
+      - ./apps/ai-gateway/.env
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "talentfit_service"
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: "0.5"
+    depends_on:
+      ai-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health')"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - talentfit-app-net
+
 networks:
   talentfit-app-net :
     name: talentfit-app-net
@@ -217,3 +276,4 @@ volumes:
   redis_logs:
   nginx_certs:
   logstash_nginx_logs:
+  ollama_data:
