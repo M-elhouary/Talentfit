@@ -43,10 +43,10 @@ const companySteps = [
 ];
 
 const teamMembers = [
-  { name: "Adam Zahraoui", role: "Frontend", photo: adamPhoto },
-  { name: "Salah Eddine Hrimeche", role: "Backend", photo: salahPhoto },
-  { name: "Mohamed El-Houary", role: "DevOps", photo: elHouaryPhoto },
-  { name: "Mohamed Dryouch", role: "AI", photo: dryouchPhoto },
+  { name: "Adam Zahraoui", specialty: "Frontend", role: "Project Manager (PM)", photo: adamPhoto },
+  { name: "Salah Eddine Hrimeche", specialty: "Backend", role: "Technical Lead", photo: salahPhoto },
+  { name: "Mohamed El-Houary", specialty: "DevOps", role: "Product Owner", photo: elHouaryPhoto },
+  { name: "Mohamed Dryouch", specialty: "AI", role: "Developer", photo: dryouchPhoto },
 ];
 
 const workflowHeader = "flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3";
@@ -125,7 +125,7 @@ export function Hero() {
     <section aria-labelledby="home-title" className={`${styles.frame} grid items-center gap-8 border-b border-line py-10 sm:gap-10 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20`}>
       <div className="min-w-0 space-y-4 sm:space-y-5">
         <h1 id="home-title" className="text-3xl leading-[1.15] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[42px]">
-          Prepare for Interviews. Prove Your Skills.
+          Prepare for Interviews Prove Your Skills
         </h1>
         <p className="max-w-xl text-sm leading-6 text-muted sm:text-base sm:leading-7">
           Prepare for technical interviews with topic-based practice, quiz explanations, and a dashboard that shows how you’re progressing.
@@ -206,13 +206,13 @@ export function MeetTheTeam() {
     <section aria-labelledby="team-title" className={styles.section}>
       <h2 id="team-title" className={styles.title}>Meet the Team</h2>
       <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {teamMembers.map(({ name, role, photo }) => (
+        {teamMembers.map(({ name, specialty, role, photo }) => (
           <li key={name} className={`${styles.panel} flex min-w-0 flex-col items-center gap-2 p-3 text-center lg:flex-row lg:gap-3 lg:text-left`}>
             <img src={photo} alt="" width={48} height={48} loading="lazy" decoding="async"
               className="size-12 shrink-0 rounded-full object-cover" />
             <div className="min-w-0">
               <h3 className="text-sm font-semibold wrap-anywhere">{name}</h3>
-              <p className="mt-0.5 text-xs text-muted">{role}</p>
+              <p className="mt-0.5 text-xs text-muted">{specialty} · {role}</p>
             </div>
           </li>
         ))}
