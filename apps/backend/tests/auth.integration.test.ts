@@ -720,10 +720,17 @@ if (!authTestDatabaseUrl) {
     ));
 
     assert.equal(await authService.deactivateAccount(registered.user.id), true);
-    await assert.rejects(signIn({ email, password: "StrongPass123" }), InvalidCredentialsError);
+    const sessionsBeforeFailedLogin = await prisma.session.count({
+      where: { userId: registered.user.id },
+    });
+    await assert.rejects(signIn({ email, password: "WrongPass123" }), InvalidCredentialsError);
     assert.equal(
       (await prisma.user.findUniqueOrThrow({ where: { id: registered.user.id } })).isActive,
       false,
+    );
+    assert.equal(
+      await prisma.session.count({ where: { userId: registered.user.id } }),
+      sessionsBeforeFailedLogin,
     );
 
     const reactivatedLogin = await signIn({ email, password: "StrongPass123" });
