@@ -221,6 +221,26 @@ export async function deleteUserById(userId: string): Promise<boolean> {
   return result.count === 1;
 }
 
+export async function deactivateUserById(userId: string): Promise<boolean> {
+  return prisma.$transaction(async (transaction) => {
+    const result = await transaction.user.updateMany({
+      where: { id: userId, isActive: true },
+      data: { isActive: false },
+    });
+
+    if (result.count !== 1) {
+      return false;
+    }
+
+    await transaction.session.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
+    return true;
+  });
+}
+
 export async function findUserForSession(sessionTokenHash: string, now: Date) {
   const session = await prisma.session.findFirst({
     where: {

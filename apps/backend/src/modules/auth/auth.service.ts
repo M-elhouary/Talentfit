@@ -4,6 +4,7 @@ import {
   createTalentAccount,
   consumeEmailVerificationToken,
   createPasswordResetEmailOutbox,
+  deactivateUserById,
   deleteUserById,
   findActiveVerifiedUserById,
   findActiveVerifiedUserForPasswordReset,
@@ -240,6 +241,10 @@ export async function signOut(sessionToken: string | undefined): Promise<void> {
 
 export async function deleteAccount(userId: string): Promise<boolean> {
   return deleteUserById(userId);
+}
+
+export async function deactivateAccount(userId: string): Promise<boolean> {
+  return deactivateUserById(userId);
 }
 
 export async function getSessionUser(sessionToken: string | undefined) {

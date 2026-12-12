@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import { parseForgotPasswordBody, parseLoginBody, parseResetPasswordBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
-import { deleteAccount, EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
+import { deactivateAccount, deleteAccount, EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
 import { EmailDeliveryConfigurationError } from "../email/email-config.js";
 import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
@@ -216,6 +216,28 @@ export const deleteAccountController: RequestHandler = async (req, res, next) =>
     }
 
     await deleteAccount(authenticatedUser.id);
+    clearSessionCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deactivateAccountController: RequestHandler = async (req, res, next) => {
+  try {
+    const authenticatedUser = (req as typeof req & { user?: { id: string } }).user;
+    if (!authenticatedUser) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "A valid session is required.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+
+    await deactivateAccount(authenticatedUser.id);
     clearSessionCookie(res);
     res.status(204).end();
   } catch (error) {
