@@ -242,7 +242,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingList, setLoadingList] = useState(true);
   const [pollVersion, setPollVersion] = useState(0);
-  const { events, connected, connectionVersion, onlineUsers } = chat;
+  const { events, connected, connectionVersion, onlineUsers, updateUnread } = chat;
   const [liveMessages] = useState(() => new EventTarget());
   const knownConversations = useRef(new Set<string>());
   const [readTimes, setReadTimes] = useState<Record<string, string>>({});
@@ -326,7 +326,8 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
 
   const markConversationRead = useCallback((id: string) => {
     setConversations((items) => items?.map((item) => item.id === id ? { ...item, unread: false } : item) ?? null);
-  }, []);
+    updateUnread(id, false);
+  }, [updateUnread]);
 
   function selectConversation(id: string) {
     setParams({ conversation: id });

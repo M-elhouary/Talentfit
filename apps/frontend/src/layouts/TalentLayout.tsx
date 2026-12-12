@@ -102,7 +102,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       {session.status === "ready" ? (
-        <StitchNavbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError}
+        <StitchNavbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} unreadMessages={chat.unreadCount}
           friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />
       ) : (
         <header className="border-b border-line">
