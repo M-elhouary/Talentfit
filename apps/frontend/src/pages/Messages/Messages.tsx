@@ -50,6 +50,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
   const initializedHistory = useRef(false);
   const olderRequest = useRef<AbortController | null>(null);
   const history = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLInputElement>(null);
   const loaded = messages !== null;
   const latestIncomingId = messages?.filter((message) => !message.sent).at(-1)?.id;
   const latestSentId = messages?.filter((message) => message.sent).at(-1)?.id;
@@ -140,6 +141,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.trim() || sending || !messages) return;
+    composer.current?.focus({ preventScroll: true });
     setSending(true);
     setError("");
     try {
@@ -208,7 +210,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
             event.currentTarget.value = "";
           }} />
         </label> : null}
-        <input className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 min-w-0 grow" aria-label="Write a message" placeholder="Write a message..." maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} disabled={!messages || sending} />
+        <input ref={composer} className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 min-w-0 grow" aria-label="Write a message" placeholder="Write a message..." maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} disabled={!messages} readOnly={sending} />
         <button type="submit" className="inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90 gap-1" disabled={!draft.trim() || sending || !messages}>Send <Send size={14} /></button>
       </form>
     </>
