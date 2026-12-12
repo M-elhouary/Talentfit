@@ -1,13 +1,29 @@
 import { CircleAlert, CircleCheck, Monitor, Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Theme } from "../../assets/components/ThemeButton";
-import { requestPasswordReset } from "../../services/api";
+import { primaryButton, secondaryButton } from "../../assets/components/ui";
+import { authErrorMessage, deactivateAccount, deleteAccount, requestPasswordReset } from "../../services/api";
 
 const themes = [
   { value: "light", label: "Light mode", Icon: Sun },
   { value: "dark", label: "Dark mode", Icon: Moon },
   { value: "system", label: "System theme", Icon: Monitor },
 ] as const;
+
+const accountActions = [
+  {
+    label: "Deactivate account",
+    description: "Sign out and temporarily deactivate your account. Sign in again to reactivate it.",
+    request: deactivateAccount,
+  },
+  {
+    label: "Delete account",
+    description: "Permanently delete your TalentFit account. This action cannot be undone.",
+    request: deleteAccount,
+  },
+] as const;
+
+type AccountAction = (typeof accountActions)[number];
 
 type Props = {
   email: string;
@@ -16,11 +32,20 @@ type Props = {
   onSignOut: () => Promise<void>;
   signingOut: boolean;
   signOutError: string;
+  onAccountClosed: () => void;
 };
 
-export default function Settings({ email, theme, onThemeChange, onSignOut, signingOut, signOutError }: Props) {
+export default function Settings({ email, theme, onThemeChange, onSignOut, signingOut, signOutError, onAccountClosed }: Props) {
   const [passwordReset, setPasswordReset] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const accountDialog = useRef<HTMLDialogElement>(null);
+  const [accountAction, setAccountAction] = useState<AccountAction | null>(null);
+  const [updatingAccount, setUpdatingAccount] = useState(false);
+  const [accountError, setAccountError] = useState("");
+
+  useEffect(() => {
+    if (accountAction) accountDialog.current?.showModal();
+  }, [accountAction]);
 
   useEffect(() => {
     if (!notice) return;
@@ -41,6 +66,26 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
       setPasswordReset("sent");
     } catch {
       setPasswordReset("error");
+    }
+  }
+
+  function closeAccountDialog() {
+    if (updatingAccount) return;
+    accountDialog.current?.close();
+    setAccountAction(null);
+    setAccountError("");
+  }
+
+  async function confirmAccountAction() {
+    if (!accountAction || updatingAccount) return;
+    setUpdatingAccount(true);
+    setAccountError("");
+    try {
+      await accountAction.request();
+      onAccountClosed();
+    } catch (error) {
+      setAccountError(authErrorMessage(error));
+      setUpdatingAccount(false);
     }
   }
 
@@ -93,10 +138,40 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
         </div>
       </section>
 
-      <section className="flex flex-col gap-2 rounded-md border border-line bg-panel p-6">
+      <section className="flex flex-col gap-4 rounded-md border border-line bg-panel p-6">
         <h2 className="text-title">Account controls</h2>
-        <p className="text-sm text-muted">Self-service account deactivation and deletion are currently unavailable.</p>
+        {accountActions.map((action) => (
+          <div key={action.label} className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <p className="text-sm text-muted">{action.description}</p>
+            <button type="button" className={secondaryButton} disabled={signingOut} onClick={() => setAccountAction(action)}>
+              {action.label}
+            </button>
+          </div>
+        ))}
       </section>
+
+      {accountAction && (
+        <dialog
+          ref={accountDialog}
+          aria-labelledby="account-action-title"
+          aria-describedby="account-action-description"
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-md border border-line bg-panel p-6 text-ink backdrop:bg-black/50"
+          onCancel={(event) => {
+            event.preventDefault();
+            closeAccountDialog();
+          }}
+        >
+          <h2 id="account-action-title" className="text-title">{accountAction.label}?</h2>
+          <p id="account-action-description" className="mt-2 text-sm text-muted">{accountAction.description}</p>
+          {accountError && <p role="alert" className="mt-4 rounded-md bg-error-tint px-4 py-2 text-sm text-on-error-tint">{accountError}</p>}
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <button type="button" className={secondaryButton} onClick={closeAccountDialog} disabled={updatingAccount}>Cancel</button>
+            <button type="button" className={primaryButton} onClick={confirmAccountAction} disabled={updatingAccount}>
+              {updatingAccount ? "Please wait…" : accountAction.label}
+            </button>
+          </div>
+        </dialog>
+      )}
 
       {notice && <div className="fixed right-6 bottom-6 z-50 flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-[13px]/[18px] text-canvas shadow-md dark:bg-track dark:text-ink" role={notice.error ? "alert" : "status"}>
         {notice.error ? <CircleAlert size={16} className="text-error" /> : <CircleCheck size={16} className="text-success" />} {notice.text}

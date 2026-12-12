@@ -145,7 +145,17 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
             {pathname === talentRoutes.interview && (legacyQuiz ? <TalentInterview key={legacyQuiz} topicId={legacyQuiz} /> : (
               <InterviewPreparation key={location.search} initialRole={role} localReviews={localReviews} onLocalReview={saveLocalReview} />
             ))}
-            {pathname === talentRoutes.settings && <Settings email={session.email} theme={theme} onThemeChange={onThemeChange} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />}
+            {pathname === talentRoutes.settings && (
+              <Settings
+                email={session.email}
+                theme={theme}
+                onThemeChange={onThemeChange}
+                onSignOut={handleSignOut}
+                signingOut={signingOut}
+                signOutError={signOutError}
+                onAccountClosed={() => setSession({ status: "signed-out" })}
+              />
+            )}
             {publicId && (
               <PublicTalentProfile key={publicId} talentId={publicId} canAddFriend={publicId.toLowerCase() !== session.id.toLowerCase()}
                 friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} onBack={() => {

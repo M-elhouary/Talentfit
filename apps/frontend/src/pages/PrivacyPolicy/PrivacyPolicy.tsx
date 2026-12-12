@@ -38,7 +38,7 @@ export default function PrivacyPolicy() {
       </LegalSection>
       <LegalSection title="Retention and deletion">
         <p>Sessions expire, and you can end your current session by signing out. You can replace or remove your avatar and resume from your profile. A file someone already downloaded is outside TalentFit’s media storage.</p>
-        <p>Self-service account deletion, account deactivation, and chat history deletion are currently unavailable. Removing a friend ends access through that connection while the conversation records remain stored. TalentFit has no published retention schedule for account and message records.</p>
+        <p>You can deactivate or permanently delete your account in Settings. Signing in again reactivates a deactivated account. Self-service chat history deletion is currently unavailable. Removing a friend ends access through that connection while the conversation records remain stored. TalentFit has no published retention schedule for account and message records.</p>
       </LegalSection>
       <LegalSection title="Access and correction">
         <p>Open your profile and dashboard to review information available to you. Edit your profile to correct the details it displays. Removing uploaded media and clearing local browser data are available through your profile and browser settings. Additional access, correction, deletion, or other rights depend on applicable law.</p>

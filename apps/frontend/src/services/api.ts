@@ -337,6 +337,14 @@ export async function signOut() {
   await authRequest("/logout", { method: "POST" });
 }
 
+export async function deactivateAccount() {
+  await authRequest("/account/deactivate", { method: "PATCH" });
+}
+
+export async function deleteAccount() {
+  await authRequest("/account", { method: "DELETE" });
+}
+
 export function authErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
 }
