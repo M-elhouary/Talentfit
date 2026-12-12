@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { LegalFooter } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import type { Theme } from "../assets/components/ThemeButton";
 import { navbarFrame, secondaryButton } from "../assets/components/ui";
@@ -158,6 +159,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
           </>
         )}
       </div>
+      <LegalFooter />
     </div>
   );
 }

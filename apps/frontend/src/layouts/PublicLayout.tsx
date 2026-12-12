@@ -1,5 +1,6 @@
 import { Link, Navigate } from "react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { LegalFooter, LegalLinks } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
 import { navbarFrame, primaryButton, secondaryButton } from "../assets/components/ui";
@@ -24,7 +25,6 @@ type PublicLayoutProps = {
 };
 
 export default function PublicLayout({ children, routeAccess, isHome, onToggleTheme }: PublicLayoutProps) {
-  const privacyDialog = useRef<HTMLDialogElement>(null);
   const [user, setUser] = useState<AuthUser | null>();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -41,25 +41,6 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
       });
     return () => controller.abort();
   }, []);
-
-  useEffect(() => {
-    function openPrivacyFromLink() {
-      const dialog = privacyDialog.current;
-      if (window.location.hash === "#privacy-policy" && dialog && !dialog.open) {
-        dialog.showModal();
-      }
-    }
-
-    openPrivacyFromLink();
-    window.addEventListener("hashchange", openPrivacyFromLink);
-    return () => window.removeEventListener("hashchange", openPrivacyFromLink);
-  }, []);
-
-  function closePrivacy() {
-    if (window.location.hash === "#privacy-policy") {
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    }
-  }
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -86,7 +67,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
   if (routeAccess === "not-found") return content;
 
   return (
-    <div data-public-layout id={isHome ? "top" : undefined} className="flex min-h-dvh flex-col">
+    <div data-public-layout id={isHome ? "top" : undefined} className="flex min-h-dvh flex-col [&>footer]:mt-auto">
       <header className="border-b border-line">
         <div className={`${navbarFrame} flex-wrap justify-between`}>
           <BrandLink onClick={isHome ? () => window.scrollTo(0, 0) : undefined} />
@@ -115,7 +96,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
 
       {content}
 
-      {isHome && (
+      {isHome ? (
         <footer className={`${homeStyles.frame} ${homeStyles.theme} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 text-xs text-muted`}>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <BrandLink onClick={() => window.scrollTo(0, 0)} />
@@ -125,33 +106,11 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
             <nav aria-label="On this page" className="flex flex-wrap gap-4">
               {homeLinks.map(({ href, label }) => <a key={href} href={href} className={footerLink}>{label}</a>)}
             </nav>
-            <button type="button" className={footerLink + " cursor-pointer"} onClick={() => privacyDialog.current?.showModal()}>
-              Privacy policy
-            </button>
+            <LegalLinks />
             <p>© {new Date().getFullYear()} TalentFit</p>
           </div>
         </footer>
-      )}
-
-      <dialog
-        ref={privacyDialog}
-        onClose={closePrivacy}
-        aria-labelledby="home-privacy-title"
-        className="fixed inset-0 m-auto w-11/12 max-w-lg rounded-md border border-line bg-panel p-6 text-ink backdrop:bg-slate-950/65"
-      >
-        <h2 id="home-privacy-title" className="text-subhead">Privacy policy</h2>
-        <p className="mt-3 text-sm leading-6 text-muted">
-          The Home page shows illustrative dashboard data.
-          Your theme preference is saved in browser storage and can be removed by clearing site data.
-        </p>
-        <p className="mt-3 text-sm leading-6 text-muted">
-          Registration uses your name, email address, and password to create your Talent account.
-          TalentFit stores a password hash, sends a verification email, and uses a session cookie when you sign in.
-        </p>
-        <form method="dialog" className="mt-5 flex justify-end">
-          <button className={secondaryButton} type="submit">Close</button>
-        </form>
-      </dialog>
+      ) : <LegalFooter />}
     </div>
   );
 }

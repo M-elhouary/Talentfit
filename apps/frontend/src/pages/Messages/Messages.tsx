@@ -24,8 +24,8 @@ function displayTime(timestamp: string) {
   return new Date(timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-function ParticipantAvatar({ person }: { person: Participant }) {
-  return <TalentAvatar name={person.name} avatarUrl={person.avatar || talentAvatarUrl(person.id)} size="small" />;
+function ParticipantAvatar({ person, online }: { person: Participant; online?: boolean }) {
+  return <TalentAvatar name={person.name} avatarUrl={person.avatar || talentAvatarUrl(person.id)} size="small" online={online} />;
 }
 
 function MessageThread({ conversation, messaging, update, liveMessages, lastReadAt, online, onSent, onRead, onPeerRead }: {
@@ -367,7 +367,8 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
             <>
               {startError && <p role="alert" className="px-4 py-3 text-sm text-error">{startError}</p>}
               {friends === undefined ? (
-                <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation} messageDisabled={starting} />
+                <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation}
+                  messageDisabled={starting} onlineUsers={onlineUsers} />
               ) : friends.length ? (
                 <ul aria-label="Friends" className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
                   {friends.map((friend) => (
@@ -375,7 +376,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
                       <button type="button" aria-label={`Message ${friend.name}`} disabled={starting}
                         onClick={() => void startConversation(friend.id)}
                         className="flex w-full cursor-pointer items-center gap-3 p-4 text-left hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50">
-                        <ParticipantAvatar person={friend} />
+                        <ParticipantAvatar person={friend} online={onlineUsers?.has(friend.id)} />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{friend.name}</span>
                         </span>
@@ -406,7 +407,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
                     <div key={item.id} className={`relative flex items-start gap-2 p-4 hover:bg-inset dark:hover:bg-track ${active?.id === item.id ? "bg-primary-tint/40 dark:bg-primary/15" : ""}`}>
                       <button type="button" aria-label={`Open conversation with ${item.participant.name}`} aria-pressed={active?.id === item.id}
                         onClick={() => selectConversation(item.id)} className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" />
-                      <ParticipantAvatar person={item.participant} />
+                      <ParticipantAvatar person={item.participant} online={onlineUsers?.has(item.participant.id)} />
                       <div className="min-w-0 grow">
                         <div className="flex items-center justify-between gap-1">
                           <Link to={talentRoutes.publicProfile(item.participant.id)} state={{ fromTalent: true }}

@@ -4,11 +4,12 @@ import { talentRoutes } from "../../layouts/talentNavigation";
 import { getPublicTalentProfile, type PublicTalentProfileData, type TalentFriend } from "../../services/api";
 import { TalentAvatar } from "./TalentAvatar";
 
-export function TalentContactLink({ userId, profile, showTitle, className }: {
+export function TalentContactLink({ userId, profile, showTitle, className, online }: {
   userId: string;
   profile?: TalentFriend["profile"];
   showTitle?: boolean;
   className?: string;
+  online?: boolean;
 }) {
   const listedName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : "";
   const [publicProfile, setPublicProfile] = useState<PublicTalentProfileData | null>(null);
@@ -29,7 +30,7 @@ export function TalentContactLink({ userId, profile, showTitle, className }: {
   return (
     <Link to={talentRoutes.publicProfile(userId)} state={{ fromTalent: true }}
       className={`flex min-w-0 items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-primary ${className ?? "group"}`}>
-      <TalentAvatar name={name} avatarUrl={profile?.avatarUrl || publicProfile?.avatarUrl} />
+      <TalentAvatar name={name} avatarUrl={profile?.avatarUrl || publicProfile?.avatarUrl} online={online} />
       <div className="min-w-0">
         <span className="font-medium wrap-anywhere group-hover:underline">{name || "Talent profile"}</span>
         {showTitle && title && <p className="text-xs text-muted">{title}</p>}
