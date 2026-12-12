@@ -1,8 +1,10 @@
 import { Mail, MessageSquare, Paperclip, Search, Send, Users } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
-import { ApiRequestError, authErrorMessage, talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/api";
+import { Link, useSearchParams } from "react-router";
+import { ApiRequestError, authErrorMessage, talentAvatarUrl, talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/api";
+import { TalentAvatar } from "../../assets/components/TalentAvatar";
 import { secondaryButton } from "../../assets/components/ui";
+import { talentRoutes } from "../../layouts/talentNavigation";
 import type { ChatConnection, ChatEvent } from "../../services/useChatConnection";
 import FriendsPanel from "./FriendsPanel";
 import PresenceStatus from "./PresenceStatus";
@@ -22,10 +24,8 @@ function displayTime(timestamp: string) {
   return new Date(timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
-function Initials({ person, active = false, compact = false }: { person: Participant; active?: boolean; compact?: boolean }) {
-  return <span className={`grid ${compact ? "size-8" : "size-9"} shrink-0 place-items-center overflow-hidden rounded-full text-xs font-medium tracking-[0.1px] ${active ? "bg-primary text-white" : "bg-track"}`}>
-    {person.avatar ? <img alt="" src={person.avatar} className="size-full object-cover" /> : person.name.split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase()}
-  </span>;
+function ParticipantAvatar({ person }: { person: Participant }) {
+  return <TalentAvatar name={person.name} avatarUrl={person.avatar || talentAvatarUrl(person.id)} size="small" />;
 }
 
 function MessageThread({ conversation, messaging, update, liveMessages, lastReadAt, online, onSent, onRead, onPeerRead }: {
@@ -50,6 +50,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
   const initializedHistory = useRef(false);
   const olderRequest = useRef<AbortController | null>(null);
   const history = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLInputElement>(null);
   const loaded = messages !== null;
   const latestIncomingId = messages?.filter((message) => !message.sent).at(-1)?.id;
   const latestSentId = messages?.filter((message) => message.sent).at(-1)?.id;
@@ -140,6 +141,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.trim() || sending || !messages) return;
+    composer.current?.focus({ preventScroll: true });
     setSending(true);
     setError("");
     try {
@@ -171,12 +173,15 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
 
   return (
     <>
-      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-4 py-2">
-        <Initials person={conversation.participant} active compact />
-        <div>
-          <h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{conversation.participant.name}</h1>
-          <PresenceStatus online={online} />
-        </div>
+      <header className="shrink-0 border-b border-line bg-panel">
+        <Link to={talentRoutes.publicProfile(conversation.participant.id)} state={{ fromTalent: true }}
+          className="flex items-center gap-2 px-4 py-2 hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+          <ParticipantAvatar person={conversation.participant} />
+          <div>
+            <h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{conversation.participant.name}</h1>
+            <PresenceStatus online={online} />
+          </div>
+        </Link>
       </header>
       <div ref={history} role="log" aria-label="Message history" className="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-6">
         {messages && nextCursor && <button type="button" className={`${secondaryButton} self-center`} disabled={loadingOlder}
@@ -205,7 +210,7 @@ function MessageThread({ conversation, messaging, update, liveMessages, lastRead
             event.currentTarget.value = "";
           }} />
         </label> : null}
-        <input className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 min-w-0 grow" aria-label="Write a message" placeholder="Write a message..." maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} disabled={!messages || sending} />
+        <input ref={composer} className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 min-w-0 grow" aria-label="Write a message" placeholder="Write a message..." maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} disabled={!messages} readOnly={sending} />
         <button type="submit" className="inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90 gap-1" disabled={!draft.trim() || sending || !messages}>Send <Send size={14} /></button>
       </form>
     </>
@@ -237,7 +242,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingList, setLoadingList] = useState(true);
   const [pollVersion, setPollVersion] = useState(0);
-  const { events, connected, connectionVersion, onlineUsers } = chat;
+  const { events, connected, connectionVersion, onlineUsers, updateUnread } = chat;
   const [liveMessages] = useState(() => new EventTarget());
   const knownConversations = useRef(new Set<string>());
   const [readTimes, setReadTimes] = useState<Record<string, string>>({});
@@ -321,7 +326,8 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
 
   const markConversationRead = useCallback((id: string) => {
     setConversations((items) => items?.map((item) => item.id === id ? { ...item, unread: false } : item) ?? null);
-  }, []);
+    updateUnread(id, false);
+  }, [updateUnread]);
 
   function selectConversation(id: string) {
     setParams({ conversation: id });
@@ -361,7 +367,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
             <>
               {startError && <p role="alert" className="px-4 py-3 text-sm text-error">{startError}</p>}
               {friends === undefined ? (
-                <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation} messageDisabled={starting} onlineUsers={onlineUsers} />
+                <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation} messageDisabled={starting} />
               ) : friends.length ? (
                 <ul aria-label="Friends" className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
                   {friends.map((friend) => (
@@ -369,10 +375,9 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
                       <button type="button" aria-label={`Message ${friend.name}`} disabled={starting}
                         onClick={() => void startConversation(friend.id)}
                         className="flex w-full cursor-pointer items-center gap-3 p-4 text-left hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50">
-                        <Initials person={friend} />
+                        <ParticipantAvatar person={friend} />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{friend.name}</span>
-                          <PresenceStatus online={onlineUsers?.has(friend.id)} />
                         </span>
                       </button>
                     </li>
@@ -398,13 +403,21 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
               </div> : !conversations ? <p role="status" className="p-4 text-sm text-muted">Loading conversations…</p> : filtered?.length ? (
                 <div className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
                   {filtered.map((item) => (
-                    <button type="button" key={item.id} aria-pressed={active?.id === item.id} onClick={() => selectConversation(item.id)} className={`flex w-full cursor-pointer items-start gap-2 p-4 text-left hover:bg-inset dark:hover:bg-track ${active?.id === item.id ? "bg-primary-tint/40 dark:bg-primary/15" : ""}`}>
-                      <Initials person={item.participant} active={active?.id === item.id} />
+                    <div key={item.id} className={`relative flex items-start gap-2 p-4 hover:bg-inset dark:hover:bg-track ${active?.id === item.id ? "bg-primary-tint/40 dark:bg-primary/15" : ""}`}>
+                      <button type="button" aria-label={`Open conversation with ${item.participant.name}`} aria-pressed={active?.id === item.id}
+                        onClick={() => selectConversation(item.id)} className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" />
+                      <ParticipantAvatar person={item.participant} />
                       <div className="min-w-0 grow">
-                        <div className="flex items-center justify-between gap-1"><span className="truncate text-[15px]/[22px] font-semibold tracking-[-0.1px]">{item.participant.name}</span><span className="shrink-0 font-mono text-xs text-muted">{displayTime(item.time)}</span></div>
+                        <div className="flex items-center justify-between gap-1">
+                          <Link to={talentRoutes.publicProfile(item.participant.id)} state={{ fromTalent: true }}
+                            className="relative z-20 truncate rounded-sm text-[15px]/[22px] font-semibold tracking-[-0.1px] focus-visible:outline-2 focus-visible:outline-primary">
+                            {item.participant.name}
+                          </Link>
+                          <span className="shrink-0 font-mono text-xs text-muted">{displayTime(item.time)}</span>
+                        </div>
                         <div className="mt-0.5 flex items-center justify-between gap-1"><p className="truncate text-[13px]/[18px] text-muted">{item.preview}</p>{item.unread && <span aria-label="Unread message" className="size-2 shrink-0 rounded-full bg-primary" />}</div>
                       </div>
-                    </button>
+                    </div>
                   ))}
                   {nextCursor && <div className="p-3">
                     <button type="button" className={secondaryButton} disabled={loadingList}
