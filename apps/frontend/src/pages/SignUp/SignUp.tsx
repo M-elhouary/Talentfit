@@ -7,11 +7,19 @@ import { authErrorMessage, signUp } from "../../services/api";
 
 export default function SignUp() {
   const [submitting, setSubmitting] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [formValid, setFormValid] = useState(false);
+  const [showTermsError, setShowTermsError] = useState(false);
   const [error, setError] = useState("");
   const [registeredEmail, setRegisteredEmail] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!acceptedTerms) {
+      setShowTermsError(true);
+      return;
+    }
+
     const values = new FormData(event.currentTarget);
     setError("");
     setSubmitting(true);
@@ -52,7 +60,11 @@ export default function SignUp() {
               <h1 className="text-headline">Create an account</h1>
               <p className="mt-2 text-sm leading-6 text-muted">Verify your email address to finish setting up your Talent account.</p>
             </div>
-            <form onSubmit={handleSubmit} className="grid gap-4">
+            <form
+              onSubmit={handleSubmit}
+              onChange={(event) => setFormValid(event.currentTarget.matches(":valid"))}
+              className="grid gap-4"
+            >
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-1.5 text-sm font-medium">
                   First name
@@ -75,20 +87,41 @@ export default function SignUp() {
                   type="password"
                   autoComplete="new-password"
                   minLength={8}
+                  pattern="(?=.*[A-Za-z])(?=.*[0-9]).*"
                   required
                   aria-describedby="sign-up-password-help"
                 />
               </label>
               <p id="sign-up-password-help" className="-mt-2 text-xs text-muted">Use at least 8 characters, including a letter and a number.</p>
               {error && <p role="alert" className="rounded-md bg-error-tint p-3 text-sm text-on-error-tint">{error}</p>}
-              <p className="text-xs leading-5 text-muted">
-                Review the{" "}
-                <Link to="/terms" target="_blank" rel="noopener noreferrer" className={textLink}>Terms of Service</Link>
-                {" "}and{" "}
-                <Link to="/privacy" target="_blank" rel="noopener noreferrer" className={textLink}>Privacy Policy</Link>.
-                {" "}Both links open in a new tab.
-              </p>
-              <button type="submit" className={primaryButton + " min-h-11"} disabled={submitting}>
+              <div>
+                <div className="flex items-start gap-2">
+                  <input
+                    id="sign-up-terms"
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    required
+                    onChange={(event) => {
+                      setAcceptedTerms(event.target.checked);
+                      if (event.target.checked) setShowTermsError(false);
+                    }}
+                    onInvalid={() => setShowTermsError(true)}
+                    aria-invalid={showTermsError || undefined}
+                    aria-describedby={showTermsError ? "sign-up-terms-error" : undefined}
+                    className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  />
+                  <label htmlFor="sign-up-terms" className="text-xs leading-5 text-muted">
+                    I agree to the{" "}
+                    <Link to="/terms" target="_blank" rel="noopener noreferrer" className={textLink + " underline"}>Terms of Service</Link>
+                    {" "}and acknowledge the{" "}
+                    <Link to="/privacy" target="_blank" rel="noopener noreferrer" className={textLink + " underline"}>Privacy Policy</Link>.
+                  </label>
+                </div>
+                {showTermsError && <p id="sign-up-terms-error" role="alert" className="mt-1 text-xs text-error">
+                  Agree to the Terms of Service and acknowledge the Privacy Policy to create your account.
+                </p>}
+              </div>
+              <button type="submit" className={primaryButton + " min-h-11"} disabled={submitting || !acceptedTerms || !formValid}>
                 {submitting ? "Creating account…" : "Create account"}
               </button>
             </form>
