@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { after, test } from "node:test";
@@ -120,12 +120,13 @@ if (!authTestDatabaseUrl) {
   process.env.EMAIL_OUTBOX_ENCRYPTION_KEY = "a".repeat(64);
   process.env.PASSWORD_RESET_TOKEN_SECRET = "b".repeat(64);
 
-  const [{ prisma }, authRepository, authService, passwordResetTokens, authController] = await Promise.all([
+  const [{ prisma }, authRepository, authService, passwordResetTokens, authController, authMiddleware] = await Promise.all([
     import("../src/database/client.js"),
     import("../src/modules/auth/auth.repository.js"),
     import("../src/modules/auth/auth.service.js"),
     import("../src/modules/auth/password-reset-token.js"),
     import("../src/modules/auth/auth.controller.js"),
+    import("../src/middleware/auth.js"),
   ]);
   const { createTalentAccount } = authRepository;
   const {
@@ -137,13 +138,20 @@ if (!authTestDatabaseUrl) {
     requestPasswordReset,
     resetPassword,
     signIn,
+    deleteAccount,
     verifyEmail,
     getSessionUser,
     InvalidEmailVerificationTokenError,
   } = authService;
   const { getPasswordResetTokenKey, verifyPasswordResetToken } = passwordResetTokens;
   const { createPasswordResetToken } = passwordResetTokens;
-  const { forgotPasswordController, resetPasswordController } = authController;
+  const {
+    deactivateAccountController,
+    forgotPasswordController,
+    getSessionController,
+    resetPasswordController,
+  } = authController;
+  const { requireAuth } = authMiddleware;
 
   after(async () => {
     await prisma.$disconnect();
@@ -198,6 +206,114 @@ if (!authTestDatabaseUrl) {
     assert.match(talent.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
     assert.notEqual(talent.password, "StrongPass123");
 
+  });
+
+  test("account deletion removes the user and cascading account records immediately", async (context) => {
+    const email = uniqueEmail();
+    context.after(async () => {
+      await prisma.user.deleteMany({ where: { email } });
+    });
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: "existing-password-hash",
+        emailVerified: true,
+        studentProfile: {
+          create: {
+            firstName: "Ada",
+            lastName: "Lovelace",
+          },
+        },
+        sessions: {
+          create: {
+            token: createHash("sha256").update(randomUUID()).digest("hex"),
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          },
+        },
+        notifications: {
+          create: {
+            type: "SYSTEM",
+            title: "Welcome",
+            message: "Welcome to Talentfit.",
+          },
+        },
+      },
+    });
+
+    assert.equal(await deleteAccount(user.id), true);
+    assert.equal(await prisma.user.findUnique({ where: { id: user.id } }), null);
+    assert.equal(await prisma.studentProfile.count({ where: { userId: user.id } }), 0);
+    assert.equal(await prisma.session.count({ where: { userId: user.id } }), 0);
+    assert.equal(await prisma.notification.count({ where: { userId: user.id } }), 0);
+  });
+
+  test("account deactivation disables the user and revokes sessions without deleting account data", async (context) => {
+    const email = uniqueEmail();
+    const rawSessionToken = randomBytes(32).toString("base64url");
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: "existing-password-hash",
+        emailVerified: true,
+        studentProfile: {
+          create: {
+            firstName: "Ada",
+            lastName: "Lovelace",
+          },
+        },
+        sessions: {
+          create: {
+            token: createHash("sha256").update(rawSessionToken).digest("hex"),
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          },
+        },
+        notifications: {
+          create: {
+            type: "SYSTEM",
+            title: "Welcome",
+            message: "Welcome to Talentfit.",
+          },
+        },
+      },
+    });
+    context.after(async () => {
+      await prisma.user.deleteMany({ where: { email } });
+    });
+
+    const app = express();
+    app.use(requestIdMiddleware);
+    app.patch("/api/v1/auth/account/deactivate", requireAuth, deactivateAccountController);
+    app.get("/api/v1/auth/session", getSessionController);
+    const server = createServer(app);
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    context.after(async () => {
+      server.closeAllConnections();
+      await new Promise<void>((resolve, reject) => {
+        server.close(error => error ? reject(error) : resolve());
+      });
+    });
+
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const url = `http://127.0.0.1:${address.port}/api/v1/auth`;
+    const deactivateResponse = await fetch(`${url}/account/deactivate`, {
+      method: "PATCH",
+      headers: { Cookie: `sid=${rawSessionToken}` },
+    });
+    assert.equal(deactivateResponse.status, 204);
+
+    const deactivatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.equal(deactivatedUser.isActive, false);
+    assert.equal(await prisma.studentProfile.count({ where: { userId: user.id } }), 1);
+    assert.equal(await prisma.session.count({ where: { userId: user.id, revokedAt: { not: null } } }), 1);
+    assert.equal(await prisma.notification.count({ where: { userId: user.id } }), 1);
+
+    const sessionResponse = await fetch(`${url}/session`, {
+      headers: { Cookie: `sid=${rawSessionToken}` },
+    });
+    assert.equal(sessionResponse.status, 401);
   });
 
   test("password reset queues email only for active verified users", async (context) => {
@@ -546,7 +662,7 @@ if (!authTestDatabaseUrl) {
     assert.equal(unverifiedUser.emailVerified, false);
   });
 
-  test("sign-in verifies passwords, updates lastLoginAt, and rejects inactive accounts", async (context) => {
+  test("sign-in verifies passwords and reactivates inactive accounts after a successful login", async (context) => {
     const email = uniqueEmail();
     context.after(async () => {
       await prisma.user.deleteMany({ where: { email } });
@@ -603,8 +719,31 @@ if (!authTestDatabaseUrl) {
       session.token === createHash("sha256").update(login.sessionToken).digest("hex"),
     ));
 
-    await prisma.user.update({ where: { id: registered.user.id }, data: { isActive: false } });
-    await assert.rejects(signIn({ email, password: "StrongPass123" }), InvalidCredentialsError);
+    assert.equal(await authService.deactivateAccount(registered.user.id), true);
+    const sessionsBeforeFailedLogin = await prisma.session.count({
+      where: { userId: registered.user.id },
+    });
+    await assert.rejects(signIn({ email, password: "WrongPass123" }), InvalidCredentialsError);
+    assert.equal(
+      (await prisma.user.findUniqueOrThrow({ where: { id: registered.user.id } })).isActive,
+      false,
+    );
+    assert.equal(
+      await prisma.session.count({ where: { userId: registered.user.id } }),
+      sessionsBeforeFailedLogin,
+    );
+
+    const reactivatedLogin = await signIn({ email, password: "StrongPass123" });
+    assert.deepEqual(reactivatedLogin.user, registered.user);
+    const reactivatedUser = await prisma.user.findUniqueOrThrow({
+      where: { id: registered.user.id },
+      include: { sessions: true },
+    });
+    assert.equal(reactivatedUser.isActive, true);
+    assert.equal(reactivatedUser.sessions.filter((session: any) => session.revokedAt === null).length, 1);
+    assert.ok(reactivatedUser.sessions.some((session: any) =>
+      session.token === createHash("sha256").update(reactivatedLogin.sessionToken).digest("hex"),
+    ));
   });
 
   test("failed nested account/profile/verification creation leaves no partial records", async (context) => {

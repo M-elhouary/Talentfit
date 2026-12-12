@@ -74,7 +74,10 @@ export async function listFriends(userId: string) {
   const friendships = await prisma.friendRequest.findMany({
     where: {
       status: "ACCEPTED",
-      OR: [{ requesterId: userId }, { recipientId: userId }],
+      OR: [
+        { requesterId: userId, recipient: { is: { isActive: true } } },
+        { recipientId: userId, requester: { is: { isActive: true } } },
+      ],
     },
     orderBy: { updatedAt: "desc" },
     select: {

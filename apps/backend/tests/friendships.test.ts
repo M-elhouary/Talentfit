@@ -171,6 +171,13 @@ if (!friendsTestDatabaseUrl) {
       data: { email: emails[3]!, password: "unused-test-password", isActive: false },
       select: { id: true },
     });
+    await prisma.friendRequest.create({
+      data: {
+        requesterId: requester.id,
+        recipientId: inactiveUser.id,
+        status: "ACCEPTED",
+      },
+    });
 
     try {
       const request = await friendships.sendFriendRequest(requester.id, recipient.id);

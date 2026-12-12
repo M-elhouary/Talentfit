@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import { parseForgotPasswordBody, parseLoginBody, parseResetPasswordBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
-import { EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
+import { deactivateAccount, deleteAccount, EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
 import { EmailDeliveryConfigurationError } from "../email/email-config.js";
 import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
@@ -194,6 +194,50 @@ export const verifyEmailController: RequestHandler = async (req, res, next) => {
 export const logoutController: RequestHandler = async (req, res, next) => {
   try {
     await signOut(getSessionToken(req.get("cookie")));
+    clearSessionCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteAccountController: RequestHandler = async (req, res, next) => {
+  try {
+    const authenticatedUser = (req as typeof req & { user?: { id: string } }).user;
+    if (!authenticatedUser) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "A valid session is required.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+
+    await deleteAccount(authenticatedUser.id);
+    clearSessionCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deactivateAccountController: RequestHandler = async (req, res, next) => {
+  try {
+    const authenticatedUser = (req as typeof req & { user?: { id: string } }).user;
+    if (!authenticatedUser) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "A valid session is required.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+
+    await deactivateAccount(authenticatedUser.id);
     clearSessionCookie(res);
     res.status(204).end();
   } catch (error) {
