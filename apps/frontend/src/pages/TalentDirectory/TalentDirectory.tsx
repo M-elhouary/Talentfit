@@ -32,19 +32,25 @@ export default function TalentDirectory() {
       </header>
 
       <section aria-label="Search and filter talent" className="rounded-md border border-line bg-panel p-4 sm:p-6">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <label className="relative flex min-w-0 flex-1 items-center">
             <Search size={16} className="pointer-events-none absolute left-3 text-muted" aria-hidden="true" />
             <input type="search" aria-label="Search talent" placeholder="Search by name, skill, or location…" value={search}
               maxLength={120} onChange={(event) => updateParam("q", event.target.value)}
               className={`${fieldStyle} w-full pr-3 pl-9 placeholder:text-muted/60`} />
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <select aria-label="Filter by availability" value={availability}
               onChange={(event) => updateParam("availability", event.target.value)} className={`${fieldStyle} min-w-0 px-3`}>
               <option value="">All Availability</option>
               {Object.entries(availabilityOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+            <label className="flex items-center gap-2 text-sm text-muted">
+              Sort by
+              <select disabled aria-describedby="directory-sort-help" className={`${fieldStyle} px-3 disabled:cursor-not-allowed disabled:text-muted`}>
+                <option>Default order</option>
+              </select>
+            </label>
             <div role="group" aria-label="Results layout" className="inline-flex shrink-0 gap-1 rounded-md border border-line bg-inset p-1">
               <button type="button" aria-label="List view" aria-pressed={!grid} className={viewButtonStyle} onClick={() => updateParam("view", "")}>
                 <List size={16} aria-hidden="true" />
@@ -55,6 +61,7 @@ export default function TalentDirectory() {
             </div>
           </div>
         </div>
+        <p id="directory-sort-help" className="mt-2 text-xs text-muted">Only the default order is available.</p>
       </section>
 
       <DirectoryResults
@@ -112,6 +119,9 @@ function DirectoryResults({ query, availability, grid, onClearFilters }: {
 
   return (
     <>
+      {(profiles.length > 0 || (!loading && !error)) && (
+        <p className="text-sm text-muted">{profiles.length} {profiles.length === 1 ? "result" : "results"} shown</p>
+      )}
       {profiles.length > 0 && (
         <ul aria-label="Search results" className={grid ? "grid gap-4 md:grid-cols-2" : "divide-y divide-line rounded-md border border-line bg-panel"}>
           {profiles.map(({ userId, firstName, lastName, avatarUrl, professionalTitle, location, skills }) => (
