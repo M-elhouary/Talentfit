@@ -213,6 +213,14 @@ export async function revokeSessionByTokenHash(sessionTokenHash: string): Promis
   });
 }
 
+export async function deleteUserById(userId: string): Promise<boolean> {
+  const result = await prisma.user.deleteMany({
+    where: { id: userId },
+  });
+
+  return result.count === 1;
+}
+
 export async function findUserForSession(sessionTokenHash: string, now: Date) {
   const session = await prisma.session.findFirst({
     where: {
