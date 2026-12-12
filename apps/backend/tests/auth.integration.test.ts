@@ -120,13 +120,13 @@ if (!authTestDatabaseUrl) {
   process.env.EMAIL_OUTBOX_ENCRYPTION_KEY = "a".repeat(64);
   process.env.PASSWORD_RESET_TOKEN_SECRET = "b".repeat(64);
 
-  const [{ prisma }, authRepository, authService, passwordResetTokens, authController, authRoutes] = await Promise.all([
+  const [{ prisma }, authRepository, authService, passwordResetTokens, authController, authMiddleware] = await Promise.all([
     import("../src/database/client.js"),
     import("../src/modules/auth/auth.repository.js"),
     import("../src/modules/auth/auth.service.js"),
     import("../src/modules/auth/password-reset-token.js"),
     import("../src/modules/auth/auth.controller.js"),
-    import("../src/modules/auth/auth.routes.js"),
+    import("../src/middleware/auth.js"),
   ]);
   const { createTalentAccount } = authRepository;
   const {
@@ -145,8 +145,13 @@ if (!authTestDatabaseUrl) {
   } = authService;
   const { getPasswordResetTokenKey, verifyPasswordResetToken } = passwordResetTokens;
   const { createPasswordResetToken } = passwordResetTokens;
-  const { forgotPasswordController, resetPasswordController } = authController;
-  const { authRouter } = authRoutes;
+  const {
+    deactivateAccountController,
+    forgotPasswordController,
+    getSessionController,
+    resetPasswordController,
+  } = authController;
+  const { requireAuth } = authMiddleware;
 
   after(async () => {
     await prisma.$disconnect();
@@ -278,7 +283,8 @@ if (!authTestDatabaseUrl) {
 
     const app = express();
     app.use(requestIdMiddleware);
-    app.use("/api/v1/auth", authRouter);
+    app.patch("/api/v1/auth/account/deactivate", requireAuth, deactivateAccountController);
+    app.get("/api/v1/auth/session", getSessionController);
     const server = createServer(app);
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
