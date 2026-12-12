@@ -307,6 +307,10 @@ function talentResumePath(userId: string) {
   return `/talent/profiles/${encodeURIComponent(userId)}/resume`;
 }
 
+export function talentAvatarUrl(userId: string) {
+  return `/api/v1/talent/profiles/${encodeURIComponent(userId)}/avatar`;
+}
+
 export function talentResumeUrl(userId: string) {
   return "/api/v1" + talentResumePath(userId);
 }
