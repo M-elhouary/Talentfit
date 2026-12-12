@@ -76,8 +76,8 @@ function DashboardPreview() {
         <span className="flex items-center gap-2 font-mono text-xs font-medium">
           <span className="size-2 rounded-full bg-success" aria-hidden="true" />
           Talent Dashboard
+        <span className={styles.previewMeta}>(Illustrative preview)</span>
         </span>
-        <span className={styles.previewMeta}>Illustrative preview</span>
       </figcaption>
 
       <div className="grid gap-4 p-4 sm:p-5">
