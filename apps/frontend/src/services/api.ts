@@ -109,6 +109,15 @@ export class ApiRequestError extends Error {
   }
 }
 
+function apiError(body: ErrorBody | null, status: number) {
+  const issues = body?.error?.details?.map(({ field, message }) => {
+    const label = field === "firstName" ? "First name" : field === "lastName" ? "Last name" : field;
+    return `${label} ${message}.`;
+  });
+  const message = issues?.length ? issues.join(" ") : body?.error?.message;
+  return new ApiRequestError(message || "The request failed. Try again in a moment.", status);
+}
+
 async function apiRequest(path: string, options: RequestInit = {}) {
   let response: Response;
   try {
@@ -123,12 +132,7 @@ async function apiRequest(path: string, options: RequestInit = {}) {
 
   if (!response.ok) {
     const body: ErrorBody | null = await response.json().catch(() => null);
-    const issues = body?.error?.details?.map(({ field, message }) => {
-      const label = field === "firstName" ? "First name" : field === "lastName" ? "Last name" : field;
-      return `${label} ${message}.`;
-    });
-    const message = issues?.length ? issues.join(" ") : body?.error?.message;
-    throw new ApiRequestError(message || "The request failed. Try again in a moment.", response.status);
+    throw apiError(body, response.status);
   }
 
   return response;
@@ -286,21 +290,55 @@ export async function getPublicTalentProfile(userId: string, signal: AbortSignal
   return readJson<PublicTalentProfileData>(response);
 }
 
-export async function saveTalentProfile(profile: TalentProfileUpdate) {
-  return readJson<TalentProfileData>(await apiRequest("/talent/profile", { ...jsonPost(profile), method: "PUT" }));
+export async function saveTalentProfile(profile: TalentProfileUpdate, signal?: AbortSignal) {
+  return readJson<TalentProfileData>(await apiRequest("/talent/profile", { ...jsonPost(profile), method: "PUT", signal }));
 }
 
-export async function updateTalentProfileMedia(kind: "avatar" | "resume", file?: File) {
-  const path = `/talent/profile/${kind}`;
-  if (!file) {
-    await apiRequest(path, { method: "DELETE" });
-    return null;
-  }
+export type ProfileMediaKind = "avatar" | "resume";
 
+export function uploadTalentProfileMedia(kind: ProfileMediaKind, file: File, { signal, onProgress }: {
+  signal: AbortSignal;
+  onProgress: (progress: number | null | "confirming") => void;
+}): Promise<string | null> {
   const body = new FormData();
   body.append("file", file);
-  const response = await apiRequest(path, { method: "POST", body });
-  return kind === "avatar" ? (await readJson<{ avatarUrl: string }>(response)).avatarUrl : null;
+
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+
+    const request = new XMLHttpRequest();
+    const abort = () => request.abort();
+    request.upload.onprogress = ({ lengthComputable, loaded, total }) => {
+      onProgress(lengthComputable && total > 0 ? Math.floor(100 * loaded / total) : null);
+    };
+    request.upload.onload = () => onProgress("confirming");
+    request.onload = () => {
+      if (request.status < 200 || request.status >= 300) {
+        reject(apiError(request.response, request.status));
+      } else if (kind === "resume") {
+        resolve(null);
+      } else if (typeof request.response?.avatarUrl === "string") {
+        resolve(request.response.avatarUrl);
+      } else {
+        reject(new Error("TalentFit returned an unexpected response. Try again in a moment."));
+      }
+    };
+    request.onerror = () => reject(new Error("Could not reach TalentFit. Try again in a moment."));
+    request.onabort = () => reject(signal.reason);
+    request.onloadend = () => signal.removeEventListener("abort", abort);
+    request.open("POST", `/api/v1/talent/profile/${kind}`);
+    request.responseType = "json";
+    request.withCredentials = true;
+    signal.addEventListener("abort", abort, { once: true });
+    request.send(body);
+  });
+}
+
+export async function deleteTalentProfileMedia(kind: ProfileMediaKind, signal: AbortSignal) {
+  await apiRequest(`/talent/profile/${kind}`, { method: "DELETE", signal });
 }
 
 function talentResumePath(userId: string) {
@@ -313,6 +351,11 @@ export function talentAvatarUrl(userId: string) {
 
 export function talentResumeUrl(userId: string) {
   return "/api/v1" + talentResumePath(userId);
+}
+
+export async function getTalentResume(userId: string, signal: AbortSignal) {
+  const response = await apiRequest(talentResumePath(userId), { cache: "no-store", signal });
+  return response.blob();
 }
 
 export async function hasTalentResume(userId: string, signal: AbortSignal) {
