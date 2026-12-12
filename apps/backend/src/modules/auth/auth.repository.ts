@@ -57,11 +57,10 @@ export async function findUserForLogin(email: string) {
   });
 }
 
-export async function findActiveVerifiedUserForPasswordReset(email: string) {
+export async function findVerifiedUserForPasswordReset(email: string) {
   return prisma.user.findFirst({
     where: {
       email,
-      isActive: true,
       emailVerified: true,
     },
     select: {
@@ -72,11 +71,10 @@ export async function findActiveVerifiedUserForPasswordReset(email: string) {
   });
 }
 
-export async function findActiveVerifiedUserById(userId: string) {
+export async function findVerifiedUserById(userId: string) {
   return prisma.user.findFirst({
     where: {
       id: userId,
-      isActive: true,
       emailVerified: true,
     },
     select: {
@@ -113,7 +111,6 @@ export async function updatePasswordIfCurrentHashMatches(input: {
       where: {
         id: input.userId,
         password: input.currentPasswordHash,
-        isActive: true,
         emailVerified: true,
       },
       data: { password: input.newPasswordHash },
