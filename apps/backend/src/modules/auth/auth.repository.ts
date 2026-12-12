@@ -52,7 +52,6 @@ export async function findUserForLogin(email: string) {
       email: true,
       password: true,
       role: true,
-      isActive: true,
       emailVerified: true,
     },
   });
@@ -180,12 +179,12 @@ export async function createLoginSession(
   sessionExpiresAt: Date,
 ): Promise<boolean> {
   return prisma.$transaction(async (transaction) => {
-    const activeUser = await transaction.user.updateMany({
-      where: { id: userId, isActive: true, emailVerified: true },
-      data: { lastLoginAt: new Date() },
+    const eligibleUser = await transaction.user.updateMany({
+      where: { id: userId, emailVerified: true },
+      data: { isActive: true, lastLoginAt: new Date() },
     });
 
-    if (activeUser.count !== 1) {
+    if (eligibleUser.count !== 1) {
       return false;
     }
 

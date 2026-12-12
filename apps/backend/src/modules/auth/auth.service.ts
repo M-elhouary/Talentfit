@@ -196,7 +196,7 @@ export async function signIn(input: LoginInput) {
   const user = await findUserForLogin(input.email);
   const passwordMatches = await verifyPassword(input.password, user?.password ?? "");
 
-  if (!user || !user.isActive || !passwordMatches) {
+  if (!user || !passwordMatches) {
     throw new InvalidCredentialsError();
   }
   if (!user.emailVerified) {
