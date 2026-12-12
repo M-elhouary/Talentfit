@@ -137,6 +137,7 @@ if (!authTestDatabaseUrl) {
     requestPasswordReset,
     resetPassword,
     signIn,
+    deleteAccount,
     verifyEmail,
     getSessionUser,
     InvalidEmailVerificationTokenError,
@@ -198,6 +199,46 @@ if (!authTestDatabaseUrl) {
     assert.match(talent.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
     assert.notEqual(talent.password, "StrongPass123");
 
+  });
+
+  test("account deletion removes the user and cascading account records immediately", async (context) => {
+    const email = uniqueEmail();
+    context.after(async () => {
+      await prisma.user.deleteMany({ where: { email } });
+    });
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: "existing-password-hash",
+        emailVerified: true,
+        studentProfile: {
+          create: {
+            firstName: "Ada",
+            lastName: "Lovelace",
+          },
+        },
+        sessions: {
+          create: {
+            token: createHash("sha256").update(randomUUID()).digest("hex"),
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          },
+        },
+        notifications: {
+          create: {
+            type: "SYSTEM",
+            title: "Welcome",
+            message: "Welcome to Talentfit.",
+          },
+        },
+      },
+    });
+
+    assert.equal(await deleteAccount(user.id), true);
+    assert.equal(await prisma.user.findUnique({ where: { id: user.id } }), null);
+    assert.equal(await prisma.studentProfile.count({ where: { userId: user.id } }), 0);
+    assert.equal(await prisma.session.count({ where: { userId: user.id } }), 0);
+    assert.equal(await prisma.notification.count({ where: { userId: user.id } }), 0);
   });
 
   test("password reset queues email only for active verified users", async (context) => {
