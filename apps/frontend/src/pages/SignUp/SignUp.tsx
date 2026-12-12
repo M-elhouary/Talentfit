@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
+import { InlineNotice } from "../../assets/components/InlineNotice";
 import { field, primaryButton, textLink } from "../../assets/components/ui";
 import { authErrorMessage, signUp } from "../../services/api";
 
@@ -93,7 +94,7 @@ export default function SignUp() {
                 />
               </label>
               <p id="sign-up-password-help" className="-mt-2 text-xs text-muted">Use at least 8 characters, including a letter and a number.</p>
-              {error && <p role="alert" className="rounded-md bg-error-tint p-3 text-sm text-on-error-tint">{error}</p>}
+              {error && <InlineNotice>{error}</InlineNotice>}
               <div>
                 <div className="flex items-start gap-2">
                   <input

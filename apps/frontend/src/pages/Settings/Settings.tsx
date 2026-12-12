@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { InlineNotice } from "../../assets/components/InlineNotice";
 import type { Theme } from "../../assets/components/ThemeButton";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { authErrorMessage, deactivateAccount, deleteAccount, requestPasswordReset } from "../../services/api";
@@ -117,8 +118,8 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
             {passwordReset === "sending" ? "Sending…" : "Change password"}
           </button>
         </div>
-        {passwordReset === "sent" && <p role="status" className="rounded-md bg-success-tint px-4 py-2 text-sm text-on-success-tint">Check your inbox for a password reset link.</p>}
-        {passwordReset === "error" && <p role="alert" className="rounded-md bg-error-tint px-4 py-2 text-sm text-on-error-tint">Could not request a reset link. Please try again.</p>}
+        {passwordReset === "sent" && <InlineNotice tone="success">Check your inbox for a password reset link.</InlineNotice>}
+        {passwordReset === "error" && <InlineNotice>Could not request a reset link. Please try again.</InlineNotice>}
         <div className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Session</p><p className="text-[13px]/[18px] text-muted">Sign out of TalentFit on this device.</p></div>
           <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>

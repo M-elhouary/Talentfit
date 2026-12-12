@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
+import { InlineNotice } from "../../assets/components/InlineNotice";
 import { field, primaryButton, textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { authErrorMessage, signIn } from "../../services/api";
@@ -47,7 +48,7 @@ export default function SignIn() {
             <input className={field} name="password" type="password" autoComplete="current-password" required />
           </label>
           <Link to="/forgot-password" className={textLink + " justify-self-end text-sm"}>Forgot password?</Link>
-          {error && <p role="alert" className="rounded-md bg-error-tint p-3 text-sm text-on-error-tint">{error}</p>}
+          {error && <InlineNotice>{error}</InlineNotice>}
           <button type="submit" className={primaryButton + " min-h-11"} disabled={submitting}>
             {submitting ? "Signing in…" : "Sign in"}
           </button>
