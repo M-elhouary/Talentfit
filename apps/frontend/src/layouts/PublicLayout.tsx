@@ -10,12 +10,12 @@ import { talentRoutes } from "./talentNavigation";
 import { homeStyles } from "../pages/Home/homeStyles";
 
 const publicFrame = "mx-auto w-full max-w-[100rem] px-6 lg:px-[clamp(2rem,4vw,5rem)]";
-const footerLink = "rounded-sm hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
-const homeLinks = [
-  { href: "#top", label: "Home" },
+const navigationLink = "rounded-sm hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
+const homeSectionLinks = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How It Works" },
 ];
+const footerHomeLinks = [{ href: "#top", label: "Home" }, ...homeSectionLinks];
 
 type PublicLayoutProps = {
   children: ReactNode;
@@ -91,12 +91,19 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
   return (
     <div ref={layout} data-public-layout id={isHome ? "top" : undefined} className="flex min-h-dvh flex-col [&>footer]:mt-auto">
       <header className={stickyNavbar}>
-        <div className={`${navbarFrame} flex-wrap justify-between`}>
+        <div className={`${navbarFrame} flex-wrap justify-between ${isHome && !checkingSession ? "lg:grid lg:grid-cols-[1fr_auto_1fr]" : ""}`}>
           {isHome ? (
             <div className="shrink-0 motion-safe:animate-home-reveal focus-within:animate-none!">
               <BrandLink onClick={() => window.scrollTo(0, 0)} />
             </div>
           ) : <BrandLink />}
+          {isHome && !checkingSession && (
+            <nav aria-label="Home sections" className="order-last flex w-full flex-wrap justify-center gap-x-1 text-sm text-muted lg:order-none lg:w-auto lg:gap-x-3 motion-safe:animate-home-reveal motion-safe:[animation-delay:70ms] focus-within:animate-none!">
+              {homeSectionLinks.map(({ href, label }) => (
+                <a key={href} href={href} className={`${navigationLink} inline-flex min-h-9 items-center px-2.5`}>{label}</a>
+              ))}
+            </nav>
+          )}
           <div className={`ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3 ${isHome ? "motion-safe:animate-home-reveal motion-safe:[animation-delay:120ms] focus-within:animate-none!" : ""}`}>
             <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm sm:gap-3">
               {user ? (
@@ -108,7 +115,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
                 </>
               ) : (
                 <>
-                  <Link to="/sign-in" className={footerLink + " inline-flex min-h-9 items-center"}>Sign in</Link>
+                  <Link to="/sign-in" className={navigationLink + " inline-flex min-h-9 items-center"}>Sign in</Link>
                   <Link to="/sign-up" className={primaryButton + " max-sm:px-2"}>Create account</Link>
                 </>
               )}
@@ -130,7 +137,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
           </div>
           <div data-home-reveal="pending" className={`${homeStyles.scrollReveal} flex flex-wrap items-center gap-4 text-muted`} style={{ animationDelay: "90ms" }}>
             <nav aria-label="On this page" className="flex flex-wrap gap-4">
-              {homeLinks.map(({ href, label }) => <a key={href} href={href} className={footerLink}>{label}</a>)}
+              {footerHomeLinks.map(({ href, label }) => <a key={href} href={href} className={navigationLink}>{label}</a>)}
             </nav>
             <LegalLinks />
             <p>© {new Date().getFullYear()} TalentFit</p>

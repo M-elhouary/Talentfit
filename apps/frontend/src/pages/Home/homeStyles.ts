@@ -10,6 +10,7 @@ export const homeStyles = {
   anchor: "scroll-mt-36 sm:scroll-mt-32 lg:scroll-mt-22",
   title: "text-xl font-semibold tracking-tight sm:text-2xl",
   muted: "text-sm leading-6 text-muted",
+  supportingText: "text-sm leading-6 text-ink/80",
   panel: card,
   previewPanel: "min-w-0 rounded-md border border-line bg-canvas dark:bg-inset",
   previewMeta: "font-mono text-xs text-muted tabular-nums",

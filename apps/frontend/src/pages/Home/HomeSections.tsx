@@ -27,24 +27,29 @@ const features = [
   },
 ];
 
-const talentSteps = [
-  { label: "Create a Talent account.", available: true },
-  { label: "Complete your profile.", available: true },
-  { label: "Prepare using technical topics and guided learning.", available: true },
-  { label: "Work on company requirements.", available: false },
-  { label: "Submit your work for evaluation and feedback.", available: false },
+const availableTalentSteps = [
+  { title: "Create your account", description: "Join TalentFit as a developer." },
+  { title: "Build your profile", description: "Showcase your skills, experience, and resume." },
+  { title: "Prepare for interviews", description: "Practice technical topics, take quizzes, and track your progress." },
+];
+
+const plannedTalentSteps = [
+  { title: "Explore Company Labs", description: "Sign in to find challenges and read their requirements and deliverables." },
+  { title: "Build and submit solutions", description: "Develop locally using your own tools and submit the requested project files." },
+  { title: "Receive AI feedback", description: "See how your solution meets the requirements and what you can improve." },
 ];
 
 const companySteps = [
-  "Create a Company account.",
-  "Describe the technical requirements.",
-  "Receive candidate submissions.",
-  "Review AI-assisted technical evaluations.",
-  "Make recruitment decisions.",
+  { title: "Create a company profile", description: "Register a Company account and introduce your team and technical needs." },
+  { title: "Define a Lab", description: "Set the objectives, required features, preferred stack, acceptance criteria, deliverables, and submission instructions." },
+  { title: "Publish the challenge", description: "Make the Lab available to eligible Talents who are signed in." },
+  { title: "Review submissions", description: "Receive completed solutions and their requested deliverables." },
+  { title: "Explore AI evaluations", description: "Review technical reports grounded in your requirements and the files submitted." },
+  { title: "Connect with developers", description: "Decide who to contact or select after reviewing the work yourself." },
 ];
 
 const teamMembers = [
-  { name: "Adam Zahraoui", specialty: "Frontend", role: "Project Manager (PM)", photo: adamPhoto },
+  { name: "Adam Zahraoui", specialty: "Frontend", role: "Project Manager", photo: adamPhoto },
   { name: "Salah Eddine Hrimeche", specialty: "Backend", role: "Technical Lead", photo: salahPhoto },
   { name: "Mohamed El-Houary", specialty: "DevOps", role: "Product Owner", photo: elHouaryPhoto },
   { name: "Mohamed Dryouch", specialty: "AI", role: "Developer", photo: dryouchPhoto },
@@ -52,9 +57,18 @@ const teamMembers = [
 
 const workflowHeader = "flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3";
 const workflowBadge = "rounded-md border px-2 py-0.5 font-mono text-[11px]";
-const availableText = "text-emerald-700 dark:text-emerald-300";
-const workflowList = `${styles.muted} list-decimal space-y-2.5 pl-6 marker:font-mono marker:text-xs`;
+const workflowList = `${styles.supportingText} list-decimal space-y-2.5 pl-6 marker:font-mono marker:text-xs marker:text-muted`;
 const headlineWords = "Prepare for Interviews Prove Your Skills".split(" ");
+
+function WorkflowSteps({ steps, start }: { steps: { title: string; description: string }[]; start?: number }) {
+  return (
+    <ol className={workflowList} start={start}>
+      {steps.map(({ title, description }) => (
+        <li key={title}><strong className="font-medium text-ink">{title}.</strong> {description}</li>
+      ))}
+    </ol>
+  );
+}
 
 const previewTopics = [
   { name: "JavaScript", progress: 100 },
@@ -178,35 +192,26 @@ export function HowItWorks() {
     <section id="how-it-works" tabIndex={-1} aria-labelledby="workflow-title" className={`${styles.section} ${styles.anchor}`}>
       <h2 id="workflow-title" data-home-reveal="pending" className={`${styles.title} ${styles.scrollReveal}`}>How TalentFit Works</h2>
       <p data-home-reveal="pending" className={`mt-2 ${styles.muted} ${styles.scrollReveal}`} style={{ animationDelay: "70ms" }}>
-        Technical interview preparation is available now. Company collaboration is coming soon.
+        Developers can prepare for interviews today. Company Labs are planned for a later release.
       </p>
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <div data-home-reveal="pending" className={`${styles.panel} ${styles.scrollReveal} space-y-4 p-5 sm:p-6`} style={{ animationDelay: "140ms" }}>
-          <div className={workflowHeader}>
-            <h3 className="font-semibold">For Talents</h3>
-            <span className={`${workflowBadge} ${availableText} border-success/30 bg-success/10`}>Core flow available</span>
+          <h3 className={`${workflowHeader} font-semibold`}>For Talents</h3>
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Available now</h4>
+            <WorkflowSteps steps={availableTalentSteps} />
           </div>
-          <ol className={workflowList}>
-            {talentSteps.map(({ label, available }) => (
-              <li key={label}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className={available ? "text-ink" : undefined}>{label}</span>
-                  <span className={`shrink-0 font-mono text-[11px] ${available ? availableText : ""}`}>
-                    {available ? "Available" : "Upcoming"}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <div className="space-y-2 border-t border-line pt-4">
+            <h4 className="text-sm font-semibold text-muted">Coming later</h4>
+            <WorkflowSteps steps={plannedTalentSteps} start={4} />
+          </div>
         </div>
         <div data-home-reveal="pending" className={`${styles.panel} ${styles.scrollReveal} space-y-4 p-5 sm:p-6`} style={{ animationDelay: "230ms" }}>
           <div className={workflowHeader}>
             <h3 className="font-semibold">For Companies</h3>
             <span className={`${workflowBadge} border-line bg-inset text-muted`}>Coming Soon</span>
           </div>
-          <ol className={workflowList}>
-            {companySteps.map((step) => <li key={step}>{step}</li>)}
-          </ol>
+          <WorkflowSteps steps={companySteps} />
         </div>
       </div>
     </section>
