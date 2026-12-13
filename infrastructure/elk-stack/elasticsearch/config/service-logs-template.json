@@ -124,6 +124,7 @@
         "postgres_message": {
           "type": "text"
         },
+        "redis_timestamp": {
           "type": "date",
           "format": "dd MMM yyyy HH:mm:ss.SSS||dd MMM yyyy HH:mm:ss||d MMM yyyy HH:mm:ss.SSS||d MMM yyyy HH:mm:ss"
         },
