@@ -7,16 +7,15 @@ logic.
 
 ## Backend teammate — RAG database ownership
 
-The Database teammate is no longer available, so Backend needs to own the RAG
-tables and migration. Please implement the schema in
+Backend owns the RAG tables and migration. Please implement the schema in
 [`backend-rag-database-requirements.md`](backend-rag-database-requirements.md)
 and confirm:
 
 - [ ] The migration enables PostgreSQL `pgvector` and creates both RAG tables.
 - [ ] Both tables use database-generated UUID IDs, timestamps, and the specified
   foreign key/delete behavior.
-- [ ] Confirmation that `rag_chunks.embedding` is `vector(384)`, matching the
-  Gemini embedding configuration used by the AI service.
+- [ ] Confirmation that `rag_chunks.embedding` is `vector(768)`, matching the
+  `nomic-embed-text:v1.5` embedding configuration used by the AI service.
 - [ ] Chunk metadata is JSONB and includes `section` and `topic`.
 - [ ] Required document/topic and cosine-similarity indexes are present.
 - [ ] There is no `source_url` column and source URLs are not part of this
@@ -90,11 +89,13 @@ Please confirm and provide:
 
 - [ ] The AI service's internal hostname, port, startup command, and health-check
   path in development and deployment.
-- [ ] How the AI container receives `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, and
-  `DATABASE_URL` as secrets/configuration. Share the injection method, not the
-  secret values.
-- [ ] Whether the AI service can reach PostgreSQL and make outbound HTTPS
-  requests to Gemini and OpenRouter from its runtime network.
+- [ ] How the AI container receives `OLLAMA_BASE_URL`,
+  `OLLAMA_EMBEDDING_MODEL`, `OPENROUTER_API_KEY`, and `DATABASE_URL` through
+  configuration/secrets. Share the injection method, not secret values.
+- [ ] Whether the AI service can reach PostgreSQL and Ollama on its runtime
+  network, and make outbound HTTPS requests to OpenRouter.
+- [ ] How `nomic-embed-text:v1.5` is made available to Ollama in each
+  environment.
 - [ ] The supported Python version and any container resource or request-timeout
   limits that affect embedding and generation.
 - [ ] How curated Markdown files under `apps/ai-service/documents/devops/` are
@@ -113,7 +114,8 @@ configuration.
 
 - [ ] The current AI request shape: `role`, `topic`, and `question`.
 - [ ] The current response shape: `answer`, `sources`, and `grounded`.
-- [ ] The Gemini embedding model and 384-dimensional vector requirement.
+- [ ] The Ollama model `nomic-embed-text:v1.5` and its 768-dimensional vector
+  requirement.
 - [ ] The document frontmatter format: `title` and `topic`, with optional
   `license_note`; there is no URL field.
 - [ ] A small, legally usable initial document set for the supported role and

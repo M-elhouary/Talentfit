@@ -4,14 +4,16 @@ services:
     container_name: elasticsearch
     environment:
       - discovery.type=single-node
+      - path.repo=/mnt/snapshot
       - xpack.security.enabled=true
       - xpack.security.http.ssl.enabled=false
-      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}
       - ES_JAVA_OPTS=-Xms1g -Xmx1g
     ports:
       - "127.0.0.1:9200:9200"
     volumes:
       - es_data:/usr/share/elasticsearch/data
+      - ./.elk-snapshots/${COMPOSE_PROJECT_NAME}:/mnt/snapshot:Z
     networks:
       - elk
     restart: unless-stopped
@@ -20,30 +22,30 @@ services:
   logstash:
     image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
     container_name: logstash
-    # Logstash refuses to run as root ("Logstash cannot be run as superuser"),
-    # so it keeps its default user (uid 1000) with supplementary group 0
-    # (root). Host-side, the log sources must be group-root readable:
-    #   - /var/lib/docker/containers/* dirs: chmod g+rx (glob listing)
-    #   - shared volume log files (e.g. redis.log): chgrp 0 + g+r
-    group_add:
-      - "0"
     environment:
       - LS_JAVA_OPTS=-Xms512m -Xmx512m
-      - ELASTICSEARCH_USERNAME=elastic
-      - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD}
-    ports:
-      - "127.0.0.1:5044:5044"
-      - "127.0.0.1:5000:5000/tcp"
-      - "127.0.0.1:5000:5000/udp"
+      - ELASTICSEARCH_USERNAME=logstash_writer
+      - ELASTICSEARCH_PASSWORD=${LOGSTASH_PASSWORD:?LOGSTASH_PASSWORD is required}
+    depends_on:
+      setup:
+        condition: service_completed_successfully
     volumes:
       - ./infrastructure/elk-stack/logstash/pipeline:/usr/share/logstash/pipeline:ro
       - ./infrastructure/elk-stack/logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
       - ./infrastructure/elk-stack/logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
       - logstash_data:/usr/share/logstash/data
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - logstash_nginx_logs:/var/log/nginx:ro
       - postgres_logs:/var/log/postgresql:ro
-      - redis_logs:/var/log/redis:ro
+      - backend_logs:/var/log/talentfit/backend:ro
+      - ai_service_logs:/var/log/talentfit/ai-service:ro
+      - ai_gateway_logs:/var/log/talentfit/ai-gateway:ro
+      - redis_logs:/var/log/talentfit/redis:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9600/_node/pipelines/service-logs | grep -q '\"service-logs\"'"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
     networks:
       - elk
     restart: unless-stopped
@@ -51,34 +53,18 @@ services:
 
 # for initial setup and configuration
   setup:
-    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+    build: ./infrastructure/elk-stack/setup
     container_name: elk-setup
-    command: >
-      bash -c '
-        set -e;
-        until curl -sf -u "elastic:${ELASTIC_PASSWORD}" http://elasticsearch:9200 >/dev/null; do sleep 2; done;
-        if curl -sf -u "elastic:${ELASTIC_PASSWORD}" http://elasticsearch:9200/_index_template/nginx-template >/dev/null; then
-          curl -sf -X DELETE -u "elastic:${ELASTIC_PASSWORD}" http://elasticsearch:9200/_index_template/nginx-template >/dev/null;
-        fi;
-        curl -sf -X PUT -u "elastic:${ELASTIC_PASSWORD}" \
-          -H "Content-Type: application/json" \
-          http://elasticsearch:9200/_index_template/service-logs-template \
-          --data-binary @/usr/share/elasticsearch/config/service-logs-template.json;
-        curl -sf -X POST -u "elastic:${ELASTIC_PASSWORD}" \
-          -H "Content-Type: application/json" \
-          http://elasticsearch:9200/_security/user/kibana_system/_password \
-          -d "{\"password\":\"${KIBANA_PASSWORD}\"}";
-        curl -sf -X POST -u "elastic:${ELASTIC_PASSWORD}" \
-          -H "Content-Type: application/json" \
-          http://elasticsearch:9200/_security/user/logstash_system/_password \
-          -d "{\"password\":\"${ELASTIC_PASSWORD}\"}"
-      '
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}
+      - KIBANA_PASSWORD=${KIBANA_PASSWORD:?KIBANA_PASSWORD is required}
+      - LOGSTASH_PASSWORD=${LOGSTASH_PASSWORD:?LOGSTASH_PASSWORD is required}
+    entrypoint: ["bash", "/usr/local/bin/elk-setup.sh"]
     volumes:
-      - ./infrastructure/elk-stack/elasticsearch/config/service-logs-template.json:/usr/share/elasticsearch/config/service-logs-template.json:ro
+      - ./infrastructure/elk-stack/elasticsearch/config:/etc/elk-setup:ro
+      - ./infrastructure/elk-stack/setup/setup.sh:/usr/local/bin/elk-setup.sh:ro
     depends_on:
       - elasticsearch
-    profiles:
-      - init
     networks:
       - elk
     restart: "no"
@@ -89,7 +75,10 @@ services:
     container_name: kibana
     environment:
       - ELASTICSEARCH_USERNAME=kibana_system
-      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
+      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD:?KIBANA_PASSWORD is required}
+    depends_on:
+      setup:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:5601:5601"
     volumes:
@@ -99,6 +88,24 @@ services:
       - elk
     restart: unless-stopped
 
+  kibana-setup:
+    image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
+    entrypoint: ["bash", "/usr/local/bin/kibana-setup"]
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}
+    volumes:
+      - type: bind
+        source: ./infrastructure/elk-stack/script/kibana-setup.sh
+        target: /usr/local/bin/kibana-setup
+        read_only: true
+        bind:
+          create_host_path: false
+      - ./infrastructure/elk-stack/kibana/talentfit-log-overview.ndjson:/usr/share/kibana/talentfit-log-overview.ndjson:ro
+    profiles:
+      - init
+    networks:
+      - elk
+    restart: "no"
 
 networks:
   elk:
@@ -111,4 +118,7 @@ volumes:
   kibana_data:
   logstash_nginx_logs:
   postgres_logs:
+  backend_logs:
+  ai_service_logs:
+  ai_gateway_logs:
   redis_logs:

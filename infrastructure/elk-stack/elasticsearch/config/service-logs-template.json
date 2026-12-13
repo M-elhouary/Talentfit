@@ -9,12 +9,13 @@
     "logstash-redis-*"
   ],
   "priority": 200,
-  "version": 1,
+  "version": 2,
   "_meta": {
     "description": "Shared mappings for Talentfit nginx, application, PostgreSQL, and Redis logs"
   },
   "template": {
     "settings": {
+      "index.lifecycle.name": "talentfit-logs",
       "number_of_shards": 1,
       "number_of_replicas": 0
     },
@@ -124,6 +125,7 @@
         "postgres_message": {
           "type": "text"
         },
+        "redis_timestamp": {
           "type": "date",
           "format": "dd MMM yyyy HH:mm:ss.SSS||dd MMM yyyy HH:mm:ss||d MMM yyyy HH:mm:ss.SSS||d MMM yyyy HH:mm:ss"
         },

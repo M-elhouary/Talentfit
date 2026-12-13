@@ -77,3 +77,4 @@ grafana-data/
 /apps/ai-gateway/.pytest_cache/
 /apps/ai-gateway/.mypy_cache/
 /apps/ai-gateway/*.log
+/.elk-snapshots/

@@ -56,7 +56,7 @@ def test_health_does_not_expose_api_key(monkeypatch: pytest.MonkeyPatch) -> None
         "status": "ok",
         "service": "ai-service",
         "openrouter_configured": True,
-        "gemini_configured": False,
+        "embedding_configured": True,
         "database_configured": False,
     }
     assert "secret" not in response.text

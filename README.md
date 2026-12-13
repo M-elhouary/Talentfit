@@ -53,7 +53,7 @@ documents/        Product, architecture, database, and development documentation
 - Desktop app navigation is compact and horizontal.
 - Mobile layouts collapse to a single column.
 
-## Development
+## Production deployment
 
 Copy the root `.env.example` to `.env` for shared Compose settings, then copy
 each service's example to its `.env`:
@@ -61,32 +61,23 @@ each service's example to its `.env`:
 ```bash
 cp .env.example .env
 cp apps/backend/.env.example apps/backend/.env
-cp apps/frontend/.env.example apps/frontend/.env
+cp apps/ai-gateway/.env.example apps/ai-gateway/.env
 cp apps/ai-service/.env.example apps/ai-service/.env
 ```
 
-The root `.env` contains Compose-wide settings; each application `.env` contains
-only that service's settings. These service env files use Docker Compose DNS names
-such as `db`, `redis`, `mailpit`, and `backend`. For running the backend or
-frontend directly on the host, override `DATABASE_URL` to use `localhost` and
-the host Postgres port, use `REDIS_URL=redis://localhost:6379`,
-`SMTP_HOST=localhost`, and set `VITE_API_PROXY_TARGET=http://localhost:8081`.
-Set `APP_PUBLIC_URL` in `apps/backend/.env` to the URL users should follow from
-email links. Use the local URL for development and your HTTPS hostname in
-production; the production backend requires HTTPS.
-Service `.env` files are ignored by Git. Keep real credentials there, not in
-the example files. Generate both backend keys with `openssl rand -hex 32` and
-keep them stable. Development Compose routes backend email through Mailpit;
-production SMTP settings must be changed from Mailpit when sending real email.
+Set unique credentials in the environment files. Generate each backend key
+with `openssl rand -hex 32` and keep it stable across deployments. Set
+`APP_PUBLIC_URL` to your public HTTPS URL. Configure an SMTP provider for
+outgoing mail because the bundled Mailpit service only captures messages.
+Configure the [monitoring secrets](infrastructure/monitoring/README.md)
+before starting the full stack.
 
 ```bash
-docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
+make prod-up
+make prod-ps
 ```
 
-Open the app at `http://localhost:8081` and use Mailpit at
-`http://localhost:8025` to read local verification emails.
-`npm run dev:frontend` starts Vite at `http://localhost:5173` and forwards
-`/api` using `apps/frontend/.env`.
+Use `make prod-app-up` for the application alone. The backend applies pending
+Prisma migrations on startup. Run `make help` for all production commands.
 
 See [Stitch Remix Product Specification](documents/product/stitch-remix-spec.md) for the source-of-truth feature scope.

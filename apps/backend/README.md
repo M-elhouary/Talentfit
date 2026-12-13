@@ -14,7 +14,7 @@ src/
 tests/
 ```
 
-Run the API locally with `npm run dev --workspace=apps/backend`, type-check it
+Start the application with `make prod-app-up`, type-check the backend
 with `npm run typecheck --workspace=apps/backend`, or build it with
 `npm run build --workspace=apps/backend`.
 
