@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { BrandLink } from "../assets/components/BrandLink";
 import { TalentAvatar } from "../assets/components/TalentAvatar";
-import { navbarFrame, primaryButton, secondaryButton } from "../assets/components/ui";
+import { navbarFrame, primaryButton, secondaryButton, stickyNavbar } from "../assets/components/ui";
 import { TalentContactLink } from "../assets/components/TalentContactLink";
 import { Bell, BookOpen, LogOut, MessageSquare, Search, Settings, User } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -123,7 +123,7 @@ export default function StitchNavbar({ email, avatarUrl, pathname, onSignOut, si
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 shrink-0 border-b border-line bg-canvas">
+    <header className={stickyNavbar}>
       <div className={`${navbarFrame} flex-wrap sm:flex-nowrap`}>
         <BrandLink href={talentRoutes.dashboard} label="TalentFit dashboard" />
         <nav aria-label="Talent navigation" className="ml-auto flex items-center justify-end gap-1 text-sm font-medium sm:gap-2">

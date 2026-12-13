@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { LegalFooter } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import type { Theme } from "../assets/components/ThemeButton";
-import { navbarFrame, secondaryButton } from "../assets/components/ui";
+import { navbarFrame, secondaryButton, stickyNavbar } from "../assets/components/ui";
 import TalentDashboard from "../pages/TalentDashboard/TalentDashboard";
 import TalentDirectory from "../pages/TalentDirectory/TalentDirectory";
 import { TalentInterview } from "../pages/TalentDashboard/TalentWorkPages";
@@ -115,7 +115,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
         <StitchNavbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} unreadMessages={chat.unreadCount}
           friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />
       ) : (
-        <header className="border-b border-line">
+        <header className={stickyNavbar}>
           <div className={navbarFrame}><BrandLink /></div>
         </header>
       )}

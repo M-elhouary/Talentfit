@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LegalFooter, LegalLinks } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
-import { navbarFrame, primaryButton, secondaryButton } from "../assets/components/ui";
+import { navbarFrame, primaryButton, secondaryButton, stickyNavbar } from "../assets/components/ui";
 import { authErrorMessage, getSession, signOut } from "../services/api";
 import type { AuthUser } from "../services/api";
 import { talentRoutes } from "./talentNavigation";
@@ -90,7 +90,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
 
   return (
     <div ref={layout} data-public-layout id={isHome ? "top" : undefined} className="flex min-h-dvh flex-col [&>footer]:mt-auto">
-      <header className="border-b border-line">
+      <header className={stickyNavbar}>
         <div className={`${navbarFrame} flex-wrap justify-between`}>
           {isHome ? (
             <div className="shrink-0 motion-safe:animate-home-reveal focus-within:animate-none!">
