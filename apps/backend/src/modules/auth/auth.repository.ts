@@ -84,6 +84,85 @@ export async function findVerifiedUserById(userId: string) {
   });
 }
 
+export async function findUserForEmailChange(userId: string) {
+  return prisma.user.findFirst({
+    where: { id: userId, isActive: true, emailVerified: true },
+    select: { id: true, email: true, password: true },
+  });
+}
+
+export async function isEmailAddressInUse(email: string, userId: string): Promise<boolean> {
+  const user = await prisma.user.findFirst({
+    where: { email, id: { not: userId } },
+    select: { id: true },
+  });
+  return user !== null;
+}
+
+export async function createEmailChangeRequest(input: {
+  userId: string;
+  newEmail: string;
+  tokenHash: string;
+  expiresAt: Date;
+  encryptedPayload: string;
+}): Promise<void> {
+  await prisma.$transaction(async (transaction) => {
+    await transaction.emailChangeRequest.upsert({
+      where: { userId: input.userId },
+      create: {
+        userId: input.userId,
+        newEmail: input.newEmail,
+        tokenHash: input.tokenHash,
+        expiresAt: input.expiresAt,
+      },
+      update: {
+        newEmail: input.newEmail,
+        tokenHash: input.tokenHash,
+        expiresAt: input.expiresAt,
+        createdAt: new Date(),
+      },
+    });
+    await transaction.emailOutbox.create({
+      data: {
+        userId: input.userId,
+        recipient: input.newEmail,
+        encryptedPayload: input.encryptedPayload,
+        expiresAt: input.expiresAt,
+      },
+      select: { id: true },
+    });
+  });
+}
+
+export async function consumeEmailChangeRequest(tokenHash: string, now: Date): Promise<boolean> {
+  return prisma.$transaction(async (transaction) => {
+    const request = await transaction.emailChangeRequest.findUnique({
+      where: { tokenHash },
+      select: { userId: true, newEmail: true, expiresAt: true },
+    });
+    if (!request || request.expiresAt <= now) {
+      return false;
+    }
+
+    const claimed = await transaction.emailChangeRequest.deleteMany({
+      where: {
+        userId: request.userId,
+        tokenHash,
+        expiresAt: { gt: now },
+      },
+    });
+    if (claimed.count !== 1) {
+      return false;
+    }
+
+    const updatedUser = await transaction.user.updateMany({
+      where: { id: request.userId, isActive: true, emailVerified: true },
+      data: { email: request.newEmail },
+    });
+    return updatedUser.count === 1;
+  });
+}
+
 export async function createPasswordResetEmailOutbox(input: {
   userId: string;
   recipient: string;
