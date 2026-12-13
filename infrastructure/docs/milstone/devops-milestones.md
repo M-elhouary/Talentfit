@@ -92,12 +92,7 @@ PostgreSQL backup job
 Encrypted backup storage ── restore test ── disaster recovery procedure
 ```
 
-The root Compose files remain the operator entrypoints:
-
-```bash
-docker compose -f compose.dev.yaml up --build -d
-docker compose -f compose.yaml up --build -d
-```
+Use `make prod-up` to start the full stack.
 
 Dockerfiles, reverse-proxy configuration, database scripts, monitoring
 configuration, and operational scripts remain under `infrastructure/`.
@@ -111,26 +106,24 @@ configuration, and operational scripts remain under `infrastructure/`.
 
 Existing implementation:
 
-- Root `compose.yaml` and `compose.dev.yaml`.
+- Root `compose.prod.yaml`.
 - Dockerfiles for frontend, backend, and AI service.
 - PostgreSQL and Redis containers.
 - Named network and persistent volumes.
-- Development bind mounts and resource limits.
 - Restart policies and service dependency conditions.
 - Compose health checks for core services.
 - Prometheus and cAdvisor services in the current stack.
 
 Relevant paths:
 
-- `compose.yaml`
-- `compose.dev.yaml`
+- `compose.prod.yaml`
 - `infrastructure/docker/`
 - `infrastructure/postgres/`
 
 Remaining work:
 
 - Keep service names, ports, networks, and environment variables consistent
-  between development and production-like configurations.
+  across the production stack.
 - Add required-variable guards to every production-like service.
 - Decide whether Elasticsearch, Logstash, Kibana, and Grafana use a separate
   observability Compose profile to avoid making local development unnecessarily
@@ -153,12 +146,10 @@ Acceptance criteria:
 Verification:
 
 ```bash
-docker compose -f compose.dev.yaml config
-docker compose -f compose.yaml config
-docker compose -f compose.dev.yaml build
-docker compose -f compose.dev.yaml up -d
-docker compose -f compose.dev.yaml ps
-docker compose -f compose.dev.yaml down
+docker compose -p talentfit_prod -f compose.prod.yaml config -q
+make prod-app-up
+make prod-app-ps
+make prod-app-down
 ```
 
 ### DEVOPS-002 — Reverse proxy and TLS
@@ -168,7 +159,7 @@ docker compose -f compose.dev.yaml down
 
 Existing implementation:
 
-- Development and production-like Nginx configurations.
+- Production Nginx configuration.
 - HTTP-to-HTTPS redirect in the production-like configuration.
 - TLS 1.2 and TLS 1.3 configuration.
 - `/api/` backend proxying.
@@ -181,7 +172,6 @@ Existing implementation:
 Relevant paths:
 
 - `infrastructure/reverse-proxy/nginx.conf`
-- `infrastructure/reverse-proxy/nginx.dev.conf`
 - `infrastructure/reverse-proxy/reverse-proxy_params.conf`
 - `infrastructure/scripts/generate-local-certs.sh`
 

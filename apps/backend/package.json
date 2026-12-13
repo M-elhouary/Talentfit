@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
     "test:auth": "npm run typecheck:tests && node --import tsx --test tests/auth.integration.test.ts tests/auth-rate-limit.test.ts tests/email-outbox-content.test.ts tests/email-outbox-crypto.test.ts tests/password-reset-token.test.ts",
     "test:friends": "npm run typecheck:friends && node --import tsx --test tests/friendships.test.ts",
     "test:directory": "npm run typecheck:directory && node --import tsx --test tests/talent-directory.test.ts tests/talent-directory.integration.test.ts",
@@ -18,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
+    "prisma:migrate": "prisma migrate deploy",
     "start": "node --env-file-if-exists=../../.env --env-file-if-exists=.env dist/server.js"
   },
   "dependencies": {

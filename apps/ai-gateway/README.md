@@ -19,5 +19,5 @@ clean error translation without modifying any existing service.
 
 ## Deployment
 
-Added as `ai-gateway` service in `compose.dev.yaml` and `compose.prod.yaml`.
+Added as `ai-gateway` service in `compose.prod.yaml`.
 Nginx routes `/api/ai/` to `http://ai-gateway:8003`.

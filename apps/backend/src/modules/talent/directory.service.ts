@@ -3,7 +3,7 @@ import type { TalentDirectoryQuery } from "./directory.schemas.js";
 import { talentAvatarUrl } from "./profile.shared.js";
 
 export async function searchTalentDirectory(currentUserId: string, query: TalentDirectoryQuery) {
-  const records = await searchTalentDirectoryRecords({
+  const { records, totalCount } = await searchTalentDirectoryRecords({
     currentUserId,
     ...query,
   });
@@ -24,5 +24,6 @@ export async function searchTalentDirectory(currentUserId: string, query: Talent
         : {}),
     })),
     nextCursor: hasMore ? page.at(-1)?.userId ?? null : null,
+    totalCount,
   };
 }
