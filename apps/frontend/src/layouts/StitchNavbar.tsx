@@ -22,6 +22,7 @@ type Props = {
   onSignOut: () => Promise<void>;
   signingOut: boolean;
   signOutError: string;
+  unreadMessages: number;
   notifications?: readonly Notification[];
   friendshipVersion: number;
   onFriendshipChange: () => void;
@@ -30,7 +31,7 @@ type Props = {
 const iconButton = "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line bg-panel text-muted hover:bg-inset hover:text-ink focus-visible:outline-2 focus-visible:outline-primary";
 const navLink = "inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-2 focus-visible:outline-2 focus-visible:outline-primary md:px-3";
 
-export default function StitchNavbar({ email, avatarUrl, pathname, onSignOut, signingOut, signOutError, notifications, friendshipVersion, onFriendshipChange }: Props) {
+export default function StitchNavbar({ email, avatarUrl, pathname, onSignOut, signingOut, signOutError, unreadMessages, notifications, friendshipVersion, onFriendshipChange }: Props) {
   const account = useRef<HTMLDetailsElement>(null);
   const notificationMenu = useRef<HTMLDetailsElement>(null);
   const activeInterview = pathname === talentRoutes.interview || pathname.startsWith("/training/");
@@ -127,9 +128,15 @@ export default function StitchNavbar({ email, avatarUrl, pathname, onSignOut, si
         <BrandLink href={talentRoutes.dashboard} label="TalentFit dashboard" />
         <nav aria-label="Talent navigation" className="ml-auto flex items-center justify-end gap-1 text-sm font-medium sm:gap-2">
           <Link to={talentRoutes.messages} aria-current={pathname === talentRoutes.messages ? "page" : undefined}
+            aria-label={unreadMessages ? `Messages, ${unreadMessages} unread ${unreadMessages === 1 ? "conversation" : "conversations"}` : "Messages"}
             className={`${navLink} ${pathname === talentRoutes.messages ? "bg-primary-tint text-on-primary-tint" : "text-muted hover:bg-inset hover:text-ink"}`}>
             <MessageSquare size={16} aria-hidden="true" />
             <span className="sr-only md:not-sr-only">Messages</span>
+            {unreadMessages > 0 && (
+              <span aria-hidden="true" className="grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-semibold tabular-nums text-white">
+                {unreadMessages > 99 ? "99+" : unreadMessages}
+              </span>
+            )}
           </Link>
           <Link to={talentRoutes.interview} aria-current={pathname === talentRoutes.interview ? "page" : undefined}
             className={`${navLink} ${activeInterview ? "bg-primary-tint text-on-primary-tint" : "text-muted hover:bg-inset hover:text-ink"}`}>

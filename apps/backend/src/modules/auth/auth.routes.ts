@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { authRateLimit } from "../../middleware/auth-rate-limit.js";
+import { requireAuth } from "../../middleware/auth.js";
 import {
+  deactivateAccountController,
+  deleteAccountController,
   forgotPasswordController,
   getSessionController,
   loginController,
@@ -18,6 +21,8 @@ authRouter.post("/reset-password", authRateLimit, resetPasswordController);
 authRouter.post("/verify-email", authRateLimit, verifyEmailController);
 authRouter.post("/login", authRateLimit, loginController);
 authRouter.post("/logout", logoutController);
+authRouter.delete("/account", requireAuth, deleteAccountController);
+authRouter.patch("/account/deactivate", requireAuth, deactivateAccountController);
 authRouter.get("/session", getSessionController);
 
 export { authRouter };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { LegalFooter } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import type { Theme } from "../assets/components/ThemeButton";
 import { navbarFrame, secondaryButton } from "../assets/components/ui";
@@ -12,7 +13,8 @@ import PublicTalentProfile from "../pages/PublicTalentProfile/PublicTalentProfil
 import Settings from "../pages/Settings/Settings";
 import TalentProfile from "../pages/TalentProfile/TalentProfile";
 import TopicTraining from "../pages/TopicTraining/TopicTraining";
-import { authErrorMessage, getSession, getTalentProfile, signOut } from "../services/api";
+import { authErrorMessage, getInterviewTopics, getSession, getTalentProfile, signOut } from "../services/api";
+import { useChatConnection } from "../services/useChatConnection";
 import { publicTalentId, talentFrame, talentPath, talentRoutes, trainingTopicId } from "./talentNavigation";
 import StitchNavbar from "./StitchNavbar";
 
@@ -36,7 +38,8 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>();
-  const [understoodTopics, setUnderstoodTopics] = useState<string[]>([]);
+  const [localReviews, setLocalReviews] = useState<string[]>([]);
+  const [dashboardReviews, setDashboardReviews] = useState<string[] | null>(null);
   const [friendshipVersion, setFriendshipVersion] = useState(0);
   const refreshFriendships = useCallback(() => setFriendshipVersion((version) => version + 1), []);
   const pathname = talentPath(location.pathname);
@@ -45,13 +48,14 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const legacyQuiz = search.get("topic");
   const role = search.get("role");
   const userId = session.status === "ready" ? session.id : null;
+  const chat = useChatConnection(userId, friendshipVersion);
   useEffect(() => {
     const controller = new AbortController();
     getSession(controller.signal).then((user) => {
       if (controller.signal.aborted) return;
       if (!user) setSession({ status: "signed-out" });
       else if (user.role === "TALENT") {
-        setUnderstoodTopics(getUnderstoodTopics(user.id));
+        setLocalReviews(getUnderstoodTopics(user.id));
         setSession({ status: "ready", email: user.email, id: user.id });
       }
       else setSession({ status: "forbidden" });
@@ -84,15 +88,23 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     }
   }
 
-  function toggleUnderstood(id: string) {
-    if (session.status !== "ready") return;
-    const next = understoodTopics.includes(id) ? understoodTopics.filter((topic) => topic !== id) : [...understoodTopics, id];
-    setUnderstoodTopics(next);
-    try {
-      localStorage.setItem(`talentfit-understood-${session.id}`, JSON.stringify(next));
-    } catch {
-      // Keep the selection for the current session if browser storage is unavailable.
-    }
+  useEffect(() => {
+    if (!userId || pathname !== talentRoutes.dashboard) return;
+    const controller = new AbortController();
+    getInterviewTopics(controller.signal).then(({ understoodTopics }) => {
+      if (!controller.signal.aborted) setDashboardReviews(understoodTopics);
+    }).catch(() => {
+      // Practice scores can load independently of reviewed-topic indicators.
+    });
+    return () => controller.abort();
+  }, [pathname, userId]);
+
+  function saveLocalReview(id: string, understood: boolean) {
+    if (!userId) return;
+    const reviewed = localReviews.filter((topic) => topic !== id);
+    if (understood) reviewed.push(id);
+    localStorage.setItem(`talentfit-understood-${userId}`, JSON.stringify(reviewed));
+    setLocalReviews(reviewed);
   }
 
   if (session.status === "signed-out") return <Navigate to="/sign-in" replace />;
@@ -100,7 +112,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
       {session.status === "ready" ? (
-        <StitchNavbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError}
+        <StitchNavbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} unreadMessages={chat.unreadCount}
           friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />
       ) : (
         <header className="border-b border-line">
@@ -128,10 +140,10 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
         )}
         {session.status === "ready" && (
           <>
-            {pathname === talentRoutes.dashboard && <TalentDashboard understoodTopics={understoodTopics} />}
+            {pathname === talentRoutes.dashboard && <TalentDashboard understoodTopics={dashboardReviews ?? localReviews} />}
             {pathname === talentRoutes.directory && <TalentDirectory />}
             {pathname === talentRoutes.interview && (legacyQuiz ? <TalentInterview key={legacyQuiz} topicId={legacyQuiz} /> : (
-              <InterviewPreparation key={location.search} initialRole={role} understoodTopics={understoodTopics} onToggleUnderstood={toggleUnderstood} />
+              <InterviewPreparation key={location.search} initialRole={role} localReviews={localReviews} onLocalReview={saveLocalReview} />
             ))}
             {pathname === talentRoutes.settings && <Settings email={session.email} theme={theme} onThemeChange={onThemeChange} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />}
             {publicId && (
@@ -141,12 +153,13 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
                   else navigate(talentRoutes.directory, { replace: true });
                 }} />
             )}
-            {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} understood={understoodTopics.includes(topicId)} onToggleUnderstood={() => toggleUnderstood(topicId)} />}
+            {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} avatar={avatarUrl} localReviewed={localReviews.includes(topicId)} onLocalReview={saveLocalReview} />}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} onAvatarChange={setAvatarUrl} />}
-            {pathname === talentRoutes.messages && <Messages friendshipVersion={friendshipVersion} />}
+            {pathname === talentRoutes.messages && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} />}
           </>
         )}
       </div>
+      <LegalFooter />
     </div>
   );
 }

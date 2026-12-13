@@ -4,10 +4,11 @@ import { secondaryButton } from "../../assets/components/ui";
 import { TalentContactLink } from "../../assets/components/TalentContactLink";
 import { authErrorMessage, getTalentFriends, type TalentFriend } from "../../services/api";
 
-export default function FriendsPanel({ onMessage, messageDisabled, friendshipVersion }: {
+export default function FriendsPanel({ onMessage, messageDisabled, friendshipVersion, onlineUsers }: {
   onMessage?: (id: string) => void;
   messageDisabled: boolean;
   friendshipVersion: number;
+  onlineUsers: ReadonlySet<string> | null;
 }) {
   const [friends, setFriends] = useState<TalentFriend[] | null>(null);
   const [error, setError] = useState("");
@@ -40,9 +41,10 @@ export default function FriendsPanel({ onMessage, messageDisabled, friendshipVer
       {friends.map(({ id, userId, profile }) => {
         const name = profile ? `${profile.firstName} ${profile.lastName}`.trim() || "Talent" : "Talent";
         return (
-          <li key={id} className="flex flex-wrap items-center justify-between gap-2 p-4">
-            <TalentContactLink userId={userId} profile={profile} showTitle />
-            <button type="button" className={secondaryButton} aria-label={`Message ${name}`} disabled={!onMessage || messageDisabled}
+          <li key={id} className="relative flex flex-wrap items-center gap-2 p-4 hover:bg-inset dark:hover:bg-track">
+            <TalentContactLink userId={userId} profile={profile} online={onlineUsers?.has(userId)}
+              showTitle className="grow after:absolute after:inset-0" />
+            <button type="button" className={`${secondaryButton} relative z-10`} aria-label={`Message ${name}`} disabled={!onMessage || messageDisabled}
               onClick={() => onMessage?.(userId)}><MessageSquare size={16} aria-hidden="true" /> Message</button>
           </li>
         );

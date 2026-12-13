@@ -242,6 +242,41 @@ export async function removeTalentFriend(userId: string) {
   await apiRequest(`/talent/friends/${encodeURIComponent(userId)}`, { method: "DELETE" });
 }
 
+export type Conversation = {
+  id: string;
+  participant: { id: string; name: string; role: string; avatar?: string };
+  preview: string;
+  time: string;
+  unread: boolean;
+};
+
+export type ChatMessage = { id: string; text: string; time: string; sent: boolean };
+
+const conversationsPath = "/talent/conversations";
+
+export const talentMessaging = {
+  async list(signal: AbortSignal, cursor?: string) {
+    const query = cursor ? `?${new URLSearchParams({ cursor })}` : "";
+    const response = await apiRequest(conversationsPath + query, { signal, cache: "no-store" });
+    return readJson<{ conversations: Conversation[]; nextCursor: string | null }>(response);
+  },
+  async history(id: string, signal: AbortSignal, cursor?: string) {
+    const query = cursor ? `?${new URLSearchParams({ cursor })}` : "";
+    const response = await apiRequest(`${conversationsPath}/${encodeURIComponent(id)}/messages${query}`, { signal, cache: "no-store" });
+    return readJson<{ messages: ChatMessage[]; nextCursor: string | null; peerReadAt: string | null }>(response);
+  },
+  async start(participantId: string) {
+    return readJson<Conversation>(await apiRequest(conversationsPath, jsonPost({ participantId })));
+  },
+  async send(id: string, text: string) {
+    const response = await apiRequest(`${conversationsPath}/${encodeURIComponent(id)}/messages`, jsonPost({ body: text }));
+    return readJson<ChatMessage>(response);
+  },
+  async markRead(id: string) {
+    await apiRequest(`${conversationsPath}/${encodeURIComponent(id)}/read`, { method: "PATCH" });
+  },
+};
+
 export async function getTalentProfile(signal: AbortSignal) {
   return readJson<TalentProfileData>(await apiRequest("/talent/profile", { signal, cache: "no-store" }));
 }
@@ -272,6 +307,10 @@ function talentResumePath(userId: string) {
   return `/talent/profiles/${encodeURIComponent(userId)}/resume`;
 }
 
+export function talentAvatarUrl(userId: string) {
+  return `/api/v1/talent/profiles/${encodeURIComponent(userId)}/avatar`;
+}
+
 export function talentResumeUrl(userId: string) {
   return "/api/v1" + talentResumePath(userId);
 }
@@ -300,4 +339,43 @@ export async function signOut() {
 
 export function authErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
+}
+
+export type InterviewTopic = { id: string; name: string; description: string; hasQuiz: boolean };
+export type InterviewRole = { id: string; name: string; topics: InterviewTopic[] };
+export type TrainingMessage = {
+  id: string;
+  author: "talent" | "mentor";
+  text: string;
+  time: string;
+  grounded?: boolean;
+  sources?: { title: string; section: string | null }[];
+};
+
+const interviewPath = "/interview/topics";
+const interviewTopicPath = (id: string) => `${interviewPath}/${encodeURIComponent(id)}`;
+
+export async function getInterviewTopics(signal: AbortSignal) {
+  return readJson<{ roles: InterviewRole[]; understoodTopics: string[] }>(
+    await apiRequest(interviewPath, { signal, cache: "no-store" }),
+  );
+}
+
+export async function getTopicTraining(id: string, role: string | null, signal: AbortSignal) {
+  const query = role ? `?${new URLSearchParams({ role })}` : "";
+  return readJson<{ topic: InterviewTopic; roleId: string; roleName: string; understood: boolean; messages: TrainingMessage[] }>(
+    await apiRequest(`${interviewTopicPath(id)}/training${query}`, { signal, cache: "no-store" }),
+  );
+}
+
+export async function sendTrainingMessage(topicId: string, role: string, question: string, id: string) {
+  return readJson<{ messages: TrainingMessage[] }>(
+    await apiRequest(`${interviewTopicPath(topicId)}/training/messages`, jsonPost({ role, question, id })),
+  );
+}
+
+export async function setTopicUnderstood(id: string, understood: boolean) {
+  return readJson<{ understood: boolean }>(
+    await apiRequest(`${interviewTopicPath(id)}/status`, { ...jsonPost({ understood }), method: "PATCH" }),
+  );
 }

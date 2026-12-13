@@ -82,7 +82,11 @@ export default function SignUp() {
               <p id="sign-up-password-help" className="-mt-2 text-xs text-muted">Use at least 8 characters, including a letter and a number.</p>
               {error && <p role="alert" className="rounded-md bg-error-tint p-3 text-sm text-on-error-tint">{error}</p>}
               <p className="text-xs leading-5 text-muted">
-                See the <a href="#privacy-policy" className={textLink}>Privacy policy</a> for how TalentFit uses your account information.
+                Review the{" "}
+                <Link to="/terms" target="_blank" rel="noopener noreferrer" className={textLink}>Terms of Service</Link>
+                {" "}and{" "}
+                <Link to="/privacy" target="_blank" rel="noopener noreferrer" className={textLink}>Privacy Policy</Link>.
+                {" "}Both links open in a new tab.
               </p>
               <button type="submit" className={primaryButton + " min-h-11"} disabled={submitting}>
                 {submitting ? "Creating account…" : "Create account"}

@@ -1,7 +1,9 @@
 import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRoundPlus, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
+import { talentRoutes } from "../../layouts/talentNavigation";
 import {
   ApiRequestError,
   acceptTalentFriendRequest,
@@ -118,12 +120,19 @@ function FriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
           <button type="button" className={secondaryButton} disabled={submitting} onClick={() => void updateRequest("decline")}>Decline</button>
         </div>
       ) : (
-        <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
-          disabled={submitting || (!canUpdate && connection.status !== "error")}
-          onClick={connection.status === "error" ? reload : () => void updateRequest()}>
-          <Icon size={16} aria-hidden="true" />
-          {label}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
+            disabled={submitting || (!canUpdate && connection.status !== "error")}
+            onClick={connection.status === "error" ? reload : () => void updateRequest()}>
+            <Icon size={16} aria-hidden="true" />
+            {label}
+          </button>
+          {connection.status === "friends" && !submitting && (
+            <Link to={`${talentRoutes.messages}?${new URLSearchParams({ participant: talentId })}`} className={primaryButton}>
+              <MessageSquare size={16} aria-hidden="true" /> Message
+            </Link>
+          )}
+        </div>
       )}
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
     </div>
@@ -248,7 +257,6 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
                 {canAddFriend && <FriendAction talentId={talentId} friendshipVersion={friendshipVersion} onFriendshipChange={onFriendshipChange} />}
-                <button type="button" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50" disabled title="Conversations are unavailable"><MessageSquare size={16} /> Message</button>
               </div>
             </div>
             <div className="flex flex-col gap-1 border-t border-line pt-6">
