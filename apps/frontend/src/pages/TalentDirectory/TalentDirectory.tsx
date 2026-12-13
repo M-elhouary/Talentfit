@@ -4,16 +4,25 @@ import { Link, useSearchParams } from "react-router";
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
 import { secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { authErrorMessage, searchTalentDirectory, type TalentDirectoryPage } from "../../services/api";
+import { ApiRequestError, authErrorMessage, searchTalentDirectory, type TalentDirectoryPage, type TalentDirectorySort } from "../../services/api";
 import { availabilityOptions, parseAvailability, type AvailabilityStatus } from "../TalentProfile/availability";
 
 const fieldStyle = "h-10 rounded-md border border-outline bg-canvas text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
 const viewButtonStyle = "inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-panel aria-pressed:text-ink";
+const sortOptions: { value: TalentDirectorySort; label: string }[] = [
+  { value: "newest", label: "Newest" },
+  { value: "oldest", label: "Oldest" },
+  { value: "name_asc", label: "Name A–Z" },
+  { value: "name_desc", label: "Name Z–A" },
+];
 
 export default function TalentDirectory() {
   const [params, setParams] = useSearchParams();
+  const [sortingUnavailable, setSortingUnavailable] = useState(false);
   const search = (params.get("q") ?? "").slice(0, 120);
   const availability = parseAvailability(params.get("availability"));
+  const sortParam = params.get("sort");
+  const sort = sortingUnavailable ? null : sortOptions.find(({ value }) => value === sortParam)?.value ?? "newest";
   const grid = params.get("view") === "grid";
   const query = search.trim();
 
@@ -21,6 +30,13 @@ export default function TalentDirectory() {
     const next = new URLSearchParams(params);
     if (value) next.set(name, value);
     else next.delete(name);
+    setParams(next, { replace: true, preventScrollReset: true });
+  }
+
+  function clearFilters() {
+    const next = new URLSearchParams(params);
+    next.delete("q");
+    next.delete("availability");
     setParams(next, { replace: true, preventScrollReset: true });
   }
 
@@ -47,8 +63,11 @@ export default function TalentDirectory() {
             </select>
             <label className="flex items-center gap-2 text-sm text-muted">
               Sort by
-              <select disabled aria-describedby="directory-sort-help" className={`${fieldStyle} px-3 disabled:cursor-not-allowed disabled:text-muted`}>
-                <option>Default order</option>
+              <select value={sort ?? ""} disabled={sortingUnavailable} aria-describedby={sortingUnavailable ? "directory-sort-help" : undefined}
+                onChange={(event) => updateParam("sort", event.target.value)} className={`${fieldStyle} px-3 disabled:cursor-not-allowed disabled:text-muted`}>
+                {sortingUnavailable ? <option value="">Default order</option> : sortOptions.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </label>
             <div role="group" aria-label="Results layout" className="inline-flex shrink-0 gap-1 rounded-md border border-line bg-inset p-1">
@@ -61,55 +80,68 @@ export default function TalentDirectory() {
             </div>
           </div>
         </div>
-        <p id="directory-sort-help" className="mt-2 text-xs text-muted">Only the default order is available.</p>
+        {sortingUnavailable && <p id="directory-sort-help" role="status" className="mt-2 text-xs text-muted">Sorting is unavailable on this server.</p>}
       </section>
 
       <DirectoryResults
-        key={JSON.stringify([query, availability])}
+        key={JSON.stringify([query, availability, sort])}
         query={query}
         availability={availability}
+        sort={sort}
+        onSortingUnavailable={setSortingUnavailable}
         grid={grid}
-        onClearFilters={() => setParams(grid ? { view: "grid" } : {}, { replace: true, preventScrollReset: true })}
+        onClearFilters={clearFilters}
       />
     </main>
   );
 }
 
-function DirectoryResults({ query, availability, grid, onClearFilters }: {
+function DirectoryResults({ query, availability, sort, grid, onClearFilters, onSortingUnavailable }: {
   query: string;
   availability: AvailabilityStatus | "";
+  sort: TalentDirectorySort | null;
   grid: boolean;
   onClearFilters: () => void;
+  onSortingUnavailable: (unavailable: boolean) => void;
 }) {
   const [page, setPage] = useState<TalentDirectoryPage>({ profiles: [], nextCursor: null });
   const [request, setRequest] = useState<{ cursor: string | null }>({ cursor: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const { profiles, nextCursor } = page;
+  const { profiles, nextCursor, totalCount } = page;
   const hasFilters = Boolean(query || availability);
+  const countLabel = totalCount === undefined
+    ? `${profiles.length} ${profiles.length === 1 ? "result" : "results"} shown`
+    : `${totalCount} ${totalCount === 1 ? "match" : "matches"}`;
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     const timer = window.setTimeout(async () => {
       try {
-        const result = await searchTalentDirectory({ query, availability, cursor: request.cursor }, signal);
+        const result = await searchTalentDirectory({ query, availability, sort, cursor: request.cursor }, signal);
         if (signal.aborted) return;
         setPage((previous) => ({
-          profiles: request.cursor ? [...previous.profiles, ...result.profiles] : result.profiles,
-          nextCursor: result.nextCursor,
+          ...result,
+          profiles: request.cursor === null ? result.profiles : [...previous.profiles, ...result.profiles],
         }));
       } catch (error) {
-        if (!signal.aborted) setError(authErrorMessage(error));
+        if (signal.aborted) return;
+        if (sort !== null && error instanceof ApiRequestError && error.status === 422 &&
+          error.details.some(({ field, message }) => field === "sort" && message === "is not allowed")) {
+          onSortingUnavailable(true);
+        } else {
+          setError(authErrorMessage(error));
+        }
       } finally {
         if (!signal.aborted) setLoading(false);
       }
-    }, query && !request.cursor ? 250 : 0);
+    }, query && request.cursor === null ? 250 : 0);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query, availability, request]);
+  }, [query, availability, sort, request, onSortingUnavailable]);
 
   function loadPage(cursor: string | null) {
     setError("");
@@ -120,7 +152,7 @@ function DirectoryResults({ query, availability, grid, onClearFilters }: {
   return (
     <>
       {(profiles.length > 0 || (!loading && !error)) && (
-        <p className="text-sm text-muted">{profiles.length} {profiles.length === 1 ? "result" : "results"} shown</p>
+        <p className="text-sm text-muted">{countLabel}</p>
       )}
       {profiles.length > 0 && (
         <ul aria-label="Search results" className={grid ? "grid gap-4 md:grid-cols-2" : "divide-y divide-line rounded-md border border-line bg-panel"}>
@@ -161,7 +193,7 @@ function DirectoryResults({ query, availability, grid, onClearFilters }: {
           )}
         </section>
       )}
-      {nextCursor && !error && (
+      {nextCursor !== null && !error && (
         <button type="button" className={`${secondaryButton} self-center`} disabled={loading} onClick={() => loadPage(nextCursor)}>
           Load more
         </button>

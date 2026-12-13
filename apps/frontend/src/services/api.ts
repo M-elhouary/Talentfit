@@ -49,6 +49,7 @@ export type PublicTalentProfileData = {
 };
 
 type DirectoryAvailability = "open" | "interviewing";
+export type TalentDirectorySort = "newest" | "oldest" | "name_asc" | "name_desc";
 
 export type TalentDirectoryPage = {
   profiles: {
@@ -62,6 +63,7 @@ export type TalentDirectoryPage = {
     skills: string[];
   }[];
   nextCursor: string | null;
+  totalCount?: number;
 };
 
 type FriendProfile = {
@@ -96,15 +98,17 @@ export type PracticeResult = { score: number; review: { correct: boolean; answer
 type SignInDetails = { email: string; password: string };
 type SignUpDetails = SignInDetails & { firstName: string; lastName: string };
 
+type ValidationIssue = { field: string; message: string };
+
 type ErrorBody = {
   error?: {
     message?: string;
-    details?: { field: string; message: string }[];
+    details?: ValidationIssue[];
   };
 };
 
 export class ApiRequestError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly details: ValidationIssue[] = []) {
     super(message);
   }
 }
@@ -115,7 +119,7 @@ function apiError(body: ErrorBody | null, status: number) {
     return `${label} ${message}.`;
   });
   const message = issues?.length ? issues.join(" ") : body?.error?.message;
-  return new ApiRequestError(message || "The request failed. Try again in a moment.", status);
+  return new ApiRequestError(message || "The request failed. Try again in a moment.", status, body?.error?.details);
 }
 
 async function apiRequest(path: string, options: RequestInit = {}) {
@@ -205,13 +209,14 @@ export async function getTalentDashboard(signal: AbortSignal) {
 }
 
 export async function searchTalentDirectory(
-  filters: { query: string; availability: DirectoryAvailability | ""; cursor: string | null },
+  filters: { query: string; availability: DirectoryAvailability | ""; sort: TalentDirectorySort | null; cursor: string | null },
   signal: AbortSignal,
 ) {
   const params = new URLSearchParams();
+  if (filters.sort) params.set("sort", filters.sort);
   if (filters.query) params.set("q", filters.query);
   if (filters.availability) params.set("availability", filters.availability);
-  if (filters.cursor) params.set("cursor", filters.cursor);
+  if (filters.cursor !== null) params.set("cursor", filters.cursor);
   const query = params.toString();
   const response = await apiRequest(query ? `/talent/directory?${query}` : "/talent/directory", { signal, cache: "no-store" });
   return readJson<TalentDirectoryPage>(response);
