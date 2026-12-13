@@ -19,6 +19,7 @@ import {
   type PublicTalentProfileData,
 } from "../../services/api";
 import { availabilityOptions, parseAvailability } from "../TalentProfile/availability";
+import ResumePreview from "../TalentProfile/ResumePreview";
 
 type ProfileState =
   | { status: "loading" | "not-found" }
@@ -140,15 +141,26 @@ function FriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
 }
 
 function ProfileResume({ talentId, friendshipVersion }: { talentId: string; friendshipVersion: number }) {
-  const [status, setStatus] = useState<"loading" | "available" | "missing" | "restricted" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "available" | "missing" | "restricted" | "signed-out">("loading");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     hasTalentResume(talentId, controller.signal).then((available) => {
-      if (!controller.signal.aborted) setStatus(available ? "available" : "missing");
+      if (controller.signal.aborted) return;
+      setCheckFailed(false);
+      setStatus(available ? "available" : "missing");
+      if (!available) setPreviewOpen(false);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
-      setStatus(error instanceof ApiRequestError && error.status === 403 ? "restricted" : "error");
+      if (error instanceof ApiRequestError && (error.status === 403 || error.status === 401)) {
+        setCheckFailed(false);
+        setStatus(error.status === 403 ? "restricted" : "signed-out");
+        setPreviewOpen(false);
+      } else {
+        setCheckFailed(true);
+      }
     });
     return () => controller.abort();
   }, [talentId, friendshipVersion]);
@@ -158,8 +170,9 @@ function ProfileResume({ talentId, friendshipVersion }: { talentId: string; frie
     available: "",
     missing: "No resume uploaded.",
     restricted: "Available to accepted friends.",
-    error: "Could not check resume availability.",
+    "signed-out": "Sign in to view this resume.",
   }[status];
+  const accessWarning = checkFailed ? "Could not check resume availability. We’ll check again shortly." : "";
 
   return (
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-line bg-panel p-6">
@@ -169,13 +182,19 @@ function ProfileResume({ talentId, friendshipVersion }: { talentId: string; frie
         </span>
         <div className="min-w-0">
           <h2 className="text-[15px]/[22px] font-semibold">Resume</h2>
-          <p role="status" className="text-sm text-muted">{message}</p>
+          {accessWarning && !previewOpen
+            ? <p role="alert" className="text-sm text-error">{accessWarning}</p>
+            : <p role="status" className="text-sm text-muted">{message}</p>}
         </div>
       </div>
       {status === "available" && (
-        <a href={talentResumeUrl(talentId)} download="resume.pdf" className={secondaryButton}>
-          <Download size={16} aria-hidden="true" /> Download PDF
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={secondaryButton} onClick={() => setPreviewOpen(true)}>Preview PDF</button>
+          <a href={talentResumeUrl(talentId)} download="resume.pdf" className={secondaryButton}>
+            <Download size={16} aria-hidden="true" /> Download PDF
+          </a>
+          {previewOpen && <ResumePreview userId={talentId} accessWarning={accessWarning} onClose={() => setPreviewOpen(false)} />}
+        </div>
       )}
     </section>
   );
@@ -288,7 +307,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
             </div>
           </section>
 
-          <ProfileResume talentId={talentId} friendshipVersion={friendshipVersion} />
+          <ProfileResume key={talentId} talentId={talentId} friendshipVersion={friendshipVersion} />
         </>
       )}
     </main>

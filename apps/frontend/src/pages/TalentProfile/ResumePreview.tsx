@@ -3,7 +3,11 @@ import { InlineNotice } from "../../assets/components/InlineNotice";
 import { secondaryButton } from "../../assets/components/ui";
 import { authErrorMessage, getTalentResume, talentResumeUrl } from "../../services/api";
 
-export default function ResumePreview({ userId, onClose }: { userId: string; onClose: () => void }) {
+export default function ResumePreview({ userId, accessWarning, onClose }: {
+  userId: string;
+  accessWarning?: string;
+  onClose: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
@@ -42,7 +46,8 @@ export default function ResumePreview({ userId, onClose }: { userId: string; onC
           <a href={talentResumeUrl(userId)} download="resume.pdf" className={secondaryButton}>Download PDF</a>
         </div>
       </div>
-      <div className="mt-4">
+      <div className="mt-4 space-y-3">
+        {accessWarning && <InlineNotice>{accessWarning}</InlineNotice>}
         {error ? <InlineNotice>{error}</InlineNotice> : url ? (
           <iframe src={url} title="Resume PDF" className="h-[65dvh] w-full rounded-md border border-line bg-canvas"
             onError={() => setError("The resume preview could not be displayed. You can still download the resume.")} />
