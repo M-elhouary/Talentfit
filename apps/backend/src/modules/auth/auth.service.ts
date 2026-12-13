@@ -6,8 +6,8 @@ import {
   createPasswordResetEmailOutbox,
   deactivateUserById,
   deleteUserById,
-  findActiveVerifiedUserById,
-  findActiveVerifiedUserForPasswordReset,
+  findVerifiedUserById,
+  findVerifiedUserForPasswordReset,
   findUserForSession,
   findUserForLogin,
   revokeSessionByTokenHash,
@@ -148,7 +148,7 @@ export async function requestPasswordReset(input: ForgotPasswordInput): Promise<
     throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
   }
   const passwordResetTokenKey = getPasswordResetTokenKey();
-  const user = await findActiveVerifiedUserForPasswordReset(input.email);
+  const user = await findVerifiedUserForPasswordReset(input.email);
 
   if (!user) {
     return;
@@ -176,7 +176,7 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
     throw new InvalidPasswordResetTokenError();
   }
 
-  const user = await findActiveVerifiedUserById(tokenClaims.userId);
+  const user = await findVerifiedUserById(tokenClaims.userId);
   if (!user || !verifyPasswordResetToken(input.token, user.password, passwordResetTokenKey)) {
     throw new InvalidPasswordResetTokenError();
   }

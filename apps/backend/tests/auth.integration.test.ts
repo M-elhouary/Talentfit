@@ -316,7 +316,7 @@ if (!authTestDatabaseUrl) {
     assert.equal(sessionResponse.status, 401);
   });
 
-  test("password reset queues email only for active verified users", async (context) => {
+  test("password reset queues email for verified users, including inactive users", async (context) => {
     const activeVerifiedEmail = uniqueEmail();
     const inactiveEmail = uniqueEmail();
     const unverifiedEmail = uniqueEmail();
@@ -385,7 +385,7 @@ if (!authTestDatabaseUrl) {
         emailVerified: true,
       },
     });
-    await prisma.user.create({
+    const inactiveVerifiedUser = await prisma.user.create({
       data: {
         email: inactiveEmail,
         password: storedPasswordHash,
@@ -442,11 +442,11 @@ if (!authTestDatabaseUrl) {
     );
 
     assert.equal(await prisma.emailOutbox.count({ where: { userId: activeVerifiedUser.id } }), 1);
-    assert.equal(await prisma.emailOutbox.count({ where: { recipient: inactiveEmail } }), 0);
+    assert.equal(await prisma.emailOutbox.count({ where: { userId: inactiveVerifiedUser.id } }), 1);
     assert.equal(await prisma.emailOutbox.count({ where: { recipient: unverifiedEmail } }), 0);
   });
 
-  test("password reset conditionally updates the password once and revokes sessions", async (context) => {
+  test("inactive verified password reset updates the password once and revokes sessions", async (context) => {
     const email = uniqueEmail();
     const currentPasswordHash = "existing-password-hash";
     const sessionTokenHash = createHash("sha256").update(randomUUID()).digest("hex");
@@ -455,6 +455,7 @@ if (!authTestDatabaseUrl) {
         email,
         password: currentPasswordHash,
         emailVerified: true,
+        isActive: false,
         sessions: {
           create: {
             token: sessionTokenHash,
