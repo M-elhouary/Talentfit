@@ -58,6 +58,7 @@ model User {
   // rev relation : a user can have multy login session                                          
   sessions                Session[]
   emailVerificationTokens EmailVerificationToken[]
+  emailChangeRequest      EmailChangeRequest?
   emailOutbox             EmailOutbox[]
   // rev relation : a user can have zero or one student profile                   
   studentProfile          StudentProfile?
@@ -169,6 +170,19 @@ model EmailVerificationToken {
 
   @@index([userId])
   @@map("email_verification_tokens")
+}
+
+model EmailChangeRequest {
+  userId    String   @id @map("user_id") @db.Uuid
+  newEmail  String   @map("new_email")
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("email_change_requests")
 }
 
 model EmailOutbox {

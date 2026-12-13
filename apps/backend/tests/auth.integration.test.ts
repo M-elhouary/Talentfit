@@ -9,6 +9,7 @@ import { requestIdMiddleware } from "../src/middleware/request-id.js";
 import {
   parseForgotPasswordBody,
   parseLoginBody,
+  parseRequestEmailChangeBody,
   parseResetPasswordBody,
   parseTalentRegistrationBody,
   parseVerifyEmailBody,
@@ -32,6 +33,28 @@ function getTokenFromEmailOutbox(encryptedPayload: string | null): string {
   }
 
   const verificationUrl = new URL(payload.verificationUrl);
+  const token = verificationUrl.searchParams.get("token");
+  assert.ok(token);
+  return token;
+}
+
+function getEmailChangeTokenFromOutbox(encryptedPayload: string | null): string {
+  assert.ok(encryptedPayload);
+  const encryptionKey = Buffer.from(process.env.EMAIL_OUTBOX_ENCRYPTION_KEY ?? "", "hex");
+  const payload: unknown = JSON.parse(decryptEmailPayload(encryptedPayload, encryptionKey));
+  if (
+    typeof payload !== "object"
+    || payload === null
+    || !("type" in payload)
+    || payload.type !== "EMAIL_CHANGE"
+    || !("verificationUrl" in payload)
+    || typeof payload.verificationUrl !== "string"
+  ) {
+    throw new Error("Email outbox payload does not include an email change URL.");
+  }
+
+  const verificationUrl = new URL(payload.verificationUrl);
+  assert.equal(verificationUrl.searchParams.get("purpose"), "email-change");
   const token = verificationUrl.searchParams.get("token");
   assert.ok(token);
   return token;
@@ -74,6 +97,32 @@ test("registration and verification validators reject invalid or unknown input",
   });
   assert.equal(parseVerifyEmailBody({ token: "invalid" }).success, false);
   assert.equal(parseVerifyEmailBody({ token: "A".repeat(43), email: "ada@example.test" }).success, false);
+});
+
+test("email change validator normalizes the new address and rejects invalid input", () => {
+  assert.deepEqual(parseRequestEmailChangeBody({
+    newEmail: " NEW@EXAMPLE.TEST ",
+    currentPassword: "CurrentPassword123",
+  }), {
+    success: true,
+    data: {
+      newEmail: "new@example.test",
+      currentPassword: "CurrentPassword123",
+    },
+  });
+  assert.equal(parseRequestEmailChangeBody({
+    newEmail: "invalid",
+    currentPassword: "CurrentPassword123",
+  }).success, false);
+  assert.equal(parseRequestEmailChangeBody({
+    newEmail: "new@example.test",
+    currentPassword: "",
+  }).success, false);
+  assert.equal(parseRequestEmailChangeBody({
+    newEmail: "new@example.test",
+    currentPassword: "CurrentPassword123",
+    token: "unexpected",
+  }).success, false);
 });
 
 test("forgot and reset password validators normalize email and reject invalid input", () => {
@@ -131,11 +180,16 @@ if (!authTestDatabaseUrl) {
   const { createTalentAccount } = authRepository;
   const {
     EmailAlreadyRegisteredError,
+    EmailChangeUnchangedError,
     EmailNotVerifiedError,
+    InvalidCurrentPasswordError,
+    InvalidEmailChangeTokenError,
     InvalidPasswordResetTokenError,
     InvalidCredentialsError,
     registerTalent,
     requestPasswordReset,
+    requestEmailChange,
+    confirmEmailChange,
     resetPassword,
     signIn,
     deleteAccount,
@@ -555,6 +609,104 @@ if (!authTestDatabaseUrl) {
     assert.equal(invalidBodyResponse.status, 422);
     const invalidBody = await invalidBodyResponse.json() as { error?: { code?: string } };
     assert.equal(invalidBody.error?.code, "VALIDATION_ERROR");
+  });
+
+  test("email changes require the current password and a live one-time confirmation token", async (context) => {
+    const originalEmail = uniqueEmail();
+    const requestedEmail = uniqueEmail();
+    const expiredEmail = uniqueEmail();
+    const takenEmail = uniqueEmail();
+    const password = "StrongPass123";
+    const registration = parseTalentRegistrationBody({
+      firstName: "Ada",
+      lastName: "Lovelace",
+      email: originalEmail,
+      password,
+    });
+    assert.equal(registration.success, true);
+    if (!registration.success) return;
+
+    const registered = await registerTalent(registration.data);
+    context.after(async () => {
+      await prisma.user.delete({ where: { id: registered.user.id } });
+    });
+    const registrationOutbox = await prisma.emailOutbox.findFirstOrThrow({
+      where: { userId: registered.user.id, recipient: originalEmail },
+      orderBy: { createdAt: "desc" },
+    });
+    await verifyEmail({ token: getTokenFromEmailOutbox(registrationOutbox.encryptedPayload) });
+    const otherUser = await prisma.user.create({
+      data: { email: takenEmail, password: "unused-test-password", emailVerified: true },
+      select: { id: true },
+    });
+    context.after(async () => {
+      await prisma.user.delete({ where: { id: otherUser.id } });
+    });
+
+    await assert.rejects(
+      requestEmailChange(registered.user.id, { newEmail: requestedEmail, currentPassword: "WrongPassword123" }),
+      InvalidCurrentPasswordError,
+    );
+    await assert.rejects(
+      requestEmailChange(registered.user.id, { newEmail: originalEmail, currentPassword: password }),
+      EmailChangeUnchangedError,
+    );
+    await assert.rejects(
+      requestEmailChange(registered.user.id, { newEmail: takenEmail, currentPassword: password }),
+      EmailAlreadyRegisteredError,
+    );
+    assert.equal(await prisma.emailChangeRequest.count({ where: { userId: registered.user.id } }), 0);
+
+    await requestEmailChange(registered.user.id, {
+      newEmail: requestedEmail,
+      currentPassword: password,
+    });
+    const pendingRequest = await prisma.emailChangeRequest.findUniqueOrThrow({
+      where: { userId: registered.user.id },
+    });
+    const pendingEmail = await prisma.emailOutbox.findFirstOrThrow({
+      where: { userId: registered.user.id, recipient: requestedEmail },
+      orderBy: { createdAt: "desc" },
+    });
+    const token = getEmailChangeTokenFromOutbox(pendingEmail.encryptedPayload);
+    assert.equal(pendingRequest.newEmail, requestedEmail);
+    assert.equal(pendingRequest.tokenHash, createHash("sha256").update(token).digest("hex"));
+    assert.ok(!pendingEmail.encryptedPayload?.includes(token));
+    assert.equal(
+      (await prisma.user.findUniqueOrThrow({ where: { id: registered.user.id } })).email,
+      originalEmail,
+    );
+
+    await confirmEmailChange(token);
+    const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: registered.user.id } });
+    assert.equal(updatedUser.email, requestedEmail);
+    assert.equal(updatedUser.emailVerified, true);
+    assert.equal(await prisma.emailChangeRequest.findUnique({ where: { userId: registered.user.id } }), null);
+    await assert.rejects(confirmEmailChange(token), InvalidEmailChangeTokenError);
+    await assert.rejects(signIn({ email: originalEmail, password }), InvalidCredentialsError);
+    assert.equal((await signIn({ email: requestedEmail, password })).user.email, requestedEmail);
+
+    await requestEmailChange(registered.user.id, {
+      newEmail: expiredEmail,
+      currentPassword: password,
+    });
+    const expiredRequest = await prisma.emailChangeRequest.findUniqueOrThrow({
+      where: { userId: registered.user.id },
+    });
+    const expiredOutbox = await prisma.emailOutbox.findFirstOrThrow({
+      where: { userId: registered.user.id, recipient: expiredEmail },
+      orderBy: { createdAt: "desc" },
+    });
+    const expiredToken = getEmailChangeTokenFromOutbox(expiredOutbox.encryptedPayload);
+    await prisma.emailChangeRequest.update({
+      where: { userId: registered.user.id },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+    await assert.rejects(confirmEmailChange(expiredToken), InvalidEmailChangeTokenError);
+    assert.equal(
+      (await prisma.user.findUniqueOrThrow({ where: { id: registered.user.id } })).email,
+      requestedEmail,
+    );
   });
 
   test("duplicate normalized email is rejected without creating a second account", async (context) => {
