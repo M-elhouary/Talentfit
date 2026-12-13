@@ -1,10 +1,12 @@
 import { isUuid } from "../../shared/uuid.js";
 
 export type TalentDirectoryAvailability = "open" | "interviewing";
+export type TalentDirectorySort = "newest" | "oldest" | "name_asc" | "name_desc";
 
 export type TalentDirectoryQuery = {
   q: string;
   availability: TalentDirectoryAvailability | null;
+  sort: TalentDirectorySort | null;
   limit: number;
   cursor: string | null;
 };
@@ -15,13 +17,17 @@ export type TalentDirectoryQueryParseResult =
   | { success: true; data: TalentDirectoryQuery }
   | { success: false; details: TalentDirectoryValidationIssue[] };
 
-const allowedQueryFields = new Set(["q", "availability", "limit", "cursor", "view"]);
+const allowedQueryFields = new Set(["q", "availability", "sort", "limit", "cursor", "view"]);
 const viewValues = new Set(["list", "grid"]);
 const defaultLimit = 30;
 const maximumLimit = 50;
 
 function isTalentDirectoryAvailability(value: string): value is TalentDirectoryAvailability {
   return value === "open" || value === "interviewing";
+}
+
+function isTalentDirectorySort(value: string): value is TalentDirectorySort {
+  return value === "newest" || value === "oldest" || value === "name_asc" || value === "name_desc";
 }
 
 export function parseTalentDirectoryQuery(value: unknown): TalentDirectoryQueryParseResult {
@@ -54,6 +60,15 @@ export function parseTalentDirectoryQuery(value: unknown): TalentDirectoryQueryP
     }
   }
 
+  let sort: TalentDirectorySort | null = null;
+  if (query.sort !== undefined) {
+    if (typeof query.sort !== "string" || !isTalentDirectorySort(query.sort)) {
+      details.push({ field: "sort", message: "must be newest, oldest, name_asc, or name_desc" });
+    } else {
+      sort = query.sort;
+    }
+  }
+
   let limit = defaultLimit;
   if (query.limit !== undefined) {
     if (typeof query.limit !== "string" || !/^[1-9]\d*$/.test(query.limit)) {
@@ -83,5 +98,5 @@ export function parseTalentDirectoryQuery(value: unknown): TalentDirectoryQueryP
   }
 
   if (details.length > 0) return { success: false, details };
-  return { success: true, data: { q, availability, limit, cursor } };
+  return { success: true, data: { q, availability, sort, limit, cursor } };
 }

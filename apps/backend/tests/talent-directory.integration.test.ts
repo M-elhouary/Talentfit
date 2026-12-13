@@ -26,7 +26,7 @@ if (!directoryTestDatabaseUrl) {
 
   test("directory search matches public profile fields, filters users, and paginates", async () => {
     const marker = randomUUID().replaceAll("-", "");
-    const emails = Array.from({ length: 5 }, (_, index) =>
+    const emails = Array.from({ length: 8 }, (_, index) =>
       `directory-${marker}-${index}@example.test`);
 
     async function createUser(
@@ -41,6 +41,7 @@ if (!directoryTestDatabaseUrl) {
         location?: string;
         skills?: string[];
       },
+      createdAt?: Date,
     ) {
       return prisma.user.create({
         data: {
@@ -48,6 +49,7 @@ if (!directoryTestDatabaseUrl) {
           password: "unused-test-password",
           role,
           isActive,
+          ...(createdAt ? { createdAt } : {}),
           studentProfile: { create: profile },
         },
         select: { id: true },
@@ -72,6 +74,30 @@ if (!directoryTestDatabaseUrl) {
         availability: "interviewing",
         location: `Metro${marker}`,
       });
+      const sortCandidates = [
+        {
+          firstName: "Ada",
+          lastName: "Alpha",
+          createdAt: new Date("2022-01-01T00:00:00.000Z"),
+        },
+        {
+          firstName: "Ava",
+          lastName: "Beta",
+          createdAt: new Date("2023-01-01T00:00:00.000Z"),
+        },
+        {
+          firstName: "Zoe",
+          lastName: "Zulu",
+          createdAt: new Date("2023-01-01T00:00:00.000Z"),
+        },
+      ];
+      const sortCandidateUsers = await Promise.all(sortCandidates.map((candidate, index) =>
+        createUser(emails[index + 5]!, "TALENT", true, {
+          firstName: candidate.firstName,
+          lastName: candidate.lastName,
+          availability: "open",
+          location: `${marker}sortonly`,
+        }, candidate.createdAt)));
       await createUser(emails[3]!, "TALENT", false, {
         firstName: "Inactive",
         lastName: marker,
@@ -85,6 +111,7 @@ if (!directoryTestDatabaseUrl) {
 
       const baseQuery: Omit<TalentDirectoryQuery, "q"> = {
         availability: null,
+        sort: null,
         limit: 1,
         cursor: null,
       };
@@ -122,11 +149,74 @@ if (!directoryTestDatabaseUrl) {
 
       const availabilityFilter = await searchTalentDirectory(currentUser.id, {
         ...baseQuery,
-        q: "",
+        q: "script",
         availability: "open",
       });
       assert.deepEqual(availabilityFilter.profiles.map(({ userId }) => userId), [nameAndSkillMatch.id]);
       assert.equal(availabilityFilter.profiles[0]?.availability, "open");
+
+      const filteredBaseQuery: Omit<TalentDirectoryQuery, "q" | "cursor" | "sort"> = {
+        availability: "open",
+        limit: 1,
+      };
+      const filteredIds = sortCandidateUsers.map(({ id }) => id);
+      const expectedOrders = {
+        newest: sortCandidateUsers
+          .map((user, index) => ({ id: user.id, ...sortCandidates[index]! }))
+          .sort((left, right) =>
+            right.createdAt.getTime() - left.createdAt.getTime() || left.id.localeCompare(right.id))
+          .map(({ id }) => id),
+        oldest: sortCandidateUsers
+          .map((user, index) => ({ id: user.id, ...sortCandidates[index]! }))
+          .sort((left, right) =>
+            left.createdAt.getTime() - right.createdAt.getTime() || left.id.localeCompare(right.id))
+          .map(({ id }) => id),
+        name_asc: sortCandidateUsers
+          .map((user, index) => ({ id: user.id, ...sortCandidates[index]! }))
+          .sort((left, right) =>
+            `${left.firstName} ${left.lastName}`.localeCompare(`${right.firstName} ${right.lastName}`)
+              || left.id.localeCompare(right.id))
+          .map(({ id }) => id),
+        name_desc: sortCandidateUsers
+          .map((user, index) => ({ id: user.id, ...sortCandidates[index]! }))
+          .sort((left, right) =>
+            `${right.firstName} ${right.lastName}`.localeCompare(`${left.firstName} ${left.lastName}`)
+              || left.id.localeCompare(right.id))
+          .map(({ id }) => id),
+      };
+      assert.equal(filteredIds.length, 3);
+
+      for (const sort of ["newest", "oldest", "name_asc", "name_desc"] as const) {
+        const expectedIds = expectedOrders[sort];
+        const actualIds: string[] = [];
+        let cursor: string | null = null;
+        let totalCount = 0;
+        do {
+          const page = await searchTalentDirectory(currentUser.id, {
+            ...filteredBaseQuery,
+            q: `${marker}sortonly`.toUpperCase(),
+            sort,
+            cursor,
+          });
+          actualIds.push(...page.profiles.map(({ userId }) => userId));
+          totalCount = page.totalCount;
+          cursor = page.nextCursor;
+        } while (cursor);
+
+        assert.deepEqual(actualIds, expectedIds, `${sort} order across cursor pages`);
+        assert.equal(new Set(actualIds).size, expectedIds.length, `${sort} has no duplicates`);
+        assert.equal(totalCount, expectedIds.length);
+      }
+
+      const defaultOrder = await searchTalentDirectory(currentUser.id, {
+        ...filteredBaseQuery,
+        q: `${marker}sortonly`.toUpperCase(),
+        sort: null,
+        limit: 10,
+        cursor: null,
+      });
+      assert.deepEqual(defaultOrder.profiles.map(({ userId }) => userId), [...filteredIds].sort());
+      assert.equal(defaultOrder.totalCount, filteredIds.length);
     } finally {
       await prisma.user.deleteMany({ where: { email: { in: emails } } });
     }
