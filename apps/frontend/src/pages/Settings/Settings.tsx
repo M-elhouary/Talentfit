@@ -1,9 +1,11 @@
 import { CircleAlert, CircleCheck, Monitor, Moon, Sun } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import type { Theme } from "../../assets/components/ThemeButton";
-import { primaryButton, secondaryButton } from "../../assets/components/ui";
+import { canvasField, card, formAction, primaryButton, secondaryButton, secondaryFormAction } from "../../assets/components/ui";
 import { authErrorMessage, deactivateAccount, deleteAccount, requestPasswordReset } from "../../services/api";
+
+const settingsSection = card + " p-6 flex flex-col gap-4";
 
 const themes = [
   { value: "light", label: "Light mode", Icon: Sun },
@@ -54,6 +56,11 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
+  function handleEmailChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice({ text: "Email changes are unavailable.", error: true });
+  }
+
   function chooseTheme(nextTheme: Theme) {
     onThemeChange(nextTheme);
     setNotice({ text: "Theme updated on this device", error: false });
@@ -96,25 +103,22 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
         <h1 className="text-headline">Settings</h1>
         <p className="text-sm text-muted">Manage your account, security, and appearance.</p>
       </div>
-      <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
+      <section className={settingsSection}>
         <h2 className="text-title">Account</h2>
-        <form className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4" onSubmit={(event) => {
-          event.preventDefault();
-          setNotice({ text: "Email changes are unavailable.", error: true });
-        }}>
+        <form className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4" onSubmit={handleEmailChange}>
           <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-xs font-medium tracking-[0.1px]">Email address</span>
-            <input type="email" required defaultValue={email} autoComplete="email" className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" />
+            <input type="email" required defaultValue={email} autoComplete="email" className={canvasField} />
           </label>
-          <button type="submit" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track self-start sm:self-auto">Change email</button>
+          <button type="submit" className={secondaryFormAction + " self-start sm:self-auto"}>Change email</button>
         </form>
       </section>
 
-      <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
+      <section className={settingsSection}>
         <h2 className="text-title">Security</h2>
         <div className="flex flex-col items-start gap-3 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Password</p><p className="text-[13px]/[18px] text-muted">Send a password reset link to your account email.</p></div>
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={sendPasswordReset} disabled={passwordReset === "sending"}>
+          <button type="button" className={secondaryFormAction} onClick={sendPasswordReset} disabled={passwordReset === "sending"}>
             {passwordReset === "sending" ? "Sending…" : "Change password"}
           </button>
         </div>
@@ -122,12 +126,12 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
         {passwordReset === "error" && <InlineNotice>Could not request a reset link. Please try again.</InlineNotice>}
         <div className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Session</p><p className="text-[13px]/[18px] text-muted">Sign out of TalentFit on this device.</p></div>
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
+          <button type="button" className={secondaryFormAction} onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
         </div>
         {signOutError && <p role="alert" className="text-[13px]/[18px] text-error">{signOutError}</p>}
       </section>
 
-      <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
+      <section className={settingsSection}>
         <div><h2 className="text-title">Appearance</h2><p className="text-[13px]/[18px] text-muted">Choose how TalentFit looks on this device.</p></div>
         <div className="flex flex-wrap gap-2">
           {themes.map(({ value, label, Icon }) => (

@@ -1,3 +1,4 @@
+import { canvasField, compactFormLabel, formAction, primaryFormAction, secondaryFormAction } from "../../assets/components/ui";
 import { Link, useNavigate } from "react-router";
 import { ArrowRight, ArrowUpRight, Check, Database, Layers, PanelsTopLeft, Play, Server, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -134,6 +135,17 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
   const overallProgress = data?.preparation.overallProgress;
   const question = session?.questions[questionIndex];
 
+  function chooseRole(id: string) {
+    setRole(id === role ? null : id);
+    setTopicId("");
+    setError("");
+  }
+
+  function retryTopics() {
+    setLoadError("");
+    setRetry((value) => value + 1);
+  }
+
   function openConfiguration() {
     setError("");
     if (!selectedTopic) {
@@ -212,8 +224,8 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
       <div className="flex items-center justify-between gap-4">
         <div><span className="rounded-md bg-primary-tint px-2 font-mono text-xs font-medium text-on-primary-tint py-1">{result.topic} · {result.difficulty}</span><h1 className="mt-2 text-headline">Session Results</h1></div>
         <div className="flex gap-2">
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => { setResult(null); setError(""); }}>Back to Preparation</button>
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" onClick={() => startInterview(result.topicId, result.difficulty)} disabled={busy}>Try Again</button>
+          <button type="button" className={secondaryFormAction} onClick={() => { setResult(null); setError(""); }}>Back to Preparation</button>
+          <button type="button" className={primaryFormAction} onClick={() => startInterview(result.topicId, result.difficulty)} disabled={busy}>Try Again</button>
         </div>
       </div>
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
@@ -243,7 +255,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
     <main className="flex min-w-0 flex-col gap-6 px-6 py-8" tabIndex={-1}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2"><span className="rounded-md bg-primary-tint px-2 font-mono text-xs font-medium text-on-primary-tint py-1">{session.topic} · {session.difficulty}</span><span className="font-mono text-xs text-muted">{questionIndex + 1}/{session.questions.length}</span></div>
-        <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 text-error hover:bg-error-tint/50" onClick={endInterview} disabled={busy}>End Interview</button>
+        <button type="button" className={formAction + " text-error hover:bg-error-tint/50"} onClick={endInterview} disabled={busy}>End Interview</button>
       </div>
       <section className="rounded-md border border-line bg-panel flex flex-col gap-6 p-8">
         <div className="flex flex-col gap-2"><p className="text-xs font-medium tracking-[0.1px] text-muted">Current question</p><h1 className="text-subhead">{question.prompt}</h1></div>
@@ -251,8 +263,8 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
         {feedback !== null && <div role="status" className="flex items-start gap-2 rounded-md bg-accent-tint p-4 text-[13px]/[18px] text-on-accent-tint"><Sparkles size={16} className="shrink-0" />{feedback || "Answer recorded."}</div>}
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
         <div className="flex justify-between gap-2 border-t border-line pt-2">
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" disabled={busy || !answer.trim() || feedback !== null} onClick={submitAnswer}>Submit Answer</button>
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" disabled={busy || feedback === null} onClick={nextQuestion}>Next Question <ArrowRight size={16} /></button>
+          <button type="button" className={secondaryFormAction} disabled={busy || !answer.trim() || feedback !== null} onClick={submitAnswer}>Submit Answer</button>
+          <button type="button" className={primaryFormAction} disabled={busy || feedback === null} onClick={nextQuestion}>Next Question <ArrowRight size={16} /></button>
         </div>
       </section>
     </main>
@@ -281,7 +293,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
               const Icon = roleIcons[id as keyof typeof roleIcons] ?? Layers;
               const active = id === role;
               return (
-                <button type="button" key={id} aria-pressed={active} disabled={serverRoles === null} onClick={() => { setRole(active ? null : id); setTopicId(""); setError(""); }}
+                <button type="button" key={id} aria-pressed={active} disabled={serverRoles === null} onClick={() => chooseRole(id)}
                   className={`flex min-w-0 cursor-pointer flex-col gap-1 rounded-md p-3 text-left sm:p-4 ${active ? "border-2 border-primary bg-primary-tint/60 dark:bg-primary/15" : "border border-line bg-canvas hover:border-primary"}`}>
                   <span className="flex w-full items-center justify-between gap-1">
                     <span className={`flex size-8 items-center justify-center rounded-md ${active ? "bg-primary-tint text-on-primary-tint" : "bg-inset text-muted dark:bg-track"}`}><Icon size={16} /></span>
@@ -297,7 +309,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
         {role && <div className="flex flex-col gap-2 border-t border-line pt-4">
           <h2 className="flex items-center gap-2 text-[15px]/[22px] font-semibold tracking-[-0.1px]"><span className="rounded-md bg-primary-tint px-2 py-0.5 font-mono text-xs font-medium text-on-primary-tint">Step 2</span> Topics <span className="rounded-full bg-inset px-2 py-0.5 font-mono text-xs text-muted dark:bg-track">{selectedRole?.name}</span></h2>
           {loadError ? <div role="alert" className="flex items-center gap-3 text-sm text-error">{loadError}
-            <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track text-ink" onClick={() => { setLoadError(""); setRetry(retry + 1); }}>Try again</button>
+            <button type="button" className={secondaryFormAction + " text-ink"} onClick={retryTopics}>Try again</button>
           </div> : serverRoles === null ? <p role="status" className="text-sm text-muted">Loading topics…</p> : !topics.length ? <p className="text-sm text-muted">No topics are available for this role.</p> : (
             <div className="grid gap-4 lg:grid-cols-2">
               {topics.map((topic) => {
@@ -334,16 +346,16 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
       <dialog ref={configuration} className="m-auto w-full max-w-md rounded-md border border-outline bg-panel p-6 text-ink backdrop:bg-slate-900/60" aria-labelledby="interview-configuration" onClose={() => { setConfiguring(false); setError(""); }}>
         <h2 id="interview-configuration" className="mb-4 text-title">Configure interview</h2>
         <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void startInterview(); }}>
-          <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Topic
-            <select className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" value={selectedTopic} onChange={(event) => setTopicId(event.target.value)}>{topics.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}</select>
+          <label className={compactFormLabel}>Topic
+            <select className={canvasField} value={selectedTopic} onChange={(event) => setTopicId(event.target.value)}>{topics.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}</select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Difficulty
-            <select className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>{["Beginner", "Intermediate", "Advanced"].map((value) => <option key={value}>{value}</option>)}</select>
+          <label className={compactFormLabel}>Difficulty
+            <select className={canvasField} value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>{["Beginner", "Intermediate", "Advanced"].map((value) => <option key={value}>{value}</option>)}</select>
           </label>
           {error && configuring && <p role="alert" className="text-[13px]/[18px] text-error">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => configuration.current?.close()} disabled={busy}>Cancel</button>
-            <button type="submit" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" disabled={busy || !selectedTopic}>Start Interview</button>
+            <button type="button" className={secondaryFormAction} onClick={() => configuration.current?.close()} disabled={busy}>Cancel</button>
+            <button type="submit" className={primaryFormAction} disabled={busy || !selectedTopic}>Start Interview</button>
           </div>
         </form>
       </dialog>

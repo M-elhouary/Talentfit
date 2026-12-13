@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "react-router";
 import { ArrowLeft, Check, Send, Sparkles, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, authErrorMessage, getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../../services/api";
@@ -32,9 +32,19 @@ function MessageBubble({ message, avatar }: { message: TrainingMessage; avatar?:
           <time dateTime={message.time} className="tabular-nums">{timeFormat.format(new Date(message.time))}</time>
         </div>
         {message.grounded === false && <span className="text-xs font-medium text-muted">Unsupported by the knowledge base</span>}
-        {message.text.split("\x60\x60\x60").map((part, index) => index % 2 === 1 ? (
-          <pre key={index} className="overflow-x-auto rounded-md border border-line bg-canvas p-2 font-mono text-xs text-ink"><code>{part.replace(/^\w*\r?\n/, "").trimEnd()}</code></pre>
-        ) : part.trim() && <p key={index} className="text-sm whitespace-pre-wrap wrap-break-word">{part.trim()}</p>)}
+        {message.text.split("```").map((part, index) => {
+          const isCode = index % 2 === 1;
+          if (isCode) {
+            return (
+              <pre key={index} className="overflow-x-auto rounded-md border border-line bg-canvas p-2 font-mono text-xs text-ink">
+                <code>{part.replace(/^\w*\r?\n/, "").trimEnd()}</code>
+              </pre>
+            );
+          }
+          const paragraph = part.trim();
+          if (!paragraph) return null;
+          return <p key={index} className="text-sm whitespace-pre-wrap wrap-break-word">{paragraph}</p>;
+        })}
         {Boolean(message.sources?.length) && (
           <div className="space-y-1 border-t border-line pt-2 text-xs text-muted">
             <p className="font-semibold">Sources</p>
@@ -152,6 +162,17 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
     }
   }
 
+  function retryTraining() {
+    setLoadError("");
+    setRetry((value) => value + 1);
+  }
+
+  function handleComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void sendMessage(draft);
@@ -186,7 +207,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
       ) : loadError ? (
         <div className="space-y-2">
           <p role="alert" className="text-sm text-error">{loadError}</p>
-          <button type="button" className={secondaryButton} onClick={() => { setLoadError(""); setRetry((value) => value + 1); }}>Try again</button>
+          <button type="button" className={secondaryButton} onClick={retryTraining}>Try again</button>
         </div>
       ) : !training ? <p role="status" className="text-sm text-muted">Loading topic and chat history…</p> : (
         <section aria-label="AI Mentor" className="flex min-h-0 grow flex-col overflow-hidden rounded-md border border-line bg-panel">
@@ -212,12 +233,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
               <span className="sr-only">Message AI Mentor</span>
               <textarea rows={2} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask a question about this topic…"
                 className="w-full resize-none rounded-md border border-outline bg-canvas px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
-                }} />
+                onKeyDown={handleComposerKey} />
             </label>
             <button type="submit" className={primaryButton} disabled={!draft.trim() || sending}><Send size={16} aria-hidden="true" /> Send</button>
           </form>

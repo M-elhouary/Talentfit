@@ -1,9 +1,9 @@
 import { Link } from "react-router";
 import { useState } from "react";
-import type { FormEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
 import { InlineNotice } from "../../assets/components/InlineNotice";
-import { field, primaryButton, textLink } from "../../assets/components/ui";
+import { authFieldLabel, authPageFrame, field, primaryButton, textLink } from "../../assets/components/ui";
 import { authErrorMessage, signUp } from "../../services/api";
 
 export default function SignUp() {
@@ -13,6 +13,16 @@ export default function SignUp() {
   const [showTermsError, setShowTermsError] = useState(false);
   const [error, setError] = useState("");
   const [registeredEmail, setRegisteredEmail] = useState("");
+
+  function handleFormChange(event: FormEvent<HTMLFormElement>) {
+    setFormValid(event.currentTarget.matches(":valid"));
+  }
+
+  function handleTermsChange(event: ChangeEvent<HTMLInputElement>) {
+    const checked = event.currentTarget.checked;
+    setAcceptedTerms(checked);
+    if (checked) setShowTermsError(false);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +54,7 @@ export default function SignUp() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-lg px-6 py-12 lg:py-16">
+    <main className={authPageFrame}>
       <AuthCard>
         {registeredEmail ? (
           <div role="status">
@@ -63,24 +73,24 @@ export default function SignUp() {
             </div>
             <form
               onSubmit={handleSubmit}
-              onChange={(event) => setFormValid(event.currentTarget.matches(":valid"))}
+              onChange={handleFormChange}
               className="grid gap-4"
             >
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="grid gap-1.5 text-sm font-medium">
+                <label className={authFieldLabel}>
                   First name
                   <input className={field} name="firstName" autoComplete="given-name" required maxLength={100} />
                 </label>
-                <label className="grid gap-1.5 text-sm font-medium">
+                <label className={authFieldLabel}>
                   Last name
                   <input className={field} name="lastName" autoComplete="family-name" required maxLength={100} />
                 </label>
               </div>
-              <label className="grid gap-1.5 text-sm font-medium">
+              <label className={authFieldLabel}>
                 Email address
                 <input className={field} name="email" type="email" autoComplete="email" required />
               </label>
-              <label className="grid gap-1.5 text-sm font-medium">
+              <label className={authFieldLabel}>
                 Password
                 <input
                   className={field}
@@ -102,10 +112,7 @@ export default function SignUp() {
                     type="checkbox"
                     checked={acceptedTerms}
                     required
-                    onChange={(event) => {
-                      setAcceptedTerms(event.target.checked);
-                      if (event.target.checked) setShowTermsError(false);
-                    }}
+                    onChange={handleTermsChange}
                     onInvalid={() => setShowTermsError(true)}
                     aria-invalid={showTermsError || undefined}
                     aria-describedby={showTermsError ? "sign-up-terms-error" : undefined}

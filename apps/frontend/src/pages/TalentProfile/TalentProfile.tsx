@@ -3,87 +3,19 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
-import { card, field, secondaryButton, textLink } from "../../assets/components/ui";
+import { card, formAction, primaryFormAction, secondaryButton, secondaryFormAction, textLink } from "../../assets/components/ui";
 import {
   ApiRequestError, authErrorMessage, deleteTalentProfileMedia, getTalentProfile, hasTalentResume,
   saveTalentProfile, talentResumeUrl, uploadTalentProfileMedia, type ProfileMediaKind, type TalentProfileData,
 } from "../../services/api";
 import { availabilityOptions, parseAvailability } from "./availability";
+import { careerPaths, mediaFormats, profileLinks, validateMedia, type PendingMedia, type ResumeStatus } from "./profileFields";
+import ProfileEditor from "./ProfileEditor";
 import ResumePreview from "./ResumePreview";
-
-const careerPaths = [
-  ["FULLSTACK", "Full stack"], ["BACKEND", "Backend"], ["FRONTEND", "Frontend"],
-  ["SECURITY", "Security"], ["DEVOPS", "DevOps"], ["AI", "AI and machine learning"],
-];
-
-const profileField = field + " disabled:bg-inset disabled:text-muted";
-const profileLinks = [["github", "GitHub URL"], ["linkedin", "LinkedIn URL"], ["portfolio", "Portfolio URL"]] as const;
-
-const maxFileBytes = 5 * 1024 * 1024;
-const mediaFormats = {
-  avatar: {
-    label: "Profile picture",
-    allowed: "JPEG, PNG or WebP",
-    extensions: { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"], "image/webp": [".webp"] },
-  },
-  resume: { label: "Resume", allowed: "PDF", extensions: { "application/pdf": [".pdf"] } },
-};
-
-function mediaAccept(kind: ProfileMediaKind) {
-  const extensions = mediaFormats[kind].extensions;
-  return [...Object.keys(extensions), ...Object.values(extensions).flat()].join(",");
-}
-
-function validateMedia(kind: ProfileMediaKind, file: File) {
-  if (file.size === 0) return "The selected file is empty.";
-  if (file.size > maxFileBytes) return "File must be no larger than 5 MB.";
-
-  const { allowed, extensions } = mediaFormats[kind];
-  const name = file.name.toLowerCase();
-  const matchesFormat = Object.entries(extensions).some(([mime, suffixes]) =>
-    mime === file.type && suffixes.some((suffix: string) => name.endsWith(suffix)),
-  );
-  return matchesFormat ? "" : `Choose a ${allowed} file with a matching file extension.`;
-}
 
 type MediaAction = { kind: ProfileMediaKind } & (
   { status: "uploading"; percent: number | null } | { status: "confirming" | "deleting" }
 );
-
-type PendingMedia = Partial<Record<ProfileMediaKind, File | null>>;
-
-function PendingFileChange({ file, label, onUndo }: { file: File | null; label: string; onUndo: () => void }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-      <span className="min-w-0 wrap-anywhere">{file ? `Selected: ${file.name}` : "Will be removed when you save."}</span>
-      <button type="button" className={`${textLink} underline`} onClick={onUndo}>Undo {label} change</button>
-    </div>
-  );
-}
-
-function ChooseFile({ label, accept, hintId, disabled, onSelect }: {
-  label: string;
-  accept: string;
-  hintId: string;
-  disabled?: boolean;
-  onSelect: (file: File) => void;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-
-  return (
-    <>
-      <button type="button" disabled={disabled} aria-describedby={hintId} onClick={() => input.current?.click()}
-        className="w-fit rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white enabled:cursor-pointer enabled:hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
-        {label}
-      </button>
-      <input ref={input} type="file" accept={accept} disabled={disabled} hidden onChange={(event) => {
-        const file = event.currentTarget.files?.[0];
-        event.currentTarget.value = "";
-        if (file) onSelect(file);
-      }} />
-    </>
-  );
-}
 
 function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo?: string | null }) {
   const availability = parseAvailability(profile.availability);
@@ -159,7 +91,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
   const [saveError, setSaveError] = useState("");
   const [saveNotice, setSaveNotice] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [resume, setResume] = useState<"loading" | "present" | "missing" | "error">("loading");
+  const [resume, setResume] = useState<ResumeStatus>("loading");
   const [pendingMedia, setPendingMedia] = useState<PendingMedia>({});
   const [mediaAction, setMediaAction] = useState<MediaAction | null>(null);
   const saveRequest = useRef<AbortController | null>(null);
@@ -167,7 +99,6 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
   const [avatarVersion, setAvatarVersion] = useState(0);
   const avatarUrl = profile?.avatarUrl === undefined ? display?.photo : profile.avatarUrl;
   const photo = avatarUrl && avatarVersion ? `${avatarUrl}?v=${avatarVersion}` : avatarUrl;
-  const busy = saving;
 
   useEffect(() => () => {
     const request = saveRequest.current;
@@ -205,7 +136,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     setEditing(next);
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile || !editing || saveRequest.current) return;
     const fields = new FormData(event.currentTarget);
@@ -311,10 +242,55 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     setMediaAction(null);
   }
 
+  function retryProfile() {
+    setLoadError("");
+    setAttempt((value) => value + 1);
+  }
+
   const resumeActions = <>
     <button type="button" className={secondaryButton} onClick={() => setPreviewOpen(true)}>Preview PDF</button>
     <a href={talentResumeUrl(userId)} download="resume.pdf" className={secondaryButton}>Download PDF</a>
   </>;
+
+  function renderProfileBody() {
+    if (loadError) {
+      return (
+        <div role="alert" className="flex items-center justify-between gap-4 rounded-md bg-error-tint p-4 text-on-error-tint">
+          {loadError}
+          <button type="button" className={formAction + " border border-error/40"} onClick={retryProfile}>Retry</button>
+        </div>
+      );
+    }
+
+    if (!profile) return <p role="status" className="text-sm text-muted">Loading profile…</p>;
+
+    if (editing) {
+      return (
+        <ProfileEditor
+          profile={profile}
+          photo={photo}
+          resume={resume}
+          pendingMedia={pendingMedia}
+          saving={saving}
+          resumeActions={resumeActions}
+          onSave={saveProfile}
+          onMediaChange={stageMedia}
+        />
+      );
+    }
+
+    return (
+      <>
+        <ProfileOverview profile={profile} photo={photo} />
+        {resume === "present" && (
+          <section className={`${card} flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6`}>
+            <h2 className="text-title">Resume</h2>
+            <div className="flex flex-wrap gap-2">{resumeActions}</div>
+          </section>
+        )}
+      </>
+    );
+  }
 
   return (
     <main className="flex min-w-0 flex-col px-6 py-8 gap-8" tabIndex={-1}>
@@ -323,9 +299,9 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-headline">{editing ? "Edit Profile" : "My Profile"}</h1>
         {profile && (editing ? <div className="flex gap-2">
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 text-muted hover:bg-inset" onClick={() => setEditMode(false)} disabled={busy}>Cancel</button>
-          <button type="submit" form="talent-profile-form" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" disabled={busy}>{saving ? "Saving…" : "Save Changes"}</button>
-        </div> : <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => setEditMode(true)}><Pencil size={16} /> Edit Profile</button>)}
+          <button type="button" className={formAction + " text-muted hover:bg-inset"} onClick={() => setEditMode(false)} disabled={saving}>Cancel</button>
+          <button type="submit" form="talent-profile-form" className={primaryFormAction} disabled={saving}>{saving ? "Saving…" : "Save Changes"}</button>
+        </div> : <button type="button" className={secondaryFormAction} onClick={() => setEditMode(true)}><Pencil size={16} /> Edit Profile</button>)}
       </div>
       {mediaAction && <div className={`${card} fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-lg flex-wrap items-center gap-3 p-3`}>
         {mediaAction.status === "uploading" ? (
@@ -341,99 +317,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
           </>
         ) : <p role="status" className="text-sm">{mediaAction.status === "confirming" ? "Transfer complete. Waiting for TalentFit to confirm…" : `Removing ${mediaFormats[mediaAction.kind].label.toLowerCase()}…`}</p>}
       </div>}
-      {loadError ? <div role="alert" className="flex items-center justify-between gap-4 rounded-md bg-error-tint p-4 text-on-error-tint">
-        {loadError}<button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-error/40" onClick={() => { setLoadError(""); setAttempt(attempt + 1); }}>Retry</button>
-      </div> : !profile ? <p role="status" className="text-sm text-muted">Loading profile…</p> : !editing ? (
-        <>
-          <ProfileOverview profile={profile} photo={photo} />
-          {resume === "present" && <section className={`${card} flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6`}>
-            <h2 className="text-title">Resume</h2>
-            <div className="flex flex-wrap gap-2">{resumeActions}</div>
-          </section>}
-        </>
-      ) : (
-        <form id="talent-profile-form" onSubmit={save} onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement) {
-            event.preventDefault();
-          }
-        }} className="flex flex-col gap-8">
-          <fieldset disabled={busy} className="rounded-md border border-line bg-panel p-6 flex min-w-0 flex-col gap-6">
-            <h2 className="text-title">Personal Information</h2>
-            <div className="flex flex-wrap items-center gap-4">
-              <TalentAvatar name={`${profile.firstName} ${profile.lastName}`} avatarUrl={photo} size="large" />
-              <div className="flex min-w-0 flex-col items-start gap-2">
-                <p className="text-sm font-medium">Profile picture</p>
-                <ChooseFile label="Choose photo" accept={mediaAccept("avatar")} hintId="avatar-hint"
-                  onSelect={(file) => stageMedia("avatar", file)} />
-                <p id="avatar-hint" className="text-xs text-muted">JPEG, PNG or WebP up to 5 MB. Applied when you save.</p>
-                {profile.avatarUrl && pendingMedia.avatar !== null && <button type="button" className={secondaryButton} onClick={() => stageMedia("avatar", null)}>Remove photo</button>}
-                {pendingMedia.avatar !== undefined && <PendingFileChange file={pendingMedia.avatar} label="photo" onUndo={() => stageMedia("avatar", undefined)} />}
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">First name
-                <input name="firstName" defaultValue={profile.firstName} className={profileField} maxLength={100} required />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Last name
-                <input name="lastName" defaultValue={profile.lastName} className={profileField} maxLength={100} required />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Professional title
-                <input name="title" maxLength={100} defaultValue={profile.title ?? ""} className={profileField} />
-              </label>
-              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Location
-                <input name="location" maxLength={100} defaultValue={profile.location ?? ""} className={profileField} />
-              </label>
-              <div className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">
-                <label htmlFor="profile-availability">Availability</label>
-                <select id="profile-availability" name="availability" defaultValue={profile.availability ?? ""} className={profileField}>
-                  <option value="">Not specified</option>
-                  {Object.entries(availabilityOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </div>
-              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px] sm:col-span-2">Short biography
-                <textarea name="bio" rows={3} maxLength={1500} defaultValue={profile.bio ?? ""} className={profileField} />
-              </label>
-            </div>
-          </fieldset>
-          <fieldset disabled={busy} className="rounded-md border border-line bg-panel p-6 flex min-w-0 flex-col gap-6">
-            <h2 className="text-title">Professional Information</h2>
-            <div className="flex flex-col gap-4">
-              <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Technical skills
-                <input name="skills" className={profileField} defaultValue={profile.skills.join(", ")} placeholder="Separate skills with commas" />
-              </label>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Experience
-                  <input name="experience" maxLength={100} defaultValue={profile.experience ?? ""} className={profileField} />
-                </label>
-                <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Education
-                  <input name="education" maxLength={300} defaultValue={profile.education ?? ""} className={profileField} />
-                </label>
-                {profileLinks.map(([name, label]) => (
-                  <label key={name} className={`flex flex-col gap-1 text-xs font-medium tracking-[0.1px] ${name === "portfolio" ? "sm:col-span-2" : ""}`}>
-                    {label}
-                    <input type="url" name={name} maxLength={2048} defaultValue={profile[name] ?? ""} className={profileField} />
-                  </label>
-                ))}
-                <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Career path
-                  <select name="careerPath" defaultValue={profile.careerPath ?? ""} className={profileField}><option value="">Choose a career path</option>{careerPaths.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-                </label>
-              </div>
-              <div className="flex flex-col items-start gap-2 pt-2">
-                <p className="text-sm font-medium">Resume</p>
-                <ChooseFile label="Choose PDF" accept={mediaAccept("resume")} hintId="resume-hint" disabled={resume === "loading"}
-                  onSelect={(file) => stageMedia("resume", file)} />
-                <p id="resume-hint" className="text-xs text-muted">PDF up to 5 MB. Applied when you save.</p>
-                {resume === "error" && <p role="status" className="text-xs text-muted">Could not check for an existing resume.</p>}
-                {resume === "present" && pendingMedia.resume !== null && <div className="flex flex-wrap gap-2">
-                  {resumeActions}
-                  <button type="button" className={secondaryButton} onClick={() => stageMedia("resume", null)}>Remove resume</button>
-                </div>}
-                {pendingMedia.resume !== undefined && <PendingFileChange file={pendingMedia.resume} label="resume" onUndo={() => stageMedia("resume", undefined)} />}
-              </div>
-            </div>
-          </fieldset>
-        </form>
-      )}
+      {renderProfileBody()}
       {previewOpen && <ResumePreview userId={userId} onClose={() => setPreviewOpen(false)} />}
     </main>
   );

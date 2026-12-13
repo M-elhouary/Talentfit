@@ -115,7 +115,9 @@ export class ApiRequestError extends Error {
 
 function apiError(body: ErrorBody | null, status: number) {
   const issues = body?.error?.details?.map(({ field, message }) => {
-    const label = field === "firstName" ? "First name" : field === "lastName" ? "Last name" : field;
+    let label = field;
+    if (field === "firstName") label = "First name";
+    if (field === "lastName") label = "Last name";
     return `${label} ${message}.`;
   });
   const message = issues?.length ? issues.join(" ") : body?.error?.message;

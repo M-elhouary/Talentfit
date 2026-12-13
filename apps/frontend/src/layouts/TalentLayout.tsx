@@ -107,6 +107,19 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     setLocalReviews(reviewed);
   }
 
+  function retrySession() {
+    setSession({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  function returnFromPublicProfile() {
+    if (location.state?.fromTalent) {
+      navigate(-1);
+    } else {
+      navigate(talentRoutes.directory, { replace: true });
+    }
+  }
+
   if (session.status === "signed-out") return <Navigate to="/sign-in" replace />;
 
   return (
@@ -132,10 +145,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
           <main className={`${talentFrame} space-y-4 py-8`}>
             <h1 className="text-headline">Could not load your session</h1>
             <p role="alert" className="text-muted">{session.message}</p>
-            <button type="button" className={secondaryButton} onClick={() => {
-              setSession({ status: "loading" });
-              setAttempt((value) => value + 1);
-            }}>Try again</button>
+            <button type="button" className={secondaryButton} onClick={retrySession}>Try again</button>
           </main>
         )}
         {session.status === "ready" && (
@@ -158,10 +168,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
             )}
             {publicId && (
               <PublicTalentProfile key={publicId} talentId={publicId} canAddFriend={publicId.toLowerCase() !== session.id.toLowerCase()}
-                friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} onBack={() => {
-                  if (location.state?.fromTalent) navigate(-1);
-                  else navigate(talentRoutes.directory, { replace: true });
-                }} />
+                friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} onBack={returnFromPublicProfile} />
             )}
             {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} avatar={avatarUrl} localReviewed={localReviews.includes(topicId)} onLocalReview={saveLocalReview} />}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} onAvatarChange={setAvatarUrl} />}

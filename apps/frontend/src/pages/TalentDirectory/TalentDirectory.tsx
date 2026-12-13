@@ -117,14 +117,20 @@ function DirectoryResults({ query, availability, sort, grid, onClearFilters, onS
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    const timer = window.setTimeout(async () => {
+    const firstPage = request.cursor === null;
+
+    async function fetchPage() {
       try {
         const result = await searchTalentDirectory({ query, availability, sort, cursor: request.cursor }, signal);
         if (signal.aborted) return;
-        setPage((previous) => ({
-          ...result,
-          profiles: request.cursor === null ? result.profiles : [...previous.profiles, ...result.profiles],
-        }));
+        if (firstPage) {
+          setPage(result);
+        } else {
+          setPage((previous) => ({
+            ...result,
+            profiles: [...previous.profiles, ...result.profiles],
+          }));
+        }
       } catch (error) {
         if (signal.aborted) return;
         if (sort !== null && error instanceof ApiRequestError && error.status === 422 &&
@@ -136,7 +142,9 @@ function DirectoryResults({ query, availability, sort, grid, onClearFilters, onS
       } finally {
         if (!signal.aborted) setLoading(false);
       }
-    }, query && request.cursor === null ? 250 : 0);
+    }
+
+    const timer = window.setTimeout(fetchPage, query && firstPage ? 250 : 0);
     return () => {
       window.clearTimeout(timer);
       controller.abort();

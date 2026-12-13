@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
 import { InlineNotice } from "../../assets/components/InlineNotice";
-import { field, primaryButton, textLink } from "../../assets/components/ui";
+import { authFieldLabel, authPageFrame, field, primaryButton, textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { authErrorMessage, signIn } from "../../services/api";
 
@@ -32,18 +32,18 @@ export default function SignIn() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-lg px-6 py-12 lg:py-16">
+    <main className={authPageFrame}>
       <AuthCard>
         <div>
           <h1 className="text-headline">Sign in</h1>
           <p className="mt-2 text-sm leading-6 text-muted">Use the email address you verified when you created your account.</p>
         </div>
         <form onSubmit={handleSubmit} className="grid gap-4">
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className={authFieldLabel}>
             Email address
             <input className={field} name="email" type="email" autoComplete="email" required />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium">
+          <label className={authFieldLabel}>
             Password
             <input className={field} name="password" type="password" autoComplete="current-password" required />
           </label>

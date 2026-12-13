@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useState } from "react";
 import AuthCard from "../../assets/components/AuthCard";
-import { primaryButton, textLink } from "../../assets/components/ui";
+import { authPageFrame, primaryButton, textLink } from "../../assets/components/ui";
 import { authErrorMessage, verifyEmail } from "../../services/api";
 
 export default function VerifyEmail() {
@@ -28,7 +28,7 @@ export default function VerifyEmail() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-lg px-6 py-12 lg:py-16">
+    <main className={authPageFrame}>
       <AuthCard>
         {verified ? (
           <div role="status">
