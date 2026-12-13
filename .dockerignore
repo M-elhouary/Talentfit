@@ -87,3 +87,5 @@ Thumbs.db
  .cache/
  .parcel-cache/
  .node_repl_history
+
+.elk-snapshots/

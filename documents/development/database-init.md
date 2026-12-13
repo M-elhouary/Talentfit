@@ -16,7 +16,7 @@
 7. [Complete Startup Sequence (Step by Step)](#7-complete-startup-sequence-step-by-step)
 8. [First-Time Setup (Fresh Deploy)](#8-first-time-setup-fresh-deploy)
 9. [Routine Restarts](#9-routine-restarts)
-10. [Resetting the Database](#10-resetting-the-database)
+10. [Database recovery](#10-database-recovery)
 11. [Troubleshooting](#11-troubleshooting)
 12. [File Reference](#12-file-reference)
 
@@ -35,7 +35,7 @@ The database initialization has **two phases** that run in sequence:
 **Phase 2** creates/updates all application tables using Prisma's migration system.
 
 > [!IMPORTANT]
-> Both phases must complete successfully before the backend can serve requests. The backend's `depends_on: db: condition: service_healthy` in Compose ensures Phase 1 is done, but Phase 2 (Prisma migrations) must be triggered explicitly.
+> Both phases must complete successfully before the backend can serve requests. The backend's `depends_on: db: condition: service_healthy` in Compose ensures Phase 1 is done, and the backend startup command runs Phase 2 before serving requests.
 
 ---
 
@@ -341,185 +341,36 @@ This command:
 
 ### Running migrations in the Docker context
 
-**Option A — Exec into the running backend container:**
+The backend runs `prisma migrate deploy` before starting the server.
+To check the migration state, run
 
 ```bash
-# Development
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-
-# Production
-docker compose -f compose.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
+docker compose -p talentfit_prod -f compose.prod.yaml exec backend \
+  npx prisma migrate status --schema=apps/backend/prisma/schema.prisma
 ```
-
-**Option B — One-off container (recommended for CI/CD):**
-
-```bash
-docker compose -p talentfit_dev -f compose.dev.yaml run --rm backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-```
-
-**Option C — Integrate into backend Dockerfile CMD (automated startup):**
-
-To make migrations run automatically before the server starts, modify the backend startup command. See [Section 7](#7-complete-startup-sequence-step-by-step) below.
-
----
 
 ## 7. Complete Startup Sequence (Step by Step)
 
-### Development Environment
-
-```bash
-# 1. Configure shared Compose settings and backend credentials
-cp .env.example .env
-cp apps/backend/.env.example apps/backend/.env
-# Set real passwords in apps/backend/.env
-
-# 2. Start all services (builds images on first run)
-docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
-
-# 3. Wait for db to be healthy (--wait handles this, but to verify manually):
-docker compose -p talentfit_dev -f compose.dev.yaml ps
-# Look for: data_base_dev ... healthy
-
-# 4. Run Prisma migrations to create application tables
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-
-# 5. Verify the API is working
-curl -i http://localhost:8081/api/health
-```
-
-### Production Environment
-
-```bash
-# 1. Ensure .env and apps/backend/.env are configured with strong passwords
-# 2. Start services
-docker compose -f compose.prod.yaml up -d --build --wait
-
-# 3. Run migrations
-docker compose -f compose.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-
-# 4. Verify
-curl -i http://localhost:8080/api/health
-```
-
-### Automated Startup (Optional — for CI/CD or deployment scripts)
-
-Create a startup wrapper script or modify the Docker CMD to run migrations before starting the server. Example startup script:
-
-**`infrastructure/scripts/backend-entrypoint.sh`:**
-
-```bash
-#!/bin/sh
-set -e
-
-echo "Running Prisma migrations..."
-npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-
-echo "Starting backend server..."
-exec "$@"
-```
-
-Then in the production Dockerfile, change the CMD to:
-
-```dockerfile
-COPY --chown=node:node infrastructure/scripts/backend-entrypoint.sh /app/entrypoint.sh
-ENTRYPOINT ["/app/entrypoint.sh"]
-CMD ["node", "apps/backend/dist/server.js"]
-```
-
-> [!TIP]
-> For development, this automation is less important since you can just `exec` into the container. For production/staging/CI, automating migrations in the startup sequence prevents forgotten deploys.
-
----
+1. Compose starts PostgreSQL with the persistent database volume.
+2. The entrypoint initializes roles and permissions.
+3. The backend waits for database health and applies pending migrations.
+4. The backend starts the compiled server.
 
 ## 8. First-Time Setup (Fresh Deploy)
 
-When deploying to a new environment with no existing database:
-
-```bash
-# 1. Configure environment
-cp .env.example .env
-cp apps/backend/.env.example apps/backend/.env
-# Edit apps/backend/.env with real passwords:
-#   POSTGRES_PASSWORD=<openssl rand -hex 32>
-#   APP_DB_PASSWORD=<openssl rand -hex 32>
-
-# 2. Start the database first
-docker compose -p talentfit_dev -f compose.dev.yaml up -d db
-# Wait for it to be healthy
-docker compose -p talentfit_dev -f compose.dev.yaml ps
-
-# 3. Check the init scripts ran successfully
-docker compose -p talentfit_dev -f compose.dev.yaml logs db
-# You should see:
-#   Starting PostgreSQL...
-#   PostgreSQL is ready!
-#   Running initialization scripts...
-#   Creating database role transcendence_api if not exists...
-#   Granting permissions...
-#   Database initialization complete!
-#   Processing /docker-entrypoint-initdb.d/00-init.sql...
-#   Initialization scripts completed!
-
-# 4. Start the rest of the services
-docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
-
-# 5. Run Prisma migrations
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-
-# 6. Verify tables were created
-docker compose -p talentfit_dev -f compose.dev.yaml exec db \
-  psql -U transcendence_api -d transcendence -c '\dt'
-# You should see: users, sessions, talent_profiles, company_profiles,
-# organizations, organization_members, files, labs, lab_versions,
-# workspace_templates, workspaces, opportunities, _prisma_migrations
-```
-
----
+Follow the [production deployment guide](../../README.md#production-deployment)
+to configure credentials. Run `make prod-app-up` for the application or
+`make prod-up` to include monitoring and ELK. Check `make prod-ps` and
+`docker compose -p talentfit_prod -f compose.prod.yaml logs db`.
 
 ## 9. Routine Restarts
 
-On subsequent starts (database volume already exists):
+Run `make prod-up` to rebuild and start the stack with its existing volumes.
 
-```bash
-# Start everything — init scripts re-run automatically (idempotent)
-docker compose -p talentfit_dev -f compose.dev.yaml up -d --wait
+## 10. Database recovery
 
-# If there are new migrations (after a git pull), apply them:
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-```
-
-> [!NOTE]
-> The Postgres init scripts (Phase 1) run on **every** container start thanks to the custom entrypoint. This is safe because they are idempotent. Prisma migrations (Phase 2) also skip already-applied migrations, so running `migrate deploy` multiple times is safe.
-
----
-
-## 10. Resetting the Database
-
-To completely wipe and start fresh:
-
-```bash
-# Stop everything and delete the database volume
-docker compose -p talentfit_dev -f compose.dev.yaml down -v
-
-# Start fresh
-docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
-
-# Re-run migrations
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-```
-
-> [!CAUTION]
-> `down -v` deletes **all data** in the database volume. Only use this in development or when you intentionally need a clean slate.
-
----
+Keep verified PostgreSQL backups before migrations. Avoid volume cleanup
+commands on production. Elasticsearch snapshots cover logs only.
 
 ## 11. Troubleshooting
 
@@ -529,7 +380,7 @@ docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
 
 ```bash
 # Check init script output
-docker compose -p talentfit_dev -f compose.dev.yaml logs db
+docker compose -p talentfit_prod -f compose.prod.yaml logs db
 ```
 
 **Common causes:**
@@ -542,7 +393,7 @@ docker compose -p talentfit_dev -f compose.dev.yaml logs db
 
 ```bash
 # Check what migrations are pending
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
+docker compose -p talentfit_prod -f compose.prod.yaml exec backend \
   npx prisma migrate status --schema=apps/backend/prisma/schema.prisma
 ```
 
@@ -555,11 +406,11 @@ docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
 
 ```bash
 # Verify the app role can connect
-docker compose -p talentfit_dev -f compose.dev.yaml exec db \
+docker compose -p talentfit_prod -f compose.prod.yaml exec db \
   psql -U transcendence_api -d transcendence -c 'SELECT current_user, current_database();'
 
 # If that fails, check with the admin user
-docker compose -p talentfit_dev -f compose.dev.yaml exec db \
+docker compose -p talentfit_prod -f compose.prod.yaml exec db \
   psql -U postgres -d transcendence -c "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname = 'transcendence_api';"
 ```
 
@@ -576,7 +427,7 @@ connections and the healthcheck.
 POSTGRES_PORT=5432        # container / Docker-network port, keep as is
 POSTGRES_HOST_PORT=5433   # host port, free on your machine
 
-make dev-down && make dev-up
+make prod-up
 ```
 
 Alternatively, stop the local Postgres (`sudo systemctl stop postgresql`) and
@@ -595,37 +446,4 @@ leave `POSTGRES_HOST_PORT=5432`.
 | [`apps/backend/prisma/migrations/`](../../apps/backend/prisma/migrations/) | DB/Backend | Versioned SQL migration files | Applied by `prisma migrate deploy` |
 | [`.env.example`](../../.env.example) | Shared | Template for Compose-wide settings | Reference only |
 | [`apps/backend/.env.example`](../../apps/backend/.env.example) | Backend | Template for database and backend settings | Reference only |
-| [`compose.dev.yaml`](../../compose.dev.yaml) | Infra | Development Docker Compose — wires volumes and env vars | `docker compose up` |
 | [`compose.prod.yaml`](../../compose.prod.yaml) | Infra | Production Docker Compose | `docker compose up` |
-
----
-
-## Quick Reference Card
-
-```bash
-# ─── DEVELOPMENT ───────────────────────────────────────────────
-# First time
-cp .env.example .env                          # Configure shared Compose settings
-cp apps/backend/.env.example apps/backend/.env # Configure database credentials
-docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-
-# After git pull (new migrations)
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-
-# Check db logs
-docker compose -p talentfit_dev -f compose.dev.yaml logs db
-
-# Reset database
-docker compose -p talentfit_dev -f compose.dev.yaml down -v
-docker compose -p talentfit_dev -f compose.dev.yaml up -d --build --wait
-docker compose -p talentfit_dev -f compose.dev.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-
-# ─── PRODUCTION ────────────────────────────────────────────────
-docker compose -f compose.yaml up -d --build --wait
-docker compose -f compose.yaml exec backend \
-  npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
-```

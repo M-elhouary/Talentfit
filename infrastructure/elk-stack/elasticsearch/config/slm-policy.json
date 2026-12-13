@@ -1,0 +1,16 @@
+{
+  "schedule": "0 0 2 * * ?",
+  "name": "<talentfit-logs-{now/d}>",
+  "repository": "talentfit",
+  "config": {
+    "indices": [
+      "logstash-*"
+    ],
+    "include_global_state": false
+  },
+  "retention": {
+    "expire_after": "30d",
+    "min_count": 7,
+    "max_count": 30
+  }
+}

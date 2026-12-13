@@ -77,16 +77,7 @@ The setup service:
 
 #### Makefile integration
 
-The root Makefile supports development and production ELK lifecycle commands:
-
-- `make dev-elk-up`
-- `make dev-elk-down`
-- `make dev-elk-logs`
-- `make dev-elk-ps`
-- `make dev-elk-net`
-- `make dev-elk-v`
-- `make dev-elk-clean`
-- Matching `prod-elk-*` targets
+Use `make prod-elk-up`, `make prod-elk-down`, `make prod-elk-logs` and `make prod-elk-ps` to manage ELK.
 
 Full-stack targets also combine application, monitoring, and ELK Compose files.
 
@@ -150,7 +141,7 @@ common fields for the application, PostgreSQL, and Redis indices.
 
 | Area | Current state | Remaining work |
 |---|---|---|
-| Elasticsearch config | Single-node security and nginx/service index templates are present | Mount snapshot storage, add disk watermarks, validate SSL decision and production settings |
+| Elasticsearch config | Single-node security and nginx/service index templates are present | Add disk watermarks, validate SSL decision and production settings |
 | Logstash config | Nginx, PostgreSQL, Redis, AI, backend, and frontend pipelines are present | Validate runtime and ingestion, add redaction, and consider reducing duplicate Docker log reads |
 | Kibana config | Server and Elasticsearch endpoint settings are in `kibana.yml`; credentials remain in Compose environment | Provision dashboards/data views |
 | Nginx logging | Access/error files are mounted and tagged | Generate and parse a consistent JSON access log |
@@ -162,7 +153,6 @@ common fields for the application, PostgreSQL, and Redis indices.
 - Secret redaction in Logstash
 - General application log parsing
 - Kibana dashboards and saved objects
-- Elasticsearch snapshot repository volume
 - Disk watermark configuration
 - End-to-end ingestion evidence
 - Logstash or Elasticsearch startup health evidence
@@ -198,11 +188,22 @@ file reads; consider consolidating the application pipelines if log volume grows
 Browser-side frontend console messages are not collected; this pipeline covers
 the frontend container's stdout and stderr only.
 
-### Elasticsearch snapshot path is unresolved
+### Log retention and snapshots
 
-[`elasticsearch.yml`](/home/l3aks/github/Talentfit/infrastructure/elk-stack/elasticsearch/config/elasticsearch.yml)
-defines `/mnt/snapshot` as a repository path, but no matching volume or bind mount
-is declared in Compose. Snapshot operations cannot be considered ready.
+The shared template applies the `talentfit-logs` lifecycle policy to new indices.
+After 30 days from index creation, Elasticsearch waits for a successful
+`talentfit-daily` snapshot before deleting the index. Existing indices keep
+their current lifecycle settings.
+
+The daily policy runs at 02:00 UTC and snapshots `logstash-*` without global
+cluster state. Snapshots expire after 30 days, with a minimum of seven and a
+maximum of 30 successful snapshots. In Kibana, use **Stack Management →
+Snapshot and Restore** to check the policy, run it manually or restore an index.
+
+The Make targets create `.elk-snapshots/<compose-project>/` on the Docker host.
+The Elasticsearch container needs write access as UID 1000. This local repository
+survives Compose volume cleanup but shares the host's failure risk. Use separate
+storage for protection against host loss.
 
 ### Nginx parsing is fragile
 
@@ -261,7 +262,7 @@ The project has three application areas:
 
 ### Infrastructure implemented
 
-- Development and production Docker Compose files
+- Production Docker Compose files
 - PostgreSQL, Redis, Mailpit, frontend, backend, and AI service definitions
 - Reverse proxy configuration
 - Docker health checks and log rotation
@@ -284,7 +285,7 @@ snapshot and should be updated after the stack is started and validated.
 | Frontend core pages | Implemented |
 | Backend core/authentication | Implemented |
 | AI RAG service | Implemented |
-| Docker development/production setup | Implemented |
+| Production Docker setup | Implemented |
 | Prometheus/Grafana monitoring | Implemented |
 | ELK Compose foundation | Implemented |
 | Nginx log pipeline | Partial |
@@ -297,7 +298,7 @@ snapshot and should be updated after the stack is started and validated.
 
 1. Add `.env` values for `STACK_VERSION`, `ELASTIC_PASSWORD`, and
   `KIBANA_PASSWORD`.
-2. Start Elasticsearch with `make dev-elk-up`.
+2. Start Elasticsearch with `make prod-elk-up`.
 3. Verify setup, Elasticsearch, Logstash, and Kibana container health.
 4. Create Kibana data views and dashboards for the service indices.
 5. Recreate the application containers so Docker log records include the
@@ -305,7 +306,7 @@ snapshot and should be updated after the stack is started and validated.
 6. Replace or supplement nginx text parsing with JSON access logs.
 7. Add structured JSON logging to backend and AI services, with a shared schema.
 8. Add secret redaction and verify parsing for application JSON logs.
-9. Mount an Elasticsearch snapshot volume and enable disk watermarks.
+9. Enable disk watermarks.
 10. Create Kibana data views and dashboards for nginx and service indices, then
   capture end-to-end ingestion evidence.
 
@@ -316,13 +317,13 @@ snapshot and should be updated after the stack is started and validated.
 docker compose -f infrastructure/elk-stack/compose.elk.yml config --quiet
 
 # Start the ELK stack
-make dev-elk-up
+make prod-elk-up
 
 # Check container state
-make dev-elk-ps
+make prod-elk-ps
 
 # Check service logs
-make dev-elk-logs
+make prod-elk-logs
 
 # Check Elasticsearch
 curl -u "elastic:${ELASTIC_PASSWORD}" http://127.0.0.1:9200
