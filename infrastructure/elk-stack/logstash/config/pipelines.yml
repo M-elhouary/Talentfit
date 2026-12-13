@@ -1,10 +1,4 @@
-- pipeline.id: nginx-logs
-  path.config: "/usr/share/logstash/pipeline/nginx/*.conf"
-
-- pipeline.id: postgres-logs
-  path.config: "/usr/share/logstash/pipeline/postgres/*.conf"
-
 - pipeline.id: service-logs
-  path.config: "/usr/share/logstash/pipeline/services/*.conf"
+  path.config: "/usr/share/logstash/pipeline/**/*.conf"
   queue.type: persisted
   queue.max_bytes: 128mb

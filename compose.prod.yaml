@@ -1,4 +1,24 @@
 services:
+  # Prepare named volumes before writers start. Node and Logstash use UID/GID 1000.
+  log-init:
+    image: redis:7-alpine
+    network_mode: none
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        chown 1000:1000 /logs/backend
+        chgrp 1000 /logs/ai-service /logs/ai-gateway
+        chmod 2750 /logs/backend /logs/ai-service /logs/ai-gateway
+        # Redis defaults to owner-only files. Preserve any existing log contents.
+        touch /logs/redis/redis.log
+        chown redis:1000 /logs/redis/redis.log
+        chmod 0640 /logs/redis/redis.log
+    volumes:
+      - backend_logs:/logs/backend
+      - ai_service_logs:/logs/ai-service
+      - ai_gateway_logs:/logs/ai-gateway
+      - redis_logs:/logs/redis
+
   frontend:
     build:
       context: .
@@ -62,6 +82,10 @@ services:
       talentfit_service: ai-service
     env_file:
       - ./apps/ai-service/.env
+    environment:
+      LOG_FILE: /var/log/talentfit/ai-service/ai-service.log
+    volumes:
+      - ai_service_logs:/var/log/talentfit/ai-service
     init: true
     logging:
       driver: json-file
@@ -81,6 +105,8 @@ services:
       start_period: 10s
     restart: unless-stopped
     depends_on:
+      log-init:
+        condition: service_completed_successfully
       ollama:
         condition: service_healthy
     networks:
@@ -98,8 +124,10 @@ services:
       - ./apps/backend/.env
     environment:
       MEDIA_STORAGE_DIR: /app/uploads
+      LOG_FILE: /var/log/talentfit/backend/backend.log
     volumes:
       - backend_uploads:/app/uploads
+      - backend_logs:/var/log/talentfit/backend
     init: true
     logging:
       driver: json-file
@@ -108,6 +136,8 @@ services:
         max-file: "3"
         labels: "talentfit_service"
     depends_on:
+      log-init:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -141,7 +171,7 @@ services:
       - -c
       - logging_collector=on
       - -c
-      - log_destination=stderr
+      - log_destination=jsonlog
       - -c
       - log_directory=/var/log/postgresql
       - -c
@@ -154,6 +184,8 @@ services:
       - log_file_mode=0644
       - -c
       - timezone=UTC
+      - -c
+      - log_timezone=UTC
       - -c
       - log_connections=on
       - -c
@@ -198,6 +230,9 @@ services:
     volumes:
       - redis_data:/data
       - redis_logs:/data/logs
+    depends_on:
+      log-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -220,6 +255,10 @@ services:
       talentfit_service: ai-gateway
     env_file:
       - ./apps/ai-gateway/.env
+    environment:
+      LOG_FILE: /var/log/talentfit/ai-gateway/ai-gateway.log
+    volumes:
+      - ai_gateway_logs:/var/log/talentfit/ai-gateway
     init: true
     logging:
       driver: json-file
@@ -231,6 +270,8 @@ services:
     mem_limit: 512m
     cpus: "0.5"
     depends_on:
+      log-init:
+        condition: service_completed_successfully
       ai-service:
         condition: service_healthy
       redis:
@@ -270,10 +311,13 @@ networks:
 
 volumes:
   backend_uploads:
+  backend_logs:
   postgres_data:
   redis_data:
   postgres_logs:
   redis_logs:
+  ai_service_logs:
+  ai_gateway_logs:
   nginx_certs:
   logstash_nginx_logs:
   ollama_data:

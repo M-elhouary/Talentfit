@@ -285,12 +285,7 @@ It:
 4. Exposes port `8000`.
 5. Starts the service with Python.
 
-The AI service was added to both:
-
-- [compose.dev.yaml](../../compose.dev.yaml)
-- [compose.yaml](../../compose.yaml)
-
-In development it is available on `127.0.0.1:8000`. In production Compose it is internal-only through the Docker network and is not published directly to the host.
+The AI service runs on the internal Docker network in [compose.prod.yaml](../../compose.prod.yaml).
 
 The root [.env.example](../../.env.example) now documents the OpenRouter variables. The real `.env` file remains ignored by Git.
 

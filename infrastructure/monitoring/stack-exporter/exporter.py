@@ -26,8 +26,7 @@ from prometheus_client import Counter, Gauge, Histogram, start_http_server
 # ==========================================
 # 0. CONFIG (override with environment variables)
 # ==========================================
-# Dev container is called "nginx"; in prod nginx lives in the "frontend" service.
-NGINX_HOST = os.getenv("NGINX_HOST", "nginx")
+NGINX_HOST = os.getenv("NGINX_HOST", "frontend")
 AI_LISTENER_PORT = os.getenv("AI_LISTENER_PORT", "8082")  # nginx listener that proxies to ai-service
 SYSLOG_PORT = int(os.getenv("SYSLOG_PORT", "5140"))
 METRICS_PORT = int(os.getenv("METRICS_PORT", "9100"))

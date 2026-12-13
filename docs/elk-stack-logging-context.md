@@ -1,13 +1,13 @@
 # Talentfit — ELK Stack & Logging Context Report
 
-*Inspected: `infrastructure/elk-stack/`, root `.env` (secrets redacted), `compose.dev.yaml` / `compose.prod.yaml`, `infrastructure/monitoring/`, docs. All passwords/tokens redacted.*
+*Inspected: `infrastructure/elk-stack/`, root `.env` (secrets redacted), `compose.prod.yaml`, `infrastructure/monitoring/`, docs. All passwords/tokens redacted.*
 *Purpose: full context for building Kibana Data Views and Dashboards. No files were modified during inspection.*
 
 ---
 
 ## 1. Container & Service Setup
 
-**File:** `infrastructure/elk-stack/compose.elk.yml` — merged with `compose.dev.yaml` or `compose.prod.yaml` (plus monitoring) via Makefile into single compose projects `talentfit_dev` / `talentfit_prod`. Versions come from root `.env`: `STACK_VERSION=9.0.0`. All host ports are loopback-only.
+**File:** `infrastructure/elk-stack/compose.elk.yml` — merged with `compose.prod.yaml` (plus monitoring) via Makefile into the `talentfit_prod` Compose project. Versions come from root `.env`: `STACK_VERSION=9.0.0`. All host ports are loopback-only.
 
 ```yaml
 # infrastructure/elk-stack/compose.elk.yml (secrets redacted)
@@ -99,9 +99,9 @@ volumes:
 
 **Key architectural note:** the ELK services live only on the private `elk` network — log collection happens **out-of-band** via (a) shared named volumes for nginx/postgres/redis log files and (b) a read-only bind mount of the host's Docker JSON log directory. No Beats, no network shipping to Logstash (ports 5044/5000 are published but no pipeline currently has those inputs).
 
-**Makefile entry points:** `make dev-up` / `make prod-up` run `elasticsearch` first, then `--profile init up --force-recreate --no-deps setup`, then the full `up --build -d --wait`. Per-layer: `make dev-elk-up|down|clean|logs|ps|net|v` and `prod-elk-*`.
+**Makefile entry points**
 
-> ⚠️ `container_name` is fixed for all ELK containers, so only **one** project's ELK (dev *or* prod) can actually run at a time; the currently running set belonged to `talentfit_prod` at inspection time.
+Use `make prod-up` for the full stack or `make prod-elk-up` for ELK alone.
 
 ---
 
@@ -544,7 +544,7 @@ Auth comes from compose env: `kibana_system` + `${KIBANA_PASSWORD}` (redacted; s
 
 | Source | Producer config | Shared volume | File(s) Logstash tails |
 |---|---|---|---|
-| nginx (dev `reverse-proxy` container / prod `frontend` container) | `access_log /var/log/nginx/access_nginx.log;` + `error_log /var/log/nginx/error_nginx.log;` (default **combined** format, not JSON) | `logstash_nginx_logs` → `/var/log/nginx` (ro in logstash) | `access_nginx.log`, `error_nginx.log` |
+| nginx (`frontend` container) | `access_log /var/log/nginx/access_nginx.log;` + `error_log /var/log/nginx/error_nginx.log;` (default **combined** format, not JSON) | `logstash_nginx_logs` → `/var/log/nginx` (ro in logstash) | `access_nginx.log`, `error_nginx.log` |
 | PostgreSQL (`db` service) | `logging_collector=on`, `log_destination=stderr`, `log_directory=/var/log/postgresql`, daily + 100MB rotation, `log_file_mode=0644`, `timezone=UTC`, connection/disconnection logging on | `postgres_logs` → `/var/log/postgresql` (ro in logstash) | `postgresql-YYYY-MM-DD_HHMMSS.log` |
 | Redis | `redis-server --appendonly yes --logfile /data/logs/redis.log` | `redis_logs` → `/var/log/redis` (ro in logstash) | `redis.log` |
 
@@ -601,7 +601,7 @@ The prod nginx HTTPS server also logs in parallel to `syslog:server=stack-export
 ## 5. Existing Setup & Documented Goals
 
 **Setup automation**
-- `setup` service (compose `profiles: [init]`) waits for ES, installs `service-logs-template`, removes legacy `nginx-template`, resets `kibana_system` and `logstash_system` passwords. Run via `make dev-up`/`prod-up` (or `make dev-elk-up`: `up -d elasticsearch` → `--profile init up --force-recreate --no-deps setup` → `up -d --wait`).
+- The setup service installs the repository, snapshot policy, retention policy, index template and service credentials.
 - Pre-configured index: only `logstash-postgres-v3-*` existed live at inspection (today: 1,650 docs, green, 1 shard/0 replicas — template applied). **No ILM policies, no data streams, no snapshot repo** exist.
 
 **Docs**

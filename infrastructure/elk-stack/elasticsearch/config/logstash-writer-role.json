@@ -1,0 +1,16 @@
+{
+  "cluster": [
+    "monitor"
+  ],
+  "indices": [
+    {
+      "names": [
+        "logstash-*"
+      ],
+      "privileges": [
+        "auto_configure",
+        "index"
+      ]
+    }
+  ]
+}

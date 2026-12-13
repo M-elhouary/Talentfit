@@ -255,10 +255,7 @@ https://localhost:8443/api/health/ready/
    The former production-domain configuration (forwarded-proto handling and
    `server_name`) is not restored. A separate `nginx.prod.conf` is recommended
    so local and production deployments do not overwrite each other.
-2. **Development Compose.** `compose.dev.yaml` remains HTTP-only on `:8081` using
-   `nginx.dev.conf`. If HTTPS is wanted in development, it needs the same volume,
-   script, and port mappings.
-3. **Certificate rotation.** Certificates are valid for 365 days and only regenerated when
+2. **Certificate rotation.** Certificates are valid for 365 days and only regenerated when
    the volume is removed. Rotation is manual.
-4. **Trusted local CA.** Browsers will warn until the certificate is trusted or replaced by
+3. **Trusted local CA.** Browsers will warn until the certificate is trusted or replaced by
    one signed by a locally trusted CA (e.g. `mkcert`).

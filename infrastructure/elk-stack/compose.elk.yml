@@ -4,14 +4,16 @@ services:
     container_name: elasticsearch
     environment:
       - discovery.type=single-node
+      - path.repo=/mnt/snapshot
       - xpack.security.enabled=true
       - xpack.security.http.ssl.enabled=false
-      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}
       - ES_JAVA_OPTS=-Xms1g -Xmx1g
     ports:
       - "127.0.0.1:9200:9200"
     volumes:
       - es_data:/usr/share/elasticsearch/data
+      - ./.elk-snapshots/${COMPOSE_PROJECT_NAME}:/mnt/snapshot:Z
     networks:
       - elk
     restart: unless-stopped
@@ -22,12 +24,11 @@ services:
     container_name: logstash
     environment:
       - LS_JAVA_OPTS=-Xms512m -Xmx512m
-      - ELASTICSEARCH_USERNAME=elastic
-      - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD}
-    ports:
-      - "127.0.0.1:5044:5044"
-      - "127.0.0.1:5000:5000/tcp"
-      - "127.0.0.1:5000:5000/udp"
+      - ELASTICSEARCH_USERNAME=logstash_writer
+      - ELASTICSEARCH_PASSWORD=${LOGSTASH_PASSWORD:?LOGSTASH_PASSWORD is required}
+    depends_on:
+      setup:
+        condition: service_completed_successfully
     volumes:
       - ./infrastructure/elk-stack/logstash/pipeline:/usr/share/logstash/pipeline:ro
       - ./infrastructure/elk-stack/logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
@@ -36,7 +37,6 @@ services:
       - logstash_nginx_logs:/var/log/nginx:ro
       - postgres_logs:/var/log/postgresql:ro
       - backend_logs:/var/log/talentfit/backend:ro
-      - frontend_logs:/var/log/talentfit/frontend:ro
       - ai_service_logs:/var/log/talentfit/ai-service:ro
       - ai_gateway_logs:/var/log/talentfit/ai-gateway:ro
       - redis_logs:/var/log/talentfit/redis:ro
@@ -53,24 +53,18 @@ services:
 
 # for initial setup and configuration
   setup:
-    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+    build: ./infrastructure/elk-stack/setup
     container_name: elk-setup
-    command: ["bash", "/usr/local/bin/elk-setup"]
     environment:
       - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}
       - KIBANA_PASSWORD=${KIBANA_PASSWORD:?KIBANA_PASSWORD is required}
+      - LOGSTASH_PASSWORD=${LOGSTASH_PASSWORD:?LOGSTASH_PASSWORD is required}
+    entrypoint: ["bash", "/usr/local/bin/elk-setup.sh"]
     volumes:
-      - ./infrastructure/elk-stack/elasticsearch/config/service-logs-template.json:/usr/share/elasticsearch/config/service-logs-template.json:ro
-      - type: bind
-        source: ./infrastructure/elk-stack/script/elk-setup.sh
-        target: /usr/local/bin/elk-setup
-        read_only: true
-        bind:
-          create_host_path: false
+      - ./infrastructure/elk-stack/elasticsearch/config:/etc/elk-setup:ro
+      - ./infrastructure/elk-stack/setup/setup.sh:/usr/local/bin/elk-setup.sh:ro
     depends_on:
       - elasticsearch
-    profiles:
-      - init
     networks:
       - elk
     restart: "no"
@@ -81,7 +75,10 @@ services:
     container_name: kibana
     environment:
       - ELASTICSEARCH_USERNAME=kibana_system
-      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
+      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD:?KIBANA_PASSWORD is required}
+    depends_on:
+      setup:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:5601:5601"
     volumes:
@@ -93,7 +90,7 @@ services:
 
   kibana-setup:
     image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
-    command: ["bash", "/usr/local/bin/kibana-setup"]
+    entrypoint: ["bash", "/usr/local/bin/kibana-setup"]
     environment:
       - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}
     volumes:
@@ -110,7 +107,6 @@ services:
       - elk
     restart: "no"
 
-
 networks:
   elk:
     driver: bridge
@@ -123,7 +119,6 @@ volumes:
   logstash_nginx_logs:
   postgres_logs:
   backend_logs:
-  frontend_logs:
   ai_service_logs:
   ai_gateway_logs:
   redis_logs:

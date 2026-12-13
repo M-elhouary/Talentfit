@@ -5,10 +5,23 @@ kibana_url=http://kibana:5601
 dashboard_export=/usr/share/kibana/talentfit-log-overview.ndjson
 
 echo 'Waiting for Kibana...'
-curl --fail --silent --show-error --max-time 10 \
+if ! error=$(curl --fail --silent --max-time 10 \
   --retry 40 --retry-delay 3 --retry-max-time 120 --retry-all-errors \
   --user "elastic:${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}" \
-  "$kibana_url/api/status" >/dev/null
+  --output /dev/null --write-out '%{errormsg}' "$kibana_url/api/status"); then
+  echo "Kibana readiness check failed after retries: $error" >&2
+  exit 1
+fi
+
+# Preserve dashboard edits on subsequent starts.
+status=$(curl -sS --max-time 10 --user "elastic:$ELASTIC_PASSWORD" \
+  -o /dev/null -w '%{http_code}' \
+  "$kibana_url/api/saved_objects/dashboard/talentfit-log-overview")
+case "$status" in
+  200) echo "TalentFit dashboard already installed."; exit 0 ;;
+  404) ;;
+  *) echo "Dashboard lookup failed (HTTP $status)" >&2; exit 1 ;;
+esac
 
 curl --fail-with-body --silent --show-error --max-time 60 \
   --user "elastic:$ELASTIC_PASSWORD" \

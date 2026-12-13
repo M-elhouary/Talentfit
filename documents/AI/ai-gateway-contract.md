@@ -201,7 +201,7 @@ The gateway must **never** leak API keys, database credentials, provider interna
 ## 10. Definition of done (integration ready)
 
 - [ ] `apps/ai-gateway/` exists with FastAPI, auth, rate limiting, proxy, health check
-- [ ] `ai-gateway` service added to `compose.dev.yaml` and `compose.prod.yaml`
+- [ ] `ai-gateway` service added to `compose.prod.yaml`
 - [ ] Nginx route `/api/ai/` → `ai-gateway:8003` added to dev and prod configs
 - [ ] Gateway reaches `ai-service:8000` and Redis on Docker network
 - [ ] `GET /health` returns OK
