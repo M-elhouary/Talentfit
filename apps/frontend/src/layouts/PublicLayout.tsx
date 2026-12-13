@@ -1,5 +1,5 @@
 import { Link, Navigate } from "react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LegalFooter, LegalLinks } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
@@ -29,6 +29,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
   const checkingSession = (isHome || Boolean(routeAccess)) && user === undefined;
+  const layout = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,6 +42,27 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
       });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!isHome || checkingSession || !layout.current) return;
+    const items = layout.current.querySelectorAll("[data-home-reveal='pending']");
+
+    if (typeof IntersectionObserver === "undefined") {
+      items.forEach((item) => item.removeAttribute("data-home-reveal"));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.setAttribute("data-home-reveal", "visible");
+        observer.unobserve(entry.target);
+      }
+    });
+
+    items.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, [isHome, checkingSession]);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -67,11 +89,15 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
   if (routeAccess === "not-found") return content;
 
   return (
-    <div data-public-layout id={isHome ? "top" : undefined} className="flex min-h-dvh flex-col [&>footer]:mt-auto">
+    <div ref={layout} data-public-layout id={isHome ? "top" : undefined} className="flex min-h-dvh flex-col [&>footer]:mt-auto">
       <header className="border-b border-line">
         <div className={`${navbarFrame} flex-wrap justify-between`}>
-          <BrandLink onClick={isHome ? () => window.scrollTo(0, 0) : undefined} />
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3">
+          {isHome ? (
+            <div className="shrink-0 motion-safe:animate-home-reveal focus-within:animate-none!">
+              <BrandLink onClick={() => window.scrollTo(0, 0)} />
+            </div>
+          ) : <BrandLink />}
+          <div className={`ml-auto flex flex-wrap items-center justify-end gap-1 sm:gap-3 ${isHome ? "motion-safe:animate-home-reveal motion-safe:[animation-delay:120ms] focus-within:animate-none!" : ""}`}>
             <nav aria-label="Account" className="flex flex-wrap items-center gap-2 text-sm sm:gap-3">
               {user ? (
                 <>
@@ -98,11 +124,11 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
 
       {isHome ? (
         <footer className={`${homeStyles.frame} ${homeStyles.theme} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 text-xs text-muted`}>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div data-home-reveal="pending" className={`${homeStyles.scrollReveal} flex flex-wrap items-center gap-x-4 gap-y-1`}>
             <BrandLink onClick={() => window.scrollTo(0, 0)} />
             <p>Technical interview preparation for developers.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-muted">
+          <div data-home-reveal="pending" className={`${homeStyles.scrollReveal} flex flex-wrap items-center gap-4 text-muted`} style={{ animationDelay: "90ms" }}>
             <nav aria-label="On this page" className="flex flex-wrap gap-4">
               {homeLinks.map(({ href, label }) => <a key={href} href={href} className={footerLink}>{label}</a>)}
             </nav>

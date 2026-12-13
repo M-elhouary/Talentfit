@@ -1,4 +1,5 @@
 import { ArrowRight, BookOpen, ChartNoAxesColumnIncreasing, MessageSquare } from "lucide-react";
+import { Fragment } from "react";
 import { Link } from "react-router";
 import adamPhoto from "../../assets/Adam.png";
 import dryouchPhoto from "../../assets/Dryouch.png";
@@ -53,6 +54,7 @@ const workflowHeader = "flex flex-wrap items-center justify-between gap-2 border
 const workflowBadge = "rounded-md border px-2 py-0.5 font-mono text-[11px]";
 const availableText = "text-emerald-700 dark:text-emerald-300";
 const workflowList = `${styles.muted} list-decimal space-y-2.5 pl-6 marker:font-mono marker:text-xs`;
+const headlineWords = "Prepare for Interviews Prove Your Skills".split(" ");
 
 const previewTopics = [
   { name: "JavaScript", progress: 100 },
@@ -71,7 +73,7 @@ function PreviewProgress({ value, success = false }: { value: number; success?: 
 
 function DashboardPreview() {
   return (
-    <figure className={`${styles.panel} min-w-0 overflow-hidden`}>
+    <figure className={`${styles.panel} min-w-0 overflow-hidden motion-safe:animate-home-reveal motion-safe:[animation-delay:620ms]`}>
       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-inset px-4 py-3 sm:px-5">
         <span className="flex items-center gap-2 font-mono text-xs font-medium">
           <span className="size-2 rounded-full bg-success" aria-hidden="true" />
@@ -125,13 +127,20 @@ export function Hero() {
     <section aria-labelledby="home-title" className={`${styles.frame} grid items-center gap-8 border-b border-line py-10 sm:gap-10 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20`}>
       <div className="min-w-0 space-y-4 sm:space-y-5">
         <h1 id="home-title" className="text-3xl leading-[1.15] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[42px]">
-          Prepare for Interviews Prove Your Skills
+          {headlineWords.map((word, index) => (
+            <Fragment key={word}>
+              {index > 0 && " "}
+              <span className="inline-block motion-safe:animate-home-reveal" style={{ animationDelay: `${index * 70}ms` }}>
+                {word}
+              </span>
+            </Fragment>
+          ))}
         </h1>
-        <p className="max-w-xl text-sm leading-6 text-muted sm:text-base sm:leading-7">
+        <p className="max-w-xl text-sm leading-6 text-muted sm:text-base sm:leading-7 motion-safe:animate-home-reveal motion-safe:[animation-delay:420ms]">
           Prepare for technical interviews with topic-based practice, quiz explanations, and a dashboard that shows how you’re progressing.
         </p>
 
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-3 sm:flex-row motion-safe:animate-home-reveal motion-safe:[animation-delay:520ms] focus-within:animate-none!">
           <Link to="/sign-up" className={styles.action}>Get Started <ArrowRight size={16} aria-hidden="true" /></Link>
           <a href="#features" className={`${secondaryButton} min-h-10`}>Explore Features</a>
         </div>
@@ -144,10 +153,11 @@ export function Hero() {
 export function Features() {
   return (
     <section id="features" tabIndex={-1} aria-labelledby="features-title" className={`${styles.section} ${styles.anchor}`}>
-      <h2 id="features-title" className={styles.title}>What You Can Do</h2>
+      <h2 id="features-title" data-home-reveal="pending" className={`${styles.title} ${styles.scrollReveal}`}>What You Can Do</h2>
       <ul className="mt-6 grid gap-7 md:grid-cols-3 lg:gap-10">
-        {features.map(({ title, description, icon: Icon, planned }) => (
-          <li key={title} className="grid content-start gap-2.5">
+        {features.map(({ title, description, icon: Icon, planned }, index) => (
+          <li key={title} data-home-reveal="pending" className={`${styles.scrollReveal} grid content-start gap-2.5`}
+            style={{ animationDelay: `${(index + 1) * 90}ms` }}>
             <span className="grid size-8 place-items-center rounded-md border border-line bg-panel text-blue-700 dark:text-blue-300">
               <Icon size={16} aria-hidden="true" />
             </span>
@@ -166,10 +176,12 @@ export function Features() {
 export function HowItWorks() {
   return (
     <section id="how-it-works" tabIndex={-1} aria-labelledby="workflow-title" className={`${styles.section} ${styles.anchor}`}>
-      <h2 id="workflow-title" className={styles.title}>How TalentFit Works</h2>
-      <p className={`mt-2 ${styles.muted}`}>Technical interview preparation is available now. Company collaboration is coming soon.</p>
+      <h2 id="workflow-title" data-home-reveal="pending" className={`${styles.title} ${styles.scrollReveal}`}>How TalentFit Works</h2>
+      <p data-home-reveal="pending" className={`mt-2 ${styles.muted} ${styles.scrollReveal}`} style={{ animationDelay: "70ms" }}>
+        Technical interview preparation is available now. Company collaboration is coming soon.
+      </p>
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
-        <div className={`${styles.panel} space-y-4 p-5 sm:p-6`}>
+        <div data-home-reveal="pending" className={`${styles.panel} ${styles.scrollReveal} space-y-4 p-5 sm:p-6`} style={{ animationDelay: "140ms" }}>
           <div className={workflowHeader}>
             <h3 className="font-semibold">For Talents</h3>
             <span className={`${workflowBadge} ${availableText} border-success/30 bg-success/10`}>Core flow available</span>
@@ -187,7 +199,7 @@ export function HowItWorks() {
             ))}
           </ol>
         </div>
-        <div className={`${styles.panel} space-y-4 p-5 sm:p-6`}>
+        <div data-home-reveal="pending" className={`${styles.panel} ${styles.scrollReveal} space-y-4 p-5 sm:p-6`} style={{ animationDelay: "230ms" }}>
           <div className={workflowHeader}>
             <h3 className="font-semibold">For Companies</h3>
             <span className={`${workflowBadge} border-line bg-inset text-muted`}>Coming Soon</span>
@@ -204,10 +216,11 @@ export function HowItWorks() {
 export function MeetTheTeam() {
   return (
     <section aria-labelledby="team-title" className={styles.section}>
-      <h2 id="team-title" className={styles.title}>Meet the Team</h2>
+      <h2 id="team-title" data-home-reveal="pending" className={`${styles.title} ${styles.scrollReveal}`}>Meet the Team</h2>
       <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {teamMembers.map(({ name, specialty, role, photo }) => (
-          <li key={name} className={`${styles.panel} flex min-w-0 flex-col items-center gap-2 p-3 text-center lg:flex-row lg:gap-3 lg:text-left`}>
+        {teamMembers.map(({ name, specialty, role, photo }, index) => (
+          <li key={name} data-home-reveal="pending" className={`${styles.panel} ${styles.scrollReveal} flex min-w-0 flex-col items-center gap-2 p-3 text-center lg:flex-row lg:gap-3 lg:text-left`}
+            style={{ animationDelay: `${(index + 1) * 90}ms` }}>
             <img src={photo} alt="" width={48} height={48} loading="lazy" decoding="async"
               className="size-12 shrink-0 rounded-full object-cover" />
             <div className="min-w-0">
@@ -224,11 +237,13 @@ export function MeetTheTeam() {
 export function FinalCallToAction() {
   return (
     <section aria-labelledby="cta-title" className={`${styles.section} flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between`}>
-      <div className="space-y-1.5">
+      <div data-home-reveal="pending" className={`${styles.scrollReveal} space-y-1.5`}>
         <h2 id="cta-title" className={styles.title}>Ready to take the next step?</h2>
         <p className={styles.muted}>Create a free Talent account and start preparing for your next interview.</p>
       </div>
-      <Link to="/sign-up" className={styles.action}>Get Started <ArrowRight size={16} aria-hidden="true" /></Link>
+      <Link to="/sign-up" data-home-reveal="pending" className={`${styles.action} ${styles.scrollReveal}`} style={{ animationDelay: "90ms" }}>
+        Get Started <ArrowRight size={16} aria-hidden="true" />
+      </Link>
     </section>
   );
 }
