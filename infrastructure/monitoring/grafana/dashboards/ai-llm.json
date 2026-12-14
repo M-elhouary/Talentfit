@@ -1,0 +1,127 @@
+{
+  "uid": "talentfit-ai-llm",
+  "title": "AI / LLM",
+  "tags": ["TalentFit"],
+  "schemaVersion": 39,
+  "version": 3,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "AI Service Health",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 0, "w": 4, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "mappings": [
+            {"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}
+          ],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value", "colorMode": "background", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"expr": "app_service_up{service=\"ai\"}", "refId": "A"}]
+    },
+    {
+      "id": 2,
+      "title": "AI Gateway Health",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 4, "y": 0, "w": 4, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "mappings": [
+            {"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}
+          ],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value", "colorMode": "background", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"expr": "app_service_up{service=\"ai_gateway\"}", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "title": "Ollama Health",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 8, "y": 0, "w": 4, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "mappings": [
+            {"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}
+          ],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value", "colorMode": "background", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [{"expr": "up{job=\"ollama\"}", "refId": "A"}]
+    },
+    {
+      "id": 4,
+      "title": "AI Request Rate",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 4, "w": 8, "h": 6},
+      "fieldConfig": {"defaults": {"unit": "req/s", "decimals": 2}, "overrides": []},
+      "options": {"tooltip": {"mode": "single"}, "legend": {"displayName": "{{ endpoint }}"}, "showPoints": "auto"},
+      "targets": [{"expr": "sum by (endpoint) (rate(app_http_requests_total{layer=\"ai\"}[5m]))", "refId": "A"}]
+    },
+    {
+      "id": 5,
+      "title": "AI Error Rate (5xx)",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 8, "y": 4, "w": 8, "h": 6},
+      "fieldConfig": {"defaults": {"unit": "req/s", "decimals": 2}, "overrides": []},
+      "options": {"tooltip": {"mode": "single"}, "legend": {"displayName": "{{ endpoint }}"}, "showPoints": "auto"},
+      "targets": [{"expr": "sum by (endpoint) (rate(app_http_requests_total{layer=\"ai\", status=~\"5..\"}[5m]))", "refId": "A"}]
+    },
+    {
+      "id": 6,
+      "title": "AI p95 Response Time",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 10, "w": 8, "h": 6},
+      "fieldConfig": {"defaults": {"unit": "s", "decimals": 2}, "overrides": []},
+      "options": {"tooltip": {"mode": "single"}, "legend": {"displayName": "{{ layer }}/{{ endpoint }}"}, "showPoints": "auto", "thresholds": [{"mode": "absolute", "value": 15, "color": "red", "operator": ">"}]},
+      "targets": [{"expr": "job:app_http_upstream_duration:p95_layer_endpoint{layer=\"ai\"}", "refId": "A"}]
+    },
+    {
+      "id": 7,
+      "title": "AI Probe Latency p95",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 8, "y": 10, "w": 8, "h": 6},
+      "fieldConfig": {"defaults": {"unit": "s", "decimals": 3}, "overrides": []},
+      "options": {"tooltip": {"mode": "single"}, "legend": {"displayName": "{{ service }}"}, "showPoints": "auto"},
+      "targets": [{"expr": "job:app_service_probe_latency:p95{service=~\"ai.*\"}", "refId": "A"}]
+    },
+    {
+      "id": 8,
+      "title": "AI Upstream Duration by Endpoint (Heatmap)",
+      "type": "heatmap",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 16, "w": 16, "h": 7},
+      "fieldConfig": {"defaults": {"unit": "s", "decimals": 2}, "overrides": []},
+      "options": {"tooltip": {"mode": "single"}, "color": {"scheme": "interpolateInferno"}, "exactValue": "upstream_seconds"},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(app_http_upstream_duration_seconds_bucket{layer=\"ai\"}[10m])))", "refId": "A"}]
+    }
+  ]
+}

@@ -41,6 +41,8 @@ PROBES = [
     {"name": "backend_ready", "url": "http://backend:3000/health/ready"},
     {"name": "ai", "url": "http://ai-service:8000/health"},
     {"name": "ai_gateway", "url": "http://ai-gateway:8003/health"},
+    # Ollama: /api/tags returns 200 when the server is responsive
+    {"name": "ollama", "url": "http://ollama:11434/api/tags"},
 ]
 STUB_STATUS_URL = f"http://{NGINX_HOST}:8081/stub_status"
 

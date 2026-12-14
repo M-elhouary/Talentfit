@@ -56,3 +56,16 @@ groups:
           layer: cache
         annotations:
           summary: "Redis hit ratio below 80% on {{ $labels.instance }}"
+          description: "Redis key hit ratio is below 80%. The cache is not effective for the current workload."
+
+      # 4. Blocked clients — clients waiting on blocking operations can indicate stuck connections
+      - alert: RedisBlockedClients
+        expr: |
+          redis_blocked_clients > 5
+        for: 5m
+        labels:
+          severity: warning
+          layer: cache
+        annotations:
+          summary: "Redis has blocked clients on {{ $labels.instance }}"
+          description: "There are {{ $value | printf \"%.0f\" }} blocked clients. Check for slow Lua scripts or blocking commands."
