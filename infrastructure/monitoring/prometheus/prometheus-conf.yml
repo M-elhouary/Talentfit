@@ -1,5 +1,7 @@
 global:
-  scrape_interval: 15s # Prometheus will pull data every 15 seconds
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
 
 
 alerting:
@@ -11,37 +13,68 @@ alerting:
 rule_files:
   - "rules/*.yml"
 
+
 scrape_configs:
   # Job 1: Prometheus monitoring its own health
   - job_name: 'prometheus'
     static_configs:
       - targets: ['localhost:9090']
 
-  # Job 2: Our Docker hardware sensor
+  # Job 2: Alertmanager self-monitoring
+  - job_name: 'alertmanager'
+    static_configs:
+      - targets: ['alertmanager:9093']
+
+  # Job 3: Our Docker hardware sensor
   - job_name: 'cadvisor'
     static_configs:
       - targets: ['cadvisor:8080']
 
-  # Job 3: Node exporter
+  # Job 4: Node exporter (host OS metrics)
   - job_name: 'node-exporter'
     static_configs:
       - targets: ['node-exporter:9100']
         labels:
-         layer: 'host_os'
+          layer: 'host_os'
 
-  #job 3  database
+  # Job 5: PostgreSQL exporter
   - job_name: 'postgres'
     static_configs:
       - targets: ['postgres-exporter:9187']
 
+  # Job 6: Redis exporter
   - job_name: 'redis'
     static_configs:
-     - targets: ['redis-exporter:9121']
+      - targets: ['redis-exporter:9121']
 
-      
+  # Job 7: Custom stack exporter (nginx logs + health probes + stub_status)
   - job_name: 'app-stack'
     static_configs:
       - targets: ['stack-exporter:9100']
-  - job_name: alertmanager
+
+  # Job 8: Service /metrics endpoints (instrumented by the app team)
+  # These are pre-configured so dashboards work as soon as the services
+  # expose Prometheus metrics. Scrape every 15s to match the global interval.
+  - job_name: 'backend'
+    metrics_path: /metrics
     static_configs:
-      - targets: ["alertmanager:9093"]
+      - targets: ['backend:3000']
+    scrape_interval: 15s
+
+  - job_name: 'ai-service'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['ai-service:8000']
+    scrape_interval: 15s
+
+  - job_name: 'ai-gateway'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['ai-gateway:8003']
+    scrape_interval: 15s
+
+  - job_name: 'ollama'
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['ollama:11434']
+    scrape_interval: 15s

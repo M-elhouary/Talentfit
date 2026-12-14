@@ -19,3 +19,4 @@ app.use(notFoundMiddleware);
 app.use(errorHandler);
 
 export { app };
+
