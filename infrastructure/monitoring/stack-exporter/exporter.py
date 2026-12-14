@@ -33,6 +33,8 @@ METRICS_PORT = int(os.getenv("METRICS_PORT", "9100"))
 PROBE_INTERVAL = int(os.getenv("PROBE_INTERVAL", "10"))
 
 PROBES = [
+    {"name": "homepage", "url": f"http://{NGINX_HOST}:80/health/page",
+     "expected": b'id="root"'},
     {"name": "nginx", "url": f"http://{NGINX_HOST}:80/health/live"},
     {"name": "backend", "url": "http://backend:3000/health/live"},
     # 503 here means Postgres or Redis is failing
@@ -46,7 +48,7 @@ STUB_STATUS_URL = f"http://{NGINX_HOST}:8081/stub_status"
 # 1. PROMETHEUS METRICS
 # ==========================================
 SERVICE_UP = Gauge(
-    "app_service_up", "1 if the health probe returned 2xx, else 0", ["service"]
+    "app_service_up", "1 if HTTP status and any content check passed, else 0", ["service"]
 )
 SERVICE_PROBE_STATUS = Gauge(
     "app_service_probe_status_code",
@@ -212,11 +214,13 @@ def run_syslog_server():
 # ==========================================
 # 4. BACKGROUND PROBES
 # ==========================================
-def http_probe(name: str, url: str):
+def http_probe(name: str, url: str, expected: bytes | None = None):
+    valid_content = False
     start = time.perf_counter()
     try:
         with urllib.request.urlopen(url, timeout=2.0) as resp:
             code = resp.status
+            valid_content = expected is None or expected in resp.read(65536)
     except urllib.error.HTTPError as err:  # service answered, but with 4xx/5xx
         code = err.code
     except Exception:  # connection refused, DNS failure, timeout
@@ -225,7 +229,7 @@ def http_probe(name: str, url: str):
         return
     SERVICE_PING_LATENCY.labels(name).observe(time.perf_counter() - start)
     SERVICE_PROBE_STATUS.labels(name).set(code)
-    SERVICE_UP.labels(name).set(1 if 200 <= code < 300 else 0)
+    SERVICE_UP.labels(name).set(1 if 200 <= code < 300 and valid_content else 0)
 
 
 def scrape_stub_status():
@@ -250,7 +254,7 @@ def scrape_stub_status():
 def probe_loop():
     while True:
         for p in PROBES:
-            http_probe(p["name"], p["url"])
+            http_probe(**p)
         scrape_stub_status()
         time.sleep(PROBE_INTERVAL)
 

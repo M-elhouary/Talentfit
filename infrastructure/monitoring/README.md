@@ -5,11 +5,12 @@ Run `make prod-up` from the repository root with the application environment fil
 `infrastructure/monitoring/prometheus/secrets/discord_webhook_url.txt`.
 Keep credentials out of version control.
 
-Open [Grafana](http://127.0.0.1:3001) and select the TalentFit folder.
-The seven dashboards show the last hour and refresh every 30 seconds.
+Open [Grafana](http://127.0.0.1:3001) to see **Website overview**.
+The eight dashboards in the TalentFit folder show the last hour and refresh every 30 seconds.
 
 | Dashboard | Signals |
 | --- | --- |
+| Website overview | Homepage uptime, API readiness, dependencies, traffic, slow responses, errors by route and firing alerts |
 | Frontend | Nginx health, active connections, requests, 5xx responses and p95 latency |
 | Backend | Health, readiness, requests, 5xx responses and p95 latency |
 | AI service | Service and gateway health, requests, 5xx responses and p95 latency |
@@ -17,6 +18,18 @@ The seven dashboards show the last hour and refresh every 30 seconds.
 | Redis | Availability, clients, keys, commands and memory |
 | Containers | cAdvisor availability, recent container count, CPU cores and working memory by container |
 | Host | Exporter availability, uptime, root disk, CPU and memory usage |
+
+Start with **App metrics**. If it is down, check the stack exporter before
+interpreting traffic. For API failures, check PostgreSQL and Redis, then open
+Backend. For rising 5xx errors, use the routes panel to narrow the search.
+A p95 of 1 second means about 95% of requests finished within 1 second.
+
+The homepage probe checks the deployed index.html for the React root over
+internal HTTP. Uptime covers available samples over 24 hours. Public DNS,
+TLS and browser rendering are outside this check. If Nginx stays live but
+the entry page fails for a minute, HomepageUnavailable fires.
+When upgrading, rebuild frontend and stack-exporter together with `make prod-up`
+and restart Grafana and Prometheus to load the home setting and alert rules.
 
 Prometheus scrapes every 15 seconds and retains 15 days of data. Check
 [targets](http://127.0.0.1:9090/targets) and [rules](http://127.0.0.1:9090/alerts).

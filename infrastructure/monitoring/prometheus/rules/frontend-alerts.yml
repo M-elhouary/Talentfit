@@ -16,13 +16,21 @@ groups:
           layer: frontend
         annotations:
           summary: "Frontend is down"
-          description: "nginx stub_status is unreachable, so the frontend build is not being served."
+          description: "Check nginx liveness and the internal stub_status endpoint."
+
+      - alert: HomepageUnavailable
+        expr: app_service_up{service="homepage"} == 0 and on(job, instance) app_service_up{service="nginx"} == 1
+        for: 1m
+        labels: {severity: critical, layer: frontend}
+        annotations:
+          summary: "Nginx is running but the homepage check failed"
+          description: "Check /health/page from the app network and verify index.html contains the React root."
 
       # 2. Broken static assets — missing or failing builds
       # The frontend layer only serves nginx static files, so any 4xx/5xx there is a real failure.
       - alert: FrontendAssetErrors
         expr: |
-          sum(rate(app_http_requests_total{layer="frontend", status!~"2.."}[5m])) > 0
+          sum(rate(app_http_requests_total{layer="frontend", status=~"[45].."}[5m])) > 0
         for: 5m
         labels:
           severity: warning
