@@ -1,9 +1,9 @@
-import { Pencil } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, Download, Eye, FileText, MapPin, Pencil, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
-import { card, formAction, primaryFormAction, secondaryButton, secondaryFormAction, textLink } from "../../assets/components/ui";
+import { formAction } from "../../assets/components/ui";
 import {
   ApiRequestError, authErrorMessage, deleteTalentProfileMedia, getTalentProfile, hasTalentResume,
   saveTalentProfile, talentResumeUrl, uploadTalentProfileMedia, type ProfileMediaKind, type TalentProfileData,
@@ -12,6 +12,7 @@ import { availabilityOptions, parseAvailability } from "./availability";
 import { careerPaths, mediaFormats, profileLinks, validateMedia, type PendingMedia, type ResumeStatus } from "./profileFields";
 import ProfileEditor from "./ProfileEditor";
 import ResumePreview from "./ResumePreview";
+import { profileStyles as styles } from "./profileStyles";
 
 type MediaAction = { kind: ProfileMediaKind } & (
   { status: "uploading"; percent: number | null } | { status: "confirming" | "deleting" }
@@ -25,53 +26,65 @@ function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo
   const links = profileLinks.filter(([name]) => /^https?:\/\//i.test(profile[name] ?? ""));
 
   return (
-    <div className="grid gap-6">
-      <section className={`${card} space-y-5 p-5 sm:p-6`}>
-        <div className="flex items-center gap-4">
+    <div className={styles.overviewGrid}>
+      <section aria-labelledby="profile-name" className={styles.section}>
+        <div className="flex items-start gap-4 sm:items-center">
           <TalentAvatar name={`${profile.firstName} ${profile.lastName}`} avatarUrl={photo} size="large" />
-          <div className="min-w-0 wrap-anywhere">
-            <h2 className="text-subhead">{profile.firstName} {profile.lastName}</h2>
-            {profile.title && <p className="text-sm text-muted">{profile.title}</p>}
-            {profile.location && <p className="text-sm text-muted">{profile.location}</p>}
-            {availability && <p className="mt-2 inline-flex rounded-full bg-primary-tint px-2 py-1 text-xs font-medium text-on-primary-tint">{availabilityOptions[availability]}</p>}
+          <div className="min-w-0 space-y-1 wrap-anywhere">
+            <h2 id="profile-name" className="text-subhead">{profile.firstName} {profile.lastName}</h2>
+            {profile.title && <p className="text-sm font-medium text-ink">{profile.title}</p>}
+            {profile.location && (
+              <p className={styles.muted + " flex items-start gap-1.5"}>
+                <MapPin size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{profile.location}</span>
+              </p>
+            )}
+            {availability && <p className={styles.availability + " mt-2"}>{availabilityOptions[availability]}</p>}
           </div>
         </div>
         {profile.bio && (
           <div className="space-y-2 border-t border-line pt-5">
             <h3 className="text-sm font-semibold">About</h3>
-            <p className="max-w-prose text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere text-muted">{profile.bio}</p>
+            <p className={styles.muted + " max-w-prose whitespace-pre-wrap wrap-anywhere"}>{profile.bio}</p>
           </div>
         )}
       </section>
 
-      <section className={`${card} space-y-4 p-5 sm:p-6`}>
-        <h2 className="text-title">Professional Information</h2>
+      <section aria-labelledby="professional-information" className={styles.section}>
+        <div className={styles.sectionHeading}>
+          <span className={styles.sectionIcon}><BriefcaseBusiness size={18} aria-hidden="true" /></span>
+          <h2 id="professional-information" className={styles.title}>Professional Information</h2>
+        </div>
         {details.length > 0 && (
-          <dl className="grid gap-4 sm:grid-cols-3">
+          <dl className="divide-y divide-line">
             {details.map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-xs font-medium text-muted">{label}</dt>
-                <dd className="mt-1 text-sm wrap-anywhere">{value}</dd>
+              <div key={label} className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="min-w-0 text-sm font-medium wrap-anywhere">{value}</dd>
               </div>
             ))}
           </dl>
         )}
         {profile.skills.length > 0 && (
           <div>
-            <h3 className="mb-2 text-xs font-medium text-muted">Technical skills</h3>
+            <h3 className="mb-2 text-sm font-medium">Technical skills</h3>
             <ul className="flex flex-wrap gap-2">
-              {profile.skills.map((skill) => <li key={skill} className="rounded-md border border-line bg-inset px-2 py-1 text-sm">{skill}</li>)}
+              {profile.skills.map((skill, index) => <li key={`${skill}-${index}`} className={styles.skill}>{skill}</li>)}
             </ul>
           </div>
         )}
         {links.length > 0 && (
-          <ul aria-label="Profile links" className="flex flex-wrap gap-4 text-sm">
+          <ul aria-label="Profile links" className="flex flex-wrap gap-2 border-t border-line pt-4">
             {links.map(([name, label]) => (
-              <li key={name}><a className={textLink} href={profile[name] ?? undefined}>{label}</a></li>
+              <li key={name}>
+                <a className={styles.profileLink} href={profile[name] ?? undefined}>
+                  {label.replace(" URL", "")}<ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              </li>
             ))}
           </ul>
         )}
-        {!details.length && !profile.skills.length && !links.length && <p className="text-sm text-muted">No professional information added yet.</p>}
+        {!details.length && !profile.skills.length && !links.length && <p className={styles.muted}>No professional information added yet.</p>}
       </section>
     </div>
   );
@@ -248,21 +261,25 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
   }
 
   const resumeActions = <>
-    <button type="button" className={secondaryButton} onClick={() => setPreviewOpen(true)}>Preview PDF</button>
-    <a href={talentResumeUrl(userId)} download="resume.pdf" className={secondaryButton}>Download PDF</a>
+    <button type="button" className={styles.secondaryAction} onClick={() => setPreviewOpen(true)}>
+      <Eye size={16} aria-hidden="true" /> Preview PDF
+    </button>
+    <a href={talentResumeUrl(userId)} download="resume.pdf" className={styles.secondaryAction}>
+      <Download size={16} aria-hidden="true" /> Download PDF
+    </a>
   </>;
 
   function renderProfileBody() {
     if (loadError) {
       return (
-        <div role="alert" className="flex items-center justify-between gap-4 rounded-md bg-error-tint p-4 text-on-error-tint">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-error-tint p-4 text-on-error-tint">
           {loadError}
           <button type="button" className={formAction + " border border-error/40"} onClick={retryProfile}>Retry</button>
         </div>
       );
     }
 
-    if (!profile) return <p role="status" className="text-sm text-muted">Loading profile…</p>;
+    if (!profile) return <p role="status" className={`${styles.section} ${styles.muted}`}>Loading profile…</p>;
 
     if (editing) {
       return (
@@ -283,8 +300,11 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
       <>
         <ProfileOverview profile={profile} photo={photo} />
         {resume === "present" && (
-          <section className={`${card} flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6`}>
-            <h2 className="text-title">Resume</h2>
+          <section aria-labelledby="profile-resume" className={styles.panel + " flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5"}>
+            <div className={styles.sectionHeading}>
+              <span className={styles.sectionIcon}><FileText size={18} aria-hidden="true" /></span>
+              <h2 id="profile-resume" className={styles.title}>Resume</h2>
+            </div>
             <div className="flex flex-wrap gap-2">{resumeActions}</div>
           </section>
         )}
@@ -293,17 +313,20 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
   }
 
   return (
-    <main className="flex min-w-0 flex-col px-6 py-8 gap-8" tabIndex={-1}>
+    <main className={styles.frame} tabIndex={-1}>
+      <header className={styles.hero}>
+        <div className={styles.sectionHeading}>
+          <span className={styles.pageIcon}><UserRound size={20} aria-hidden="true" /></span>
+          <h1 className="text-subhead sm:text-headline">{editing ? "Edit Profile" : "My Profile"}</h1>
+        </div>
+        {profile && (editing ? <div className="flex flex-wrap gap-2">
+          <button type="button" className={styles.secondaryAction} onClick={() => setEditMode(false)} disabled={saving}>Cancel</button>
+          <button type="submit" form="talent-profile-form" className={styles.primaryAction} disabled={saving}>{saving ? "Saving…" : "Save Changes"}</button>
+        </div> : <button type="button" className={styles.primaryAction} onClick={() => setEditMode(true)}><Pencil size={16} aria-hidden="true" /> Edit Profile</button>)}
+      </header>
       {saveError && <InlineNotice>{saveError}</InlineNotice>}
       {saveNotice && <InlineNotice tone="success">{saveNotice}</InlineNotice>}
-      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-headline">{editing ? "Edit Profile" : "My Profile"}</h1>
-        {profile && (editing ? <div className="flex gap-2">
-          <button type="button" className={formAction + " text-muted hover:bg-inset"} onClick={() => setEditMode(false)} disabled={saving}>Cancel</button>
-          <button type="submit" form="talent-profile-form" className={primaryFormAction} disabled={saving}>{saving ? "Saving…" : "Save Changes"}</button>
-        </div> : <button type="button" className={secondaryFormAction} onClick={() => setEditMode(true)}><Pencil size={16} /> Edit Profile</button>)}
-      </div>
-      {mediaAction && <div className={`${card} fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-lg flex-wrap items-center gap-3 p-3`}>
+      {mediaAction && <div className={`${styles.panel} fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-lg flex-wrap items-center gap-3 p-3`}>
         {mediaAction.status === "uploading" ? (
           <>
             <div className="min-w-0 flex-1">
@@ -313,7 +336,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
                 {mediaAction.percent !== null && <span className="text-xs text-muted">{mediaAction.percent}%</span>}
               </div>
             </div>
-            <button type="button" className={secondaryButton} onClick={() => saveRequest.current?.abort()}>Cancel upload</button>
+            <button type="button" className={styles.secondaryAction} onClick={() => saveRequest.current?.abort()}>Cancel upload</button>
           </>
         ) : <p role="status" className="text-sm">{mediaAction.status === "confirming" ? "Transfer complete. Waiting for TalentFit to confirm…" : `Removing ${mediaFormats[mediaAction.kind].label.toLowerCase()}…`}</p>}
       </div>}

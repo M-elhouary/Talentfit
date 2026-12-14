@@ -1,12 +1,13 @@
+import { BriefcaseBusiness, FileText, Upload, UserRound } from "lucide-react";
 import { useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
-import { card, compactFormLabel, field, secondaryButton, textLink } from "../../assets/components/ui";
+import { compactFormLabel, textLink } from "../../assets/components/ui";
 import type { ProfileMediaKind, TalentProfileData } from "../../services/api";
 import { availabilityOptions } from "./availability";
 import { careerPaths, mediaAccept, profileLinks, type PendingMedia, type ResumeStatus } from "./profileFields";
+import { profileStyles as styles } from "./profileStyles";
 
-const profileField = field + " disabled:bg-inset disabled:text-muted";
-const editorSection = card + " p-6 flex min-w-0 flex-col gap-6";
+const profileField = styles.field;
 
 type Props = {
   profile: TalentProfileData;
@@ -40,7 +41,8 @@ function ChooseFile({ label, accept, hintId, disabled, onSelect }: {
   return (
     <>
       <button type="button" disabled={disabled} aria-describedby={hintId} onClick={() => input.current?.click()}
-        className="w-fit rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white enabled:cursor-pointer enabled:hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
+        className={styles.secondaryAction}>
+        <Upload size={16} aria-hidden="true" />
         {label}
       </button>
       <input ref={input} type="file" accept={accept} disabled={disabled} hidden onChange={(event) => {
@@ -60,17 +62,22 @@ function preventEnterSubmit(event: KeyboardEvent<HTMLFormElement>) {
 
 export default function ProfileEditor({ profile, photo, resume, pendingMedia, saving, resumeActions, onSave, onMediaChange }: Props) {
   return (
-    <form id="talent-profile-form" onSubmit={onSave} onKeyDown={preventEnterSubmit} className="flex flex-col gap-8">
-      <fieldset disabled={saving} className={editorSection}>
-        <h2 className="text-title">Personal Information</h2>
-        <div className="flex flex-wrap items-center gap-4">
+    <form id="talent-profile-form" onSubmit={onSave} onKeyDown={preventEnterSubmit} className={styles.overviewGrid}>
+      <fieldset disabled={saving} className={styles.section} aria-labelledby="edit-personal-information">
+        <div className={styles.sectionHeading}>
+          <span className={styles.sectionIcon}><UserRound size={18} aria-hidden="true" /></span>
+          <h2 id="edit-personal-information" className={styles.title}>Personal Information</h2>
+        </div>
+        <div className={styles.media + " flex flex-wrap items-center gap-4"}>
           <TalentAvatar name={`${profile.firstName} ${profile.lastName}`} avatarUrl={photo} size="large" />
-          <div className="flex min-w-0 flex-col items-start gap-2">
+          <div className="flex min-w-0 flex-1 basis-40 flex-col items-start gap-2">
             <p className="text-sm font-medium">Profile picture</p>
-            <ChooseFile label="Choose photo" accept={mediaAccept("avatar")} hintId="avatar-hint"
-              onSelect={(file) => onMediaChange("avatar", file)} />
             <p id="avatar-hint" className="text-xs text-muted">JPEG, PNG or WebP up to 5 MB. Applied when you save.</p>
-            {profile.avatarUrl && pendingMedia.avatar !== null && <button type="button" className={secondaryButton} onClick={() => onMediaChange("avatar", null)}>Remove photo</button>}
+            <div className="flex flex-wrap gap-2">
+              <ChooseFile label="Choose photo" accept={mediaAccept("avatar")} hintId="avatar-hint"
+                onSelect={(file) => onMediaChange("avatar", file)} />
+              {profile.avatarUrl && pendingMedia.avatar !== null && <button type="button" className={styles.secondaryAction} onClick={() => onMediaChange("avatar", null)}>Remove photo</button>}
+            </div>
             {pendingMedia.avatar !== undefined && <PendingFileChange file={pendingMedia.avatar} label="photo" onUndo={() => onMediaChange("avatar", undefined)} />}
           </div>
         </div>
@@ -94,13 +101,16 @@ export default function ProfileEditor({ profile, photo, resume, pendingMedia, sa
               {Object.entries(availabilityOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
-          <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px] sm:col-span-2">Short biography
-            <textarea name="bio" rows={3} maxLength={1500} defaultValue={profile.bio ?? ""} className={profileField} />
+          <label className={compactFormLabel + " sm:col-span-2"}>Short biography
+            <textarea name="bio" rows={3} maxLength={1500} defaultValue={profile.bio ?? ""} className={profileField + " resize-y"} />
           </label>
         </div>
       </fieldset>
-      <fieldset disabled={saving} className={editorSection}>
-        <h2 className="text-title">Professional Information</h2>
+      <fieldset disabled={saving} className={styles.section} aria-labelledby="edit-professional-information">
+        <div className={styles.sectionHeading}>
+          <span className={styles.sectionIcon}><BriefcaseBusiness size={18} aria-hidden="true" /></span>
+          <h2 id="edit-professional-information" className={styles.title}>Professional Information</h2>
+        </div>
         <div className="flex flex-col gap-4">
           <label className={compactFormLabel}>Technical skills
             <input name="skills" className={profileField} defaultValue={profile.skills.join(", ")} placeholder="Separate skills with commas" />
@@ -122,15 +132,15 @@ export default function ProfileEditor({ profile, photo, resume, pendingMedia, sa
               <select name="careerPath" defaultValue={profile.careerPath ?? ""} className={profileField}><option value="">Choose a career path</option>{careerPaths.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             </label>
           </div>
-          <div className="flex flex-col items-start gap-2 pt-2">
-            <p className="text-sm font-medium">Resume</p>
+          <div className={styles.media + " flex flex-col items-start gap-2"}>
+            <p className="flex items-center gap-2 text-sm font-medium"><FileText size={16} aria-hidden="true" /> Resume</p>
+            <p id="resume-hint" className="text-xs text-muted">PDF up to 5 MB. Applied when you save.</p>
             <ChooseFile label="Choose PDF" accept={mediaAccept("resume")} hintId="resume-hint" disabled={resume === "loading"}
               onSelect={(file) => onMediaChange("resume", file)} />
-            <p id="resume-hint" className="text-xs text-muted">PDF up to 5 MB. Applied when you save.</p>
             {resume === "error" && <p role="status" className="text-xs text-muted">Could not check for an existing resume.</p>}
             {resume === "present" && pendingMedia.resume !== null && <div className="flex flex-wrap gap-2">
               {resumeActions}
-              <button type="button" className={secondaryButton} onClick={() => onMediaChange("resume", null)}>Remove resume</button>
+              <button type="button" className={styles.secondaryAction} onClick={() => onMediaChange("resume", null)}>Remove resume</button>
             </div>}
             {pendingMedia.resume !== undefined && <PendingFileChange file={pendingMedia.resume} label="resume" onUndo={() => onMediaChange("resume", undefined)} />}
           </div>
