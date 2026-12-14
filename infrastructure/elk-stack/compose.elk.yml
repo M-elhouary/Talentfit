@@ -1,34 +1,52 @@
+x-health: &health
+  interval: 10s
+  timeout: 6s
+  retries: 24
+  start_period: 30s
+
 services:
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
-    container_name: elasticsearch
+    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION:?Set STACK_VERSION}
     environment:
-      - discovery.type=single-node
-      - path.repo=/mnt/snapshot
-      - xpack.security.enabled=true
-      - xpack.security.http.ssl.enabled=false
-      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}
-      - ES_JAVA_OPTS=-Xms1g -Xmx1g
-    ports:
-      - "127.0.0.1:9200:9200"
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?Set ELASTIC_PASSWORD}
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    ports: ["127.0.0.1:9200:9200"]
     volumes:
       - es_data:/usr/share/elasticsearch/data
-      - ./.elk-snapshots/${COMPOSE_PROJECT_NAME}:/mnt/snapshot:Z
-    networks:
-      - elk
+      - ./infrastructure/elk-stack/elasticsearch/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", 'curl -fsS -u "elastic:$$ELASTIC_PASSWORD" "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s" >/dev/null']
+    networks: [elk]
     restart: unless-stopped
 
-# for log collection and processing
+  elasticsearch-setup:
+    image: python:3.11-slim
+    profiles: [init]
+    command: ["python", "-B", "/scripts/setup.py"]
+    environment:
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+      KIBANA_PASSWORD: ${KIBANA_PASSWORD:?Set KIBANA_PASSWORD}
+    env_file:
+      - path: ./infrastructure/elk-stack/.runtime/writer.env
+        required: false
+    volumes:
+      - ./infrastructure/elk-stack/scripts:/scripts:ro
+      - ./infrastructure/elk-stack/elasticsearch/config/service-logs-template.json:/template.json:ro
+      - redis_logs:/logs/redis
+      - postgres_logs:/logs/postgres
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    networks: [elk]
+
   logstash:
     image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
-    container_name: logstash
     environment:
-      - LS_JAVA_OPTS=-Xms512m -Xmx512m
-      - ELASTICSEARCH_USERNAME=logstash_writer
-      - ELASTICSEARCH_PASSWORD=${LOGSTASH_PASSWORD:?LOGSTASH_PASSWORD is required}
-    depends_on:
-      setup:
-        condition: service_completed_successfully
+      LS_JAVA_OPTS: -Xms512m -Xmx512m
+    env_file:
+      - path: ./infrastructure/elk-stack/.runtime/writer.env
+        required: false
+    ports: ["127.0.0.1:${TF_SYSLOG_PORT:-5514}:5514/udp"]
     volumes:
       - ./infrastructure/elk-stack/logstash/pipeline:/usr/share/logstash/pipeline:ro
       - ./infrastructure/elk-stack/logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
@@ -36,81 +54,52 @@ services:
       - logstash_data:/usr/share/logstash/data
       - logstash_nginx_logs:/var/log/nginx:ro
       - postgres_logs:/var/log/postgresql:ro
-      - backend_logs:/var/log/talentfit/backend:ro
-      - ai_service_logs:/var/log/talentfit/ai-service:ro
-      - ai_gateway_logs:/var/log/talentfit/ai-gateway:ro
-      - redis_logs:/var/log/talentfit/redis:ro
+      - redis_logs:/var/log/redis:ro
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9600/_node/pipelines/service-logs | grep -q '\"service-logs\"'"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-      start_period: 20s
-    networks:
-      - elk
+      <<: *health
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS localhost:9600/_node/pipelines/talentfit >/dev/null
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    networks: [elk]
     restart: unless-stopped
 
-
-# for initial setup and configuration
-  setup:
-    build: ./infrastructure/elk-stack/setup
-    container_name: elk-setup
-    environment:
-      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}
-      - KIBANA_PASSWORD=${KIBANA_PASSWORD:?KIBANA_PASSWORD is required}
-      - LOGSTASH_PASSWORD=${LOGSTASH_PASSWORD:?LOGSTASH_PASSWORD is required}
-    entrypoint: ["bash", "/usr/local/bin/elk-setup.sh"]
-    volumes:
-      - ./infrastructure/elk-stack/elasticsearch/config:/etc/elk-setup:ro
-      - ./infrastructure/elk-stack/setup/setup.sh:/usr/local/bin/elk-setup.sh:ro
-    depends_on:
-      - elasticsearch
-    networks:
-      - elk
-    restart: "no"
-
-# for visualization and exploration
   kibana:
     image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
-    container_name: kibana
     environment:
-      - ELASTICSEARCH_USERNAME=kibana_system
-      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD:?KIBANA_PASSWORD is required}
-    depends_on:
-      setup:
-        condition: service_completed_successfully
-    ports:
-      - "127.0.0.1:5601:5601"
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD}
+    env_file:
+      - path: ./infrastructure/elk-stack/.runtime/kibana.env
+        required: false
+    ports: ["127.0.0.1:5601:5601"]
     volumes:
       - kibana_data:/usr/share/kibana/data
       - ./infrastructure/elk-stack/kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
-    networks:
-      - elk
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status >/dev/null"]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    networks: [elk]
     restart: unless-stopped
 
   kibana-setup:
     image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
-    entrypoint: ["bash", "/usr/local/bin/kibana-setup"]
+    profiles: [init]
+    entrypoint: ["bash", "/scripts/kibana-setup.sh"]
     environment:
-      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?ELASTIC_PASSWORD is required}
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
     volumes:
-      - type: bind
-        source: ./infrastructure/elk-stack/script/kibana-setup.sh
-        target: /usr/local/bin/kibana-setup
-        read_only: true
-        bind:
-          create_host_path: false
-      - ./infrastructure/elk-stack/kibana/talentfit-log-overview.ndjson:/usr/share/kibana/talentfit-log-overview.ndjson:ro
-    profiles:
-      - init
-    networks:
-      - elk
-    restart: "no"
+      - ./infrastructure/elk-stack/scripts:/scripts:ro
+      - ./infrastructure/elk-stack/kibana:/exports:ro
+    networks: [elk]
 
 networks:
   elk:
     driver: bridge
-
 
 volumes:
   es_data:
@@ -118,7 +107,4 @@ volumes:
   kibana_data:
   logstash_nginx_logs:
   postgres_logs:
-  backend_logs:
-  ai_service_logs:
-  ai_gateway_logs:
   redis_logs:

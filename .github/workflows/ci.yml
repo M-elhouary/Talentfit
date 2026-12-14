@@ -199,7 +199,7 @@ jobs:
         run: docker compose --project-directory . --env-file .env -p talentfit_ci -f infrastructure/monitoring/compose.monitoring.yml config -q
 
       - name: Docker compose production stack config check
-        run: docker compose --project-directory . --env-file .env -p talentfit_ci -f compose.prod.yaml -f infrastructure/monitoring/compose.monitoring.yml config -q
+        run: docker compose --project-directory . --env-file .env -p talentfit_ci -f compose.prod.yaml -f infrastructure/monitoring/compose.monitoring.yml -f infrastructure/elk-stack/compose.elk.yml --profile init config -q
 
 
       - name: create docker networks
@@ -337,3 +337,59 @@ jobs:
               -f compose.prod.yaml -f infrastructure/monitoring/compose.monitoring.yml \
               down --volumes --remove-orphans
           fi
+
+  elk-smoke-test:
+    name: ELK smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ELASTIC_PASSWORD: ci-elastic-only
+      KIBANA_PASSWORD: ci-kibana-only
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate ELK Compose including initialization services
+        id: elk_config
+        run: |
+          cp .env.example .env
+          docker compose --project-directory . -p talentfit_elk_ci \
+            -f infrastructure/elk-stack/compose.elk.yml --profile init config -q
+
+      - name: Start Elasticsearch, Logstash and Kibana
+        run: make prod-elk-up PROJECT_NAME_PROD=talentfit_elk_ci
+
+      - name: Verify Kibana and index a Docker log through Logstash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 10 -u "elastic:$ELASTIC_PASSWORD" \
+            http://127.0.0.1:5601/api/saved_objects/dashboard/talentfit-log-overview >/dev/null
+
+          request_id=$(cat /proc/sys/kernel/random/uuid)
+          docker run --rm --log-driver=syslog \
+            --log-opt syslog-address=udp://127.0.0.1:5514 \
+            --log-opt syslog-format=rfc5424micro --log-opt tag=tf-prod-backend \
+            python:3.11-slim echo "{\"request_id\":\"$request_id\"}"
+
+          for attempt in {1..15}; do
+            if curl -fsS --max-time 5 -u "elastic:$ELASTIC_PASSWORD" \
+              "http://127.0.0.1:9200/logstash-backend-*/_count?q=request_id:$request_id" \
+              | jq -e '.count > 0' >/dev/null; then
+              echo "Test log found in Elasticsearch"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Logstash did not index the test log within the retry window"
+          exit 1
+
+      - name: Show ELK logs on failure
+        if: failure() && steps.elk_config.outcome == 'success'
+        run: |
+          docker compose --project-directory . -p talentfit_elk_ci \
+            -f infrastructure/elk-stack/compose.elk.yml logs --tail=60 --no-color
+
+      - name: Remove ELK test containers and volumes
+        if: always() && steps.elk_config.outcome == 'success'
+        run: |
+          docker compose --project-directory . -p talentfit_elk_ci \
+            -f infrastructure/elk-stack/compose.elk.yml down --volumes
