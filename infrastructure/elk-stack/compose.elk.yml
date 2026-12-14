@@ -6,13 +6,18 @@ x-health: &health
 
 services:
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION:?Set STACK_VERSION}
+    build:
+      context: .
+      dockerfile: infrastructure/docker/elasticsearch/dockerfile
+      args:
+        STACK_VERSION: ${STACK_VERSION:?Set STACK_VERSION}
     environment:
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?Set ELASTIC_PASSWORD}
       ES_JAVA_OPTS: -Xms1g -Xmx1g
     ports: ["127.0.0.1:9200:9200"]
     volumes:
       - es_data:/usr/share/elasticsearch/data
+      - es_snapshots:/mnt/snapshot
       - ./infrastructure/elk-stack/elasticsearch/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
     healthcheck:
       <<: *health
@@ -32,7 +37,7 @@ services:
         required: false
     volumes:
       - ./infrastructure/elk-stack/scripts:/scripts:ro
-      - ./infrastructure/elk-stack/elasticsearch/config/service-logs-template.json:/template.json:ro
+      - ./infrastructure/elk-stack/elasticsearch/config:/config:ro
       - redis_logs:/logs/redis
       - postgres_logs:/logs/postgres
     depends_on:
@@ -103,6 +108,7 @@ networks:
 
 volumes:
   es_data:
+  es_snapshots:
   logstash_data:
   kibana_data:
   logstash_nginx_logs:

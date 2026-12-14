@@ -20,4 +20,27 @@ Open [Kibana](http://localhost:5601) and sign in with your Elasticsearch account
 
 The health checks let Compose wait for startup. No ELK exporter or Prometheus network is required. Use `make prod-elk-ps` and `make prod-elk-logs` to troubleshoot.
 
-The stack does not schedule snapshots, rotate source files or expire new indices. Storage grows until you manage it separately. Existing data and policies on previously deployed clusters are left intact. UDP delivery can lose events while Logstash is unavailable.
+By default the stack does not schedule snapshots, rotate source files or expire new indices. Storage grows until you manage it separately. Existing data and policies on previously deployed clusters are left intact. UDP delivery can lose events while Logstash is unavailable.
+
+## Optional snapshot and lifecycle policies
+
+Both startup commands build Elasticsearch from
+`infrastructure/docker/elasticsearch/dockerfile`. The ELK Compose file mounts
+the persistent `es_snapshots` volume at `/mnt/snapshot`. Local snapshots share
+the host failure risk. Removing project volumes also removes these snapshots.
+
+Review existing policy users before running the following command from
+the repository root.
+
+```sh
+docker compose --project-directory "$PWD" --env-file .env -p talentfit_prod \
+  -f infrastructure/elk-stack/compose.elk.yml \
+  run --rm --no-deps elasticsearch-setup python -B /scripts/setup.py --install-policies
+```
+
+This replaces the `talentfit` repository registration, the `talentfit-daily` snapshot schedule
+and the `talentfit-logs` lifecycle policy.
+Snapshots run daily at 02:00 UTC with 30-day retention and 7 to 30 copies.
+The lifecycle policy deletes managed indices after 30 days and a successful
+snapshot. Installation leaves the shared index template unchanged and does
+not attach the policy to any indices.
