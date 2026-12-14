@@ -1,11 +1,10 @@
-import { CircleAlert, CircleCheck, Monitor, Moon, Sun } from "lucide-react";
+import { CircleAlert, CircleCheck, Monitor, Moon, Settings as SettingsIcon, ShieldAlert, ShieldCheck, Sun, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import type { Theme } from "../../assets/components/ThemeButton";
-import { canvasField, card, formAction, primaryButton, secondaryButton, secondaryFormAction } from "../../assets/components/ui";
+import { compactFormLabel } from "../../assets/components/ui";
 import { authErrorMessage, deactivateAccount, deleteAccount, requestPasswordReset } from "../../services/api";
-
-const settingsSection = card + " p-6 flex flex-col gap-4";
+import { settingsStyles as styles } from "./settingsStyles";
 
 const themes = [
   { value: "light", label: "Light mode", Icon: Sun },
@@ -37,6 +36,18 @@ type Props = {
   signOutError: string;
   onAccountClosed: () => void;
 };
+
+function SettingsHeading({ id, title, Icon, description }: { id: string; title: string; Icon: LucideIcon; description?: string }) {
+  return (
+    <div className={styles.heading}>
+      <span className={styles.headingIcon}><Icon size={18} aria-hidden="true" /></span>
+      <div className="min-w-0">
+        <h2 id={id} className={styles.title}>{title}</h2>
+        {description && <p className={styles.muted}>{description}</p>}
+      </div>
+    </div>
+  );
+}
 
 export default function Settings({ email, theme, onThemeChange, onSignOut, signingOut, signOutError, onAccountClosed }: Props) {
   const [passwordReset, setPasswordReset] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -98,88 +109,107 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
   }
 
   return (
-    <main className="flex min-w-0 flex-col gap-6 px-6 py-8" tabIndex={-1}>
-      <div>
-        <h1 className="text-headline">Settings</h1>
-        <p className="text-sm text-muted">Manage your account, security, and appearance.</p>
+    <main className={styles.frame} tabIndex={-1}>
+      <header className={styles.hero}>
+        <span className={styles.pageIcon}><SettingsIcon size={20} aria-hidden="true" /></span>
+        <div className="min-w-0">
+          <h1 className="text-subhead sm:text-headline">Settings</h1>
+          <p className={styles.muted}>Manage your account, security, and appearance.</p>
+        </div>
+      </header>
+
+      <div className={styles.grid}>
+        <div className="grid min-w-0 gap-4">
+          <section aria-labelledby="settings-account" className={styles.section}>
+            <SettingsHeading id="settings-account" title="Account" Icon={UserRound} />
+            <form className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end" onSubmit={handleEmailChange}>
+              <label className={compactFormLabel + " min-w-0 flex-1"}>
+                <span>Email address</span>
+                <input type="email" required defaultValue={email} autoComplete="email" className={styles.field} />
+              </label>
+              <button type="submit" className={styles.action + " self-start sm:self-auto"}>Change email</button>
+            </form>
+          </section>
+
+          <section aria-labelledby="settings-security" className={styles.section}>
+            <SettingsHeading id="settings-security" title="Security" Icon={ShieldCheck} />
+            <div className={styles.row + " border-t border-line pt-4"}>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">Password</p>
+                <p className={styles.muted}>Send a password reset link to your account email.</p>
+              </div>
+              <button type="button" className={styles.action} onClick={sendPasswordReset} disabled={passwordReset === "sending"}>
+                {passwordReset === "sending" ? "Sending…" : "Change password"}
+              </button>
+            </div>
+            {passwordReset === "sent" && <InlineNotice tone="success">Check your inbox for a password reset link.</InlineNotice>}
+            {passwordReset === "error" && <InlineNotice>Could not request a reset link. Please try again.</InlineNotice>}
+            <div className={styles.row + " border-t border-line pt-4"}>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">Session</p>
+                <p className={styles.muted}>Sign out of TalentFit on this device.</p>
+              </div>
+              <button type="button" className={styles.action} onClick={onSignOut} disabled={signingOut}>
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
+            </div>
+            {signOutError && <InlineNotice>{signOutError}</InlineNotice>}
+          </section>
+        </div>
+
+        <div className="grid min-w-0 gap-4">
+          <section aria-labelledby="settings-appearance" className={styles.section}>
+            <SettingsHeading id="settings-appearance" title="Appearance" Icon={Sun} description="Choose how TalentFit looks on this device." />
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Color theme">
+              {themes.map(({ value, label, Icon }) => (
+                <button type="button" key={value} aria-pressed={theme === value} onClick={() => chooseTheme(value)}
+                  className={`${styles.themeChoice} ${theme === value ? styles.themeSelected : styles.themeIdle}`}>
+                  <Icon size={16} aria-hidden="true" /> {label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section aria-labelledby="settings-controls" className={styles.section}>
+            <SettingsHeading id="settings-controls" title="Account controls" Icon={ShieldAlert} />
+            {accountActions.map((action) => (
+              <div key={action.label} className="space-y-3 border-t border-line pt-4">
+                <p className={styles.muted}>{action.description}</p>
+                <button type="button" className={action.request === deleteAccount ? styles.dangerAction : styles.action}
+                  disabled={signingOut} onClick={() => setAccountAction(action)}>
+                  {action.label}
+                </button>
+              </div>
+            ))}
+          </section>
+        </div>
       </div>
-      <section className={settingsSection}>
-        <h2 className="text-title">Account</h2>
-        <form className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4" onSubmit={handleEmailChange}>
-          <label className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-xs font-medium tracking-[0.1px]">Email address</span>
-            <input type="email" required defaultValue={email} autoComplete="email" className={canvasField} />
-          </label>
-          <button type="submit" className={secondaryFormAction + " self-start sm:self-auto"}>Change email</button>
-        </form>
-      </section>
-
-      <section className={settingsSection}>
-        <h2 className="text-title">Security</h2>
-        <div className="flex flex-col items-start gap-3 py-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Password</p><p className="text-[13px]/[18px] text-muted">Send a password reset link to your account email.</p></div>
-          <button type="button" className={secondaryFormAction} onClick={sendPasswordReset} disabled={passwordReset === "sending"}>
-            {passwordReset === "sending" ? "Sending…" : "Change password"}
-          </button>
-        </div>
-        {passwordReset === "sent" && <InlineNotice tone="success">Check your inbox for a password reset link.</InlineNotice>}
-        {passwordReset === "error" && <InlineNotice>Could not request a reset link. Please try again.</InlineNotice>}
-        <div className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Session</p><p className="text-[13px]/[18px] text-muted">Sign out of TalentFit on this device.</p></div>
-          <button type="button" className={secondaryFormAction} onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
-        </div>
-        {signOutError && <p role="alert" className="text-[13px]/[18px] text-error">{signOutError}</p>}
-      </section>
-
-      <section className={settingsSection}>
-        <div><h2 className="text-title">Appearance</h2><p className="text-[13px]/[18px] text-muted">Choose how TalentFit looks on this device.</p></div>
-        <div className="flex flex-wrap gap-2">
-          {themes.map(({ value, label, Icon }) => (
-            <button type="button" key={value} aria-pressed={theme === value} onClick={() => chooseTheme(value)}
-              className={`inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 flex-1 gap-1 border ${theme === value ? "border-primary bg-primary-tint text-on-primary-tint" : "border-line text-muted hover:border-primary"}`}>
-              <Icon size={16} /> {label}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4 rounded-md border border-line bg-panel p-6">
-        <h2 className="text-title">Account controls</h2>
-        {accountActions.map((action) => (
-          <div key={action.label} className="flex flex-col items-start gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <p className="text-sm text-muted">{action.description}</p>
-            <button type="button" className={secondaryButton} disabled={signingOut} onClick={() => setAccountAction(action)}>
-              {action.label}
-            </button>
-          </div>
-        ))}
-      </section>
 
       {accountAction && (
         <dialog
           ref={accountDialog}
           aria-labelledby="account-action-title"
           aria-describedby="account-action-description"
-          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-md border border-line bg-panel p-6 text-ink backdrop:bg-black/50"
+          className={styles.dialog}
           onCancel={(event) => {
             event.preventDefault();
             closeAccountDialog();
           }}
         >
           <h2 id="account-action-title" className="text-title">{accountAction.label}?</h2>
-          <p id="account-action-description" className="mt-2 text-sm text-muted">{accountAction.description}</p>
+          <p id="account-action-description" className={styles.muted + " mt-2"}>{accountAction.description}</p>
           {accountError && <p role="alert" className="mt-4 rounded-md bg-error-tint px-4 py-2 text-sm text-on-error-tint">{accountError}</p>}
           <div className="mt-6 flex flex-wrap justify-end gap-2">
-            <button type="button" className={secondaryButton} onClick={closeAccountDialog} disabled={updatingAccount}>Cancel</button>
-            <button type="button" className={primaryButton} onClick={confirmAccountAction} disabled={updatingAccount}>
+            <button type="button" className={styles.action} onClick={closeAccountDialog} disabled={updatingAccount}>Cancel</button>
+            <button type="button" className={styles.dangerAction} onClick={confirmAccountAction} disabled={updatingAccount}>
               {updatingAccount ? "Please wait…" : accountAction.label}
             </button>
           </div>
         </dialog>
       )}
 
-      {notice && <div className="fixed right-6 bottom-6 z-50 flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-[13px]/[18px] text-canvas shadow-md dark:bg-track dark:text-ink" role={notice.error ? "alert" : "status"}>
-        {notice.error ? <CircleAlert size={16} className="text-error" /> : <CircleCheck size={16} className="text-success" />} {notice.text}
+      {notice && <div className="fixed inset-x-4 bottom-4 z-50 flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm text-ink shadow-md sm:right-6 sm:left-auto" role={notice.error ? "alert" : "status"}>
+        {notice.error ? <CircleAlert size={16} className="shrink-0 text-error" aria-hidden="true" /> : <CircleCheck size={16} className="shrink-0 text-success" aria-hidden="true" />} {notice.text}
       </div>}
     </main>
   );
