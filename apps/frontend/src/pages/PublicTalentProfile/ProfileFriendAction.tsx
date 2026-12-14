@@ -1,0 +1,124 @@
+import { MessageSquare, UserRoundPlus, UserRoundX } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { primaryButton, secondaryButton } from "../../assets/components/ui";
+import { talentRoutes } from "../../layouts/talentNavigation";
+import {
+  acceptTalentFriendRequest, authErrorMessage, dismissTalentFriendRequest, getTalentFriendRequests,
+  getTalentFriends, removeTalentFriend, sendTalentFriendRequest,
+} from "../../services/api";
+
+type FriendState =
+  | { status: "loading" | "available" | "friends" }
+  | { status: "error"; message: string }
+  | { status: "incoming" | "outgoing"; requestId: string };
+
+export default function ProfileFriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
+  talentId: string;
+  friendshipVersion: number;
+  onFriendshipChange: () => void;
+}) {
+  const [connection, setConnection] = useState<FriendState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  useEffect(() => {
+    if (submitting) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    Promise.all([
+      getTalentFriends(signal),
+      getTalentFriendRequests("incoming", signal),
+      getTalentFriendRequests("outgoing", signal),
+    ]).then(([friends, incoming, outgoing]) => {
+      if (signal.aborted) return;
+      const userId = talentId.toLowerCase();
+      const outgoingRequest = outgoing.find(({ recipientId }) => recipientId === userId);
+      const incomingRequest = incoming.find(({ requesterId }) => requesterId === userId);
+      if (friends.some((friend) => friend.userId === userId)) setConnection({ status: "friends" });
+      else if (outgoingRequest) setConnection({ status: "outgoing", requestId: outgoingRequest.id });
+      else if (incomingRequest) setConnection({ status: "incoming", requestId: incomingRequest.id });
+      else setConnection({ status: "available" });
+    }).catch((error: unknown) => {
+      if (!signal.aborted) setConnection({ status: "error", message: authErrorMessage(error) });
+    });
+    return () => controller.abort();
+  }, [talentId, attempt, friendshipVersion, submitting]);
+
+  function reload() {
+    setConnection({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  async function updateRequest(response?: "accept" | "decline") {
+    if (submitting) return;
+    setActionError("");
+    setSubmitting(true);
+    try {
+      if (connection.status === "incoming" && response) {
+        if (response === "accept") {
+          await acceptTalentFriendRequest(connection.requestId);
+          setConnection({ status: "friends" });
+        } else {
+          await dismissTalentFriendRequest(connection.requestId);
+          setConnection({ status: "available" });
+        }
+      } else if (connection.status === "outgoing") {
+        await dismissTalentFriendRequest(connection.requestId);
+        setConnection({ status: "available" });
+      } else if (connection.status === "friends") {
+        await removeTalentFriend(talentId);
+        setConnection({ status: "available" });
+      } else if (connection.status === "available") {
+        const { id } = await sendTalentFriendRequest(talentId);
+        setConnection({ status: "outgoing", requestId: id });
+      }
+    } catch (error) {
+      setActionError(authErrorMessage(error));
+      reload();
+    } finally {
+      setSubmitting(false);
+      onFriendshipChange();
+    }
+  }
+
+  const canUpdate = connection.status === "available" || connection.status === "outgoing" || connection.status === "friends";
+  const label = {
+    loading: "Checking friendship…",
+    available: "Add Friend",
+    outgoing: "Cancel Request",
+    incoming: "Accept",
+    friends: "Remove Friend",
+    error: "Retry",
+  }[connection.status];
+  const Icon = connection.status === "outgoing" || connection.status === "friends" ? UserRoundX : UserRoundPlus;
+  const error = connection.status === "error" ? connection.message : actionError;
+
+  return (
+    <div className="space-y-1" aria-busy={submitting || connection.status === "loading"}>
+      {connection.status === "incoming" ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Friend request">
+          <button type="button" className={primaryButton} disabled={submitting} onClick={() => void updateRequest("accept")}>{label}</button>
+          <button type="button" className={secondaryButton} disabled={submitting} onClick={() => void updateRequest("decline")}>Decline</button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
+            disabled={submitting || (!canUpdate && connection.status !== "error")}
+            onClick={connection.status === "error" ? reload : () => void updateRequest()}>
+            <Icon size={16} aria-hidden="true" />
+            {label}
+          </button>
+          {connection.status === "friends" && !submitting && (
+            <Link to={`${talentRoutes.messages}?${new URLSearchParams({ participant: talentId })}`} className={primaryButton}>
+              <MessageSquare size={16} aria-hidden="true" /> Message
+            </Link>
+          )}
+        </div>
+      )}
+      {error && <p role="alert" className="text-sm text-error">{error}</p>}
+    </div>
+  );
+}
+

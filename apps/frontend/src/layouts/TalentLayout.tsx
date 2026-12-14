@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { LegalFooter } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import type { Theme } from "../assets/components/ThemeButton";
-import { navbarFrame, secondaryButton } from "../assets/components/ui";
+import { navbarFrame, secondaryButton, stickyNavbar } from "../assets/components/ui";
 import TalentDashboard from "../pages/TalentDashboard/TalentDashboard";
 import TalentDirectory from "../pages/TalentDirectory/TalentDirectory";
 import { TalentInterview } from "../pages/TalentDashboard/TalentWorkPages";
@@ -43,6 +43,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const [friendshipVersion, setFriendshipVersion] = useState(0);
   const refreshFriendships = useCallback(() => setFriendshipVersion((version) => version + 1), []);
   const pathname = talentPath(location.pathname);
+  const chatLayout = pathname === talentRoutes.messages && session.status === "ready";
   const publicId = publicTalentId(pathname);
   const topicId = trainingTopicId(pathname);
   const legacyQuiz = search.get("topic");
@@ -64,6 +65,33 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     });
     return () => controller.abort();
   }, [attempt]);
+
+  useEffect(() => {
+    if (!userId || pathname !== talentRoutes.settings) return;
+    let request: AbortController | undefined;
+
+    function refreshAccountEmail() {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+
+      void getSession(controller.signal).then((user) => {
+        if (!user || user.id !== userId || controller.signal.aborted) return;
+        setSession((current) => current.status === "ready" && current.id === user.id && current.email !== user.email
+          ? { ...current, email: user.email }
+          : current);
+      }).catch(() => {
+        // Keep the last known address available if the session refresh fails.
+      });
+    }
+
+    refreshAccountEmail();
+    window.addEventListener("focus", refreshAccountEmail);
+    return () => {
+      request?.abort();
+      window.removeEventListener("focus", refreshAccountEmail);
+    };
+  }, [pathname, userId]);
 
   useEffect(() => {
     if (!userId) return;
@@ -107,20 +135,33 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     setLocalReviews(reviewed);
   }
 
+  function retrySession() {
+    setSession({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  function returnFromPublicProfile() {
+    if (location.state?.fromTalent) {
+      navigate(-1);
+    } else {
+      navigate(talentRoutes.directory, { replace: true });
+    }
+  }
+
   if (session.status === "signed-out") return <Navigate to="/sign-in" replace />;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
+    <div className={`flex flex-col bg-canvas ${chatLayout ? "h-dvh" : "min-h-dvh"}`}>
       {session.status === "ready" ? (
         <StitchNavbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} unreadMessages={chat.unreadCount}
           friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />
       ) : (
-        <header className="border-b border-line">
+        <header className={stickyNavbar}>
           <div className={navbarFrame}><BrandLink /></div>
         </header>
       )}
 
-      <div className="grow">
+      <div className={chatLayout ? "flex min-h-0 flex-1 flex-col" : "grow"}>
         {session.status === "loading" && <main className={`${talentFrame} py-8`}><p role="status" className="text-muted">Loading…</p></main>}
         {session.status === "forbidden" && (
           <main className={`${talentFrame} space-y-4 py-8`}>
@@ -132,10 +173,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
           <main className={`${talentFrame} space-y-4 py-8`}>
             <h1 className="text-headline">Could not load your session</h1>
             <p role="alert" className="text-muted">{session.message}</p>
-            <button type="button" className={secondaryButton} onClick={() => {
-              setSession({ status: "loading" });
-              setAttempt((value) => value + 1);
-            }}>Try again</button>
+            <button type="button" className={secondaryButton} onClick={retrySession}>Try again</button>
           </main>
         )}
         {session.status === "ready" && (
@@ -145,17 +183,24 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
             {pathname === talentRoutes.interview && (legacyQuiz ? <TalentInterview key={legacyQuiz} topicId={legacyQuiz} /> : (
               <InterviewPreparation key={location.search} initialRole={role} localReviews={localReviews} onLocalReview={saveLocalReview} />
             ))}
-            {pathname === talentRoutes.settings && <Settings email={session.email} theme={theme} onThemeChange={onThemeChange} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} />}
+            {pathname === talentRoutes.settings && (
+              <Settings
+                email={session.email}
+                theme={theme}
+                onThemeChange={onThemeChange}
+                onSignOut={handleSignOut}
+                signingOut={signingOut}
+                signOutError={signOutError}
+                onAccountClosed={() => setSession({ status: "signed-out" })}
+              />
+            )}
             {publicId && (
               <PublicTalentProfile key={publicId} talentId={publicId} canAddFriend={publicId.toLowerCase() !== session.id.toLowerCase()}
-                friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} onBack={() => {
-                  if (location.state?.fromTalent) navigate(-1);
-                  else navigate(talentRoutes.directory, { replace: true });
-                }} />
+                friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} onBack={returnFromPublicProfile} />
             )}
             {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} avatar={avatarUrl} localReviewed={localReviews.includes(topicId)} onLocalReview={saveLocalReview} />}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} onAvatarChange={setAvatarUrl} />}
-            {pathname === talentRoutes.messages && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} />}
+            {chatLayout && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} />}
           </>
         )}
       </div>

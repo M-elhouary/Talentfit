@@ -9,7 +9,7 @@
     "logstash-redis-*"
   ],
   "priority": 320,
-  "version": 2,
+  "version": 3,
   "_meta": {
     "description": "Shared mappings for Talentfit nginx, application, PostgreSQL, and Redis logs"
   },
@@ -93,6 +93,9 @@
           "type": "long"
         },
         "log_level": {
+          "type": "keyword"
+        },
+        "error_type": {
           "type": "keyword"
         },
         "error_message": {

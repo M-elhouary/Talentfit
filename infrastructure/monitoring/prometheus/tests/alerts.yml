@@ -1,0 +1,20 @@
+rule_files: [../rules/frontend-alerts.yml]
+evaluation_interval: 15s
+tests:
+- interval: 15s
+  input_series:
+  - series: 'app_service_up{service="homepage",job="app-stack",instance="test"}'
+    values: '0+0x28'
+  - series: 'app_service_up{service="nginx",job="app-stack",instance="test"}'
+    values: '1+0x28'
+  - series: 'app_http_requests_total{layer="frontend", status="304"}'
+    values: '0+1x28'
+  promql_expr_test:
+  - expr: count(ALERTS{alertname="HomepageUnavailable",alertstate="firing"})
+    eval_time: 7m
+    exp_samples:
+    - labels: '{}'
+      value: 1
+  - expr: ALERTS{alertname="FrontendAssetErrors"}
+    eval_time: 7m
+    exp_samples: []
