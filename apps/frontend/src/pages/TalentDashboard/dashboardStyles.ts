@@ -33,5 +33,5 @@ export const styles = {
   overviewAction: `${secondaryButton} ${cardAction}`,
   focusRing,
   topicTableHeader: `border-b border-line ${accentSurface} text-on-primary-tint dark:text-blue-200`,
-  topicRow: "min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(7rem,22%)_7rem_4.5rem]",
+  topicRow: "min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(9rem,22%)_7rem_auto]",
 };

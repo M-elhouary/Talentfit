@@ -77,7 +77,7 @@ function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo
           <ul aria-label="Profile links" className="flex flex-wrap gap-2 border-t border-line pt-4">
             {links.map(([name, label]) => (
               <li key={name}>
-                <a className={styles.profileLink} href={profile[name] ?? undefined}>
+                <a className={styles.profileLink} href={profile[name] ?? undefined} target="_blank" rel="noopener noreferrer">
                   {label.replace(" URL", "")}<ArrowUpRight size={14} aria-hidden="true" />
                 </a>
               </li>

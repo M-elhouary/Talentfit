@@ -173,7 +173,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
           className="flex min-w-0 grow items-center gap-3 rounded-lg p-1.5 hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
           <ParticipantAvatar person={conversation.participant} online={online} />
           <div className="min-w-0">
-            <h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{conversation.participant.name}</h1>
+            <h2 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{conversation.participant.name}</h2>
             <PresenceStatus online={online} />
           </div>
         </Link>

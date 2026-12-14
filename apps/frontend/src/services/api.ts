@@ -15,6 +15,13 @@ export type TalentDashboardData = {
     progress: number;
     status: "completed" | "in-progress" | "available";
   }[];
+  aiMentor?: {
+    sessionsCompleted: number;
+    topicsStarted: string[];
+    latestFeedback?: { topicId: string; topicName: string; summary: string; createdAt: string } | null;
+    weakConcepts?: string[];
+    recommendedTopicId?: string | null;
+  };
 };
 
 export type TalentProfileData = {

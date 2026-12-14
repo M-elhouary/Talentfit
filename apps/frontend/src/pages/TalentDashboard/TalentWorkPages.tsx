@@ -1,5 +1,5 @@
 import { Link, useNavigate, type NavigateFunction } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { card, primaryButton, secondaryButton, textLink } from "../../assets/components/ui";
@@ -76,9 +76,17 @@ function PracticeForm({ topicId, practice }: { topicId: string; practice: Practi
   return (
     <div className={formPanel}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-title">{practice.name}</h2>
-        <Link to={talentRoutes.interview} className={`${textLink} text-sm`}>All topics</Link>
+        <h2 className="text-title">{practice.name} · Legacy Practice Check</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to={talentRoutes.training(topicId)} className={`${textLink} inline-flex items-center gap-1 text-sm`}>
+            <Sparkles size={14} aria-hidden="true" /> Open AI Mentor
+          </Link>
+          <Link to={talentRoutes.interview} className={`${textLink} text-sm`}>All topics</Link>
+        </div>
       </div>
+      <p className="rounded-md border border-line bg-inset/60 px-3 py-2 text-xs text-muted">
+        This legacy quiz uses a fixed set of multiple-choice questions and is kept for existing topic records. For guided study and interactive interview Q&amp;A, use AI Mentor.
+      </p>
       {result ? (
         <div className="space-y-4">
           <p role="status" className="text-subhead">{result.score}% · {result.review.filter(({ correct }) => correct).length} of {result.review.length} correct</p>

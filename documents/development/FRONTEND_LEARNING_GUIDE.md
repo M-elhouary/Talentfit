@@ -17,7 +17,7 @@ Kollchi hna relative l `apps/frontend`.
 | Path | 3lach kayn |
 | --- | --- |
 | `index.html`, `src/main.tsx`, `src/App.tsx` | Browser entry, montage dyal React, theme w selection dyal page. |
-| `src/layouts/` | `PublicLayout`, `TalentLayout`, `StitchNavbar` w `talentNavigation.ts`. Navigation helpers kayjme3o route paths, parsing dyal UUID public profile w ID training. |
+| `src/layouts/` | `PublicLayout`, `TalentLayout`, `Navbar` w `talentNavigation.ts`. Navigation helpers kayjme3o route paths w kay9raw UUID dyal public profile w ID dyal training. |
 | `src/pages/` | Folder per page. Screens kbar kay9smo UI b sections li 3ndhom responsibility wa7da, b7al `ProfileEditor.tsx` w `MessageThread.tsx`. |
 | `src/assets/` | Images dyal logo, favicon w photos dyal team. |
 | `src/assets/components/` | Shared UI b7al `AuthCard`, `TalentAvatar`, `InlineNotice` w style constants f `ui.ts`. |
@@ -92,8 +92,8 @@ Prefix dyal endpoints HTTP f had section howa `/api/v1`. `GET /auth/session` kay
 
 #### Dashboard `/talent/dashboard`
 
-- `TalentDashboard/TalentDashboard.tsx` kay7fed loading/ready/forbidden/error w retry. Effect dyal `getTalentDashboard` -> `GET /talent/dashboard` kayjib profile completion, stats w topics. `TalentLayout` kayjib understood topics mn `GET /interview/topics` f dashboard, local reviews fallback.
-- `DashboardSections.tsx` kayrenderi Profile Status, Your Next Step, Preparation Overview w Topic Progress. Links Complete Profile w Continue Preparation kaynavigate. Topic links kaymchiw l quiz b `?topic=`. Styles f `dashboardStyles.ts` w shared buttons.
+- `TalentDashboard/TalentDashboard.tsx` kay7fed loading/ready/forbidden/error w retry. Effect dyal `getTalentDashboard` -> `GET /talent/dashboard` kayjib profile completion, stats dyal legacy practice checks w topics. `TalentLayout` kayjib reviewed topics mn `GET /interview/topics` ila kayna, sinon kayst3mel `localReviews` mn `localStorage` w kaybeyyen `reviewsSavedLocally`.
+- `DashboardSections.tsx` kayrenderi `ProfileStatus`, `NextStep`, `PreparationOverview` w `TopicProgress`. Ma b9ach kay7seb percentage kaddaba dyal `overallProgress` mn quiz sghir: kol topic 3ndo state wad7a (`Not Started`, `In Progress`, `Practiced`, `Reviewed`). Links dyal `NextStep` w `TopicProgress` kaydiw nichan l **Open AI Mentor** (`/training/:id`).
 
 #### Directory `/talent/directory`
 
@@ -122,26 +122,23 @@ Prefix dyal endpoints HTTP f had section howa `/api/v1`. `GET /auth/session` kay
 - `talentMessaging.list` -> `GET /talent/conversations`, start -> `POST /talent/conversations`. Search dyal sidebar local 3la loaded items. Load more kay7fed count dyal pages w cursor. Click 3la name kaymchi profile. URL kay7fed `conversation` wla `participant`.
 - `MessageThread.tsx` kaymanage messages, draft, sending, read receipts, older cursor w errors. History -> `GET /talent/conversations/:id/messages`, Send -> `POST /talent/conversations/:id/messages`, read -> `PATCH /talent/conversations/:id/read`. Load older kaypassi cursor w kaymerge b ID. Read kaystanna tab visible. Attachment prop optional. Current production layout kayst3mel default messaging service li ma fihach upload attachment.
 - `useChatConnection.ts` kay7ell WebSocket `/api/chat/ws`, kaybeddel presence/unread w kaydispatchi `chat` event. Messages kayrouted l-event l thread b conversation ID. Mlli socket ma kaynach, list katpolli. Cleanup kayclose socket, timer, listeners w pending history fetches. `PresenceStatus`, `TalentAvatar`, shared button styles w JSX kaybniw UI.
-- `StitchNavbar` fih notification panel. Accept w Decline kay3ayto nafs requests endpoints. `TalentContactLink` kayrendre link w avatar. `TalentDirectory/FriendRequests.tsx` fih incoming/outgoing panel b refresh w actions, walakin route actuelle ma katmountihch. Active entry points huma navbar, public profile w Messages Friends tab.
+- `Navbar` (li kan smiyto `StitchNavbar`) fih notification panel. Accept w Decline kay3ayto nafs requests endpoints. `TalentContactLink` kayrendre link w avatar. `Messages.tsx` daba fih 3 tabs f sidebar: `Chats`, `Friends`, w `Requests` (li kaymounti `TalentDirectory/FriendRequests.tsx` bach tchouf wla t-canceli outgoing requests w t-accepti incoming requests).
 
-#### Interview Preparation w Practice Quiz `/talent/interview`
+#### Interview Preparation w Legacy Practice Quiz `/talent/interview`
 
-- `InterviewPreparation/InterviewPreparation.tsx` kay7fed roles, selected topic, reviewed topics, loading w errors. `getInterviewTopics` -> `GET /interview/topics`. `getTalentDashboard` -> `GET /talent/dashboard` bach ybeyyen quiz progress. `interviewTopics.ts` fih local roles w aliases.
-- Select role kayclear selected topic. Mark as understood kay3ayet `setTopicUnderstood` -> `PATCH /interview/topics/:id/status` ila topic supported. Sinon kaysejjel l-review f localStorage via layout. Start Training kaynavigate. Previous results w structured assessment UI kaydependiw 3la optional `assessment` prop, li current `TalentLayout` ma katpassihch.
-- `/talent/interview?topic=...` kaymounti `TalentInterview` f `TalentDashboard/TalentWorkPages.tsx`. `TalentResource` kayjib `getPracticeQuestions` -> `GET /talent/practice/:id` b cleanup. `PracticeForm` kay9ra selected responses, kay7fed attempt ID ref l retry, w kay3ayet `submitPractice` -> `POST /talent/practice/:id`. Result kaybeyyen score w corrections. Styles f shared constants, `topicButton` w JSX.
+- `InterviewPreparation/InterviewPreparation.tsx` daba mrkez 3la flow jdida: **1. Choose Topic -> 2. Learn with AI Mentor -> 3. Practice & Feedback -> 4. Track Progress**. Kayjib roles mn `GET /interview/topics` (w kaydir fallback l `interviewTopics.ts` ila backend rj3 `404`) w stats mn `GET /talent/dashboard`.
+- Kol topic fih badge dyal state (`Not Started`, `In Progress`, `Practiced`, `Reviewed`), bouton `Mark as reviewed`, action primaire **Open AI Mentor** (`/training/:id?role=...`), w link secondaire **Legacy Quiz** ghir ila topic 3ndo `hasQuiz`. Dead code dyal `assessment` prop w dialog dyal configuration li ma kanouch m-connectyin t7eydo.
+- `/talent/interview?topic=...` mazal kaymounti `TalentInterview` f `TalentDashboard/TalentWorkPages.tsx` bach deep links ma ytkessrouch, w zedna fih banner kaywdeh bli hada legacy static check w kayproposi **Open AI Mentor**.
 
 #### Topic Training `/training/:id`
 
-- `TopicTraining/TopicTraining.tsx` kay7fed history, draft, pending/sending, review, load w error. `getTopicTraining` -> `GET /interview/topics/:id/training?role=...`. 404 m3a topic local kaybeyyen mentor unavailable. Effect kayabort stale request, effect tani kayscrolli chat.
-- Prompt button wla Send kay3ayto `sendTrainingMessage` -> `POST /interview/topics/:id/training/messages`. Ref kay7fed ID dyal pending question bach retry yst3mel nafs ID. Mark understood kaydir PATCH wla local fallback. Enter kaysubmit, Shift+Enter katkhlli newline. `MessageBubble` kaydisplay text, code fence w sources. Shared styles dyal buttons w JSX kaybniw view.
+- `TopicTraining/TopicTraining.tsx` kay7fed history, draft, pending/sending, review, load w error. `getTopicTraining` -> `GET /interview/topics/:id/training?role=...`. Ila backend rj3 `404`, kaybeyyen message wad7 3la endpoint li na9es (`GET/POST /api/v1/interview/topics/:id/training`) w kaykhlli bouton `Mark as reviewed` w link dyal `Back to Interview Preparation`.
+- Prompt pills tbeddlo bach y3awno f study + practice + feedback (`Explain the key concepts`, `Give me a practical example`, `Ask me an interview question`, `Review and give feedback on my answer`). Enter kaysubmit, Shift+Enter katkhlli newline.
 
 #### Settings `/talent/settings`
 
-- `Settings/Settings.tsx` kay7fed password reset status, toast, selected account action w error. Effect kay7ell native dialog mlli kaytselecta action. Timer effect kay7yed toast.
-- Change password -> `requestPasswordReset` -> `POST /auth/forgot-password`. Change email kaybeyyen unavailable, ma kay3ayetch endpoint. Sign out kaydouz men layout -> `POST /auth/logout`. Deactivate w Delete kaytalbo confirmation -> `PATCH /auth/account/deactivate` w `DELETE /auth/account`. Cancel kaysedd dialog.
-- Themes kay3ayto callback dyal `App` bach tsetti preference. `InlineNotice`, `settingsSection`, `canvasField` w shared button variants kaykhdmo f UI.
-
-Dedicated Admin route/layout ma kaynach f frontend. Session role `ADMIN` f type dyal API, talent pages kataccepti role `TALENT`.
+- `Settings/Settings.tsx` kay7fed email change (`requestEmailChange` -> `POST /auth/email/change`, confirmation f `VerifyEmail.tsx` via `confirmEmailChange`), password reset (`POST /auth/forgot-password`), toast, selected account action w error. Effect kay7ell native dialog mlli kaytselecta action.
+- Sign out kaydouz men layout -> `POST /auth/logout`. Deactivate w Delete kaytalbo confirmation -> `PATCH /auth/account/deactivate` w `DELETE /auth/account`. Themes kay3ayto callback dyal `App` bach tsetti preference.
 
 ## D. React b des analogies mn C
 

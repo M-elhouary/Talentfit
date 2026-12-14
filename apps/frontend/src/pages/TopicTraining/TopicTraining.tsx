@@ -19,7 +19,12 @@ type Props = {
 type Training = Awaited<ReturnType<typeof getTopicTraining>>;
 const bubble = styles.bubble;
 const avatarStyle = "grid size-8 shrink-0 place-items-center rounded-full";
-const prompts = ["Explain the key concepts", "Give me a practical example", "Quiz me on this topic"];
+const prompts = [
+  "Explain the key concepts",
+  "Give me a practical example",
+  "Ask me an interview question",
+  "Review and give feedback on my answer",
+];
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
 function MessageBubble({ message, avatar }: { message: TrainingMessage; avatar?: string | null }) {
@@ -193,26 +198,32 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className={styles.roleBadge}>{topic?.roleName ?? "AI Mentor training"}</span>
-            {understood && <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden="true" /> Understood</span>}
+            {understood && <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden="true" /> Reviewed</span>}
           </div>
           <div>
-            <p className="mb-1 text-xs font-semibold tracking-wide text-primary uppercase dark:text-blue-300">Focused practice session</p>
+            <p className="mb-1 text-xs font-semibold tracking-wide text-primary uppercase dark:text-blue-300">AI Mentor study &amp; practice</p>
             <h1 className="text-subhead sm:text-headline">{topic?.topic.name ?? "Topic Training"}</h1>
             {topic && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted sm:text-base">{topic.topic.description}</p>}
           </div>
         </div>
         {topic && <button type="button" disabled={saving} aria-pressed={understood} onClick={() => void toggleUnderstood()} className={`${secondaryButton} ${styles.understandButton}`}>
-          <Check size={16} aria-hidden="true" /> {understood ? "Mark as not understood" : "Mark as understood"}
+          <Check size={16} aria-hidden="true" /> {understood ? "Reviewed (click to clear)" : "Mark as reviewed"}
         </button>}
       </div>
       {statusError && <p role="alert" className="text-sm text-error">{statusError}</p>}
       {mentorUnavailable && topic ? (
         <section aria-label="AI Mentor unavailable" className="grid min-h-72 place-items-center rounded-xl border border-line bg-panel p-6 text-center">
-          <div className="max-w-md space-y-3">
+          <div className="max-w-lg space-y-3">
             <span className={styles.emptyIcon}><Sparkles size={20} aria-hidden="true" /></span>
-            <h2 className="text-lg font-semibold">AI Mentor is unavailable</h2>
-            <p className="text-sm leading-relaxed text-muted">You can still review this topic and your understood status will be saved on this device.</p>
-            {topic.topic.hasQuiz && <Link className={secondaryButton} to={`${talentRoutes.interview}?topic=${encodeURIComponent(topicId)}`}>Practice Quiz</Link>}
+            <h2 className="text-lg font-semibold">AI Mentor backend endpoint unavailable</h2>
+            <p className="text-sm leading-relaxed text-muted">
+              This session requires <code className="font-mono text-xs">GET/POST /api/v1/interview/topics/{topicId}/training</code> on the backend to load grounded explanations, interview practice prompts, and AI feedback.
+              You can still mark this topic as reviewed on this device.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
+              <Link className={primaryButton} to={back}>Back to Interview Preparation</Link>
+              {topic.topic.hasQuiz && <Link className={secondaryButton} to={`${talentRoutes.interview}?topic=${encodeURIComponent(topicId)}`}>Legacy Practice Quiz</Link>}
+            </div>
           </div>
         </section>
       ) : loadError ? (
