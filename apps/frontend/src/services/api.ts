@@ -118,6 +118,8 @@ function apiError(body: ErrorBody | null, status: number) {
     let label = field;
     if (field === "firstName") label = "First name";
     if (field === "lastName") label = "Last name";
+    if (field === "newEmail") label = "New email address";
+    if (field === "currentPassword") label = "Current password";
     return `${label} ${message}.`;
   });
   const message = issues?.length ? issues.join(" ") : body?.error?.message;
@@ -180,6 +182,14 @@ export async function verifyEmail(token: string) {
   return readJson<{ message: string }>(response);
 }
 
+export async function requestEmailChange(newEmail: string, currentPassword: string) {
+  await authRequest("/email/change", jsonPost({ newEmail, currentPassword }));
+}
+
+export async function confirmEmailChange(token: string) {
+  await authRequest("/email/change/verify", jsonPost({ token }));
+}
+
 export async function requestPasswordReset(email: string) {
   await authRequest("/forgot-password", jsonPost({ email }));
 }
@@ -196,7 +206,7 @@ export async function resetPassword(token: string, newPassword: string): Promise
 
 export async function getSession(signal: AbortSignal) {
   try {
-    const response = await authRequest("/session", { signal });
+    const response = await authRequest("/session", { cache: "no-store", signal });
     const { user } = await readJson<{ user: AuthUser }>(response);
     return user;
   } catch (error) {

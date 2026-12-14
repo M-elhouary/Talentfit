@@ -67,6 +67,33 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   }, [attempt]);
 
   useEffect(() => {
+    if (!userId || pathname !== talentRoutes.settings) return;
+    let request: AbortController | undefined;
+
+    function refreshAccountEmail() {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+
+      void getSession(controller.signal).then((user) => {
+        if (!user || user.id !== userId || controller.signal.aborted) return;
+        setSession((current) => current.status === "ready" && current.id === user.id && current.email !== user.email
+          ? { ...current, email: user.email }
+          : current);
+      }).catch(() => {
+        // Keep the last known address available if the session refresh fails.
+      });
+    }
+
+    refreshAccountEmail();
+    window.addEventListener("focus", refreshAccountEmail);
+    return () => {
+      request?.abort();
+      window.removeEventListener("focus", refreshAccountEmail);
+    };
+  }, [pathname, userId]);
+
+  useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();
     getTalentProfile(controller.signal).then((profile) => {

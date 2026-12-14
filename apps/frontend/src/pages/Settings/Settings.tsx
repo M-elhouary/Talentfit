@@ -1,9 +1,9 @@
-import { CircleAlert, CircleCheck, Monitor, Moon, Settings as SettingsIcon, ShieldAlert, ShieldCheck, Sun, UserRound, type LucideIcon } from "lucide-react";
+import { CircleCheck, Monitor, Moon, Settings as SettingsIcon, ShieldAlert, ShieldCheck, Sun, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import type { Theme } from "../../assets/components/ThemeButton";
 import { compactFormLabel } from "../../assets/components/ui";
-import { authErrorMessage, deactivateAccount, deleteAccount, requestPasswordReset } from "../../services/api";
+import { authErrorMessage, deactivateAccount, deleteAccount, requestEmailChange, requestPasswordReset } from "../../services/api";
 import { settingsStyles as styles } from "./settingsStyles";
 
 const themes = [
@@ -26,6 +26,10 @@ const accountActions = [
 ] as const;
 
 type AccountAction = (typeof accountActions)[number];
+type EmailChange =
+  | { status: "idle" | "sending" }
+  | { status: "error"; message: string }
+  | { status: "sent"; email: string };
 
 type Props = {
   email: string;
@@ -50,8 +54,9 @@ function SettingsHeading({ id, title, Icon, description }: { id: string; title: 
 }
 
 export default function Settings({ email, theme, onThemeChange, onSignOut, signingOut, signOutError, onAccountClosed }: Props) {
+  const [emailChange, setEmailChange] = useState<EmailChange>({ status: "idle" });
   const [passwordReset, setPasswordReset] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const [notice, setNotice] = useState("");
   const accountDialog = useRef<HTMLDialogElement>(null);
   const [accountAction, setAccountAction] = useState<AccountAction | null>(null);
   const [updatingAccount, setUpdatingAccount] = useState(false);
@@ -63,18 +68,36 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
 
   useEffect(() => {
     if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(null), 4000);
+    const timeout = window.setTimeout(() => setNotice(""), 4000);
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
-  function handleEmailChange(event: FormEvent<HTMLFormElement>) {
+  async function handleEmailChange(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice({ text: "Email changes are unavailable.", error: true });
+    if (emailChange.status === "sending" || signingOut) return;
+
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const newEmail = String(fields.get("newEmail") ?? "").trim().toLowerCase();
+    const currentPassword = String(fields.get("currentPassword") ?? "");
+    if (newEmail === email.toLowerCase()) {
+      setEmailChange({ status: "error", message: "Enter an email address different from your current one." });
+      return;
+    }
+
+    setEmailChange({ status: "sending" });
+    try {
+      await requestEmailChange(newEmail, currentPassword);
+      form.reset();
+      setEmailChange({ status: "sent", email: newEmail });
+    } catch (error) {
+      setEmailChange({ status: "error", message: authErrorMessage(error) });
+    }
   }
 
   function chooseTheme(nextTheme: Theme) {
     onThemeChange(nextTheme);
-    setNotice({ text: "Theme updated on this device", error: false });
+    setNotice("Theme updated on this device");
   }
 
   async function sendPasswordReset() {
@@ -122,12 +145,33 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
         <div className="grid min-w-0 gap-4">
           <section aria-labelledby="settings-account" className={styles.section}>
             <SettingsHeading id="settings-account" title="Account" Icon={UserRound} />
-            <form className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end" onSubmit={handleEmailChange}>
-              <label className={compactFormLabel + " min-w-0 flex-1"}>
-                <span>Email address</span>
-                <input type="email" required defaultValue={email} autoComplete="email" className={styles.field} />
-              </label>
-              <button type="submit" className={styles.action + " self-start sm:self-auto"}>Change email</button>
+            <div className="rounded-lg border border-line bg-inset/60 px-3 py-2.5">
+              <p className="text-xs font-medium text-muted">Current email address</p>
+              <p className="mt-1 text-sm font-medium wrap-anywhere">{email}</p>
+            </div>
+            <form className="space-y-3" onSubmit={handleEmailChange}>
+              <fieldset className="grid min-w-0 gap-3 sm:grid-cols-2" disabled={emailChange.status === "sending" || signingOut}>
+                <label className={compactFormLabel + " min-w-0"}>
+                  <span>New email address</span>
+                  <input name="newEmail" type="email" required maxLength={254} autoComplete="email" className={styles.field} />
+                </label>
+                <label className={compactFormLabel + " min-w-0"}>
+                  <span>Current password</span>
+                  <input name="currentPassword" type="password" required maxLength={1024} autoComplete="current-password" className={styles.field} />
+                </label>
+              </fieldset>
+              <p className={styles.muted}>Confirm the change using the link sent to your new email address.</p>
+              {emailChange.status === "error" && <InlineNotice>{emailChange.message}</InlineNotice>}
+              {emailChange.status === "sent" && (
+                <div className="wrap-anywhere">
+                  <InlineNotice tone="success">
+                    {emailChange.email === email.toLowerCase() ? "Your email address has been updated." : `Check ${emailChange.email} for a confirmation link.`}
+                  </InlineNotice>
+                </div>
+              )}
+              <button type="submit" className={styles.action} disabled={emailChange.status === "sending" || signingOut}>
+                {emailChange.status === "sending" ? "Sending…" : "Change email"}
+              </button>
             </form>
           </section>
 
@@ -208,8 +252,8 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
         </dialog>
       )}
 
-      {notice && <div className="fixed inset-x-4 bottom-4 z-50 flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm text-ink shadow-md sm:right-6 sm:left-auto" role={notice.error ? "alert" : "status"}>
-        {notice.error ? <CircleAlert size={16} className="shrink-0 text-error" aria-hidden="true" /> : <CircleCheck size={16} className="shrink-0 text-success" aria-hidden="true" />} {notice.text}
+      {notice && <div className="fixed inset-x-4 bottom-4 z-50 flex items-center gap-2 rounded-lg border border-line bg-panel px-4 py-3 text-sm text-ink shadow-md sm:right-6 sm:left-auto" role="status">
+        <CircleCheck size={16} className="shrink-0 text-success" aria-hidden="true" /> {notice}
       </div>}
     </main>
   );
