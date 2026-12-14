@@ -39,7 +39,7 @@ const iconStyle = "shrink-0 text-muted";
 
 export default function FutureLabs() {
   return (
-    <section aria-labelledby="labs-title" className={`${styles.frame} border-b border-line py-6 sm:py-7`}>
+    <section aria-labelledby="labs-title" className={`${styles.frame} bg-canvas ${styles.fadeFromAlternate} ${styles.fadeToAlternate} ${styles.shortFade} py-6 sm:py-7`}>
       <header data-home-reveal="pending" className={`${styles.scrollReveal} space-y-2`}>
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 id="labs-title" className={styles.title}>TalentFit Labs</h2>

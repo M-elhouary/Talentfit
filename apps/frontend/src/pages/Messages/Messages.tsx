@@ -2,12 +2,13 @@ import { Mail, MessageSquare, Search, Users } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { authErrorMessage, talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/api";
-import { canvasField, primaryFormAction, secondaryButton, secondaryFormAction } from "../../assets/components/ui";
+import { primaryFormAction, secondaryButton, secondaryFormAction } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import type { ChatConnection, ChatEvent } from "../../services/useChatConnection";
 import FriendsPanel from "./FriendsPanel";
 import MessageThread from "./MessageThread";
 import { displayTime, ParticipantAvatar, type Messaging, type Participant } from "./messageDisplay";
+import { messageStyles as styles } from "./messageStyles";
 
 export type { Messaging } from "./messageDisplay";
 
@@ -178,21 +179,21 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     }
 
     return (
-      <div className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
+      <div className={styles.list}>
         {filtered.map((item) => (
-          <div key={item.id} className={`relative flex items-start gap-2 p-4 hover:bg-inset dark:hover:bg-track ${active?.id === item.id ? "bg-primary-tint/40 dark:bg-primary/15" : ""}`}>
+          <div key={item.id} className={`${styles.listRow} ${active?.id === item.id ? styles.listRowActive : ""}`}>
             <button type="button" aria-label={`Open conversation with ${item.participant.name}`} aria-pressed={active?.id === item.id}
               onClick={() => selectConversation(item.id)} className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" />
             <ParticipantAvatar person={item.participant} online={onlineUsers?.has(item.participant.id)} />
             <div className="min-w-0 grow">
               <div className="flex items-center justify-between gap-1">
                 <Link to={talentRoutes.publicProfile(item.participant.id)} state={{ fromTalent: true }}
-                  className="relative z-20 truncate rounded-sm text-[15px]/[22px] font-semibold tracking-[-0.1px] focus-visible:outline-2 focus-visible:outline-primary">
+                  className={`relative z-20 rounded-sm focus-visible:outline-2 focus-visible:outline-primary ${styles.conversationName}`}>
                   {item.participant.name}
                 </Link>
-                <span className="shrink-0 font-mono text-xs text-muted">{displayTime(item.time)}</span>
+                <span className={styles.conversationTime}>{displayTime(item.time)}</span>
               </div>
-              <div className="mt-0.5 flex items-center justify-between gap-1"><p className="truncate text-[13px]/[18px] text-muted">{item.preview}</p>{item.unread && <span aria-label="Unread message" className="size-2 shrink-0 rounded-full bg-primary" />}</div>
+              <div className="mt-1 flex items-center justify-between gap-2"><p className={styles.preview}>{item.preview}</p>{item.unread && <span aria-label="Unread message" className="size-2 shrink-0 rounded-full bg-primary" />}</div>
             </div>
           </div>
         ))}
@@ -205,13 +206,36 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
   }
 
   return (
-    <main className="flex flex-col p-4 md:h-[calc(100dvh-73px)] md:min-h-[480px] md:p-6" tabIndex={-1} aria-label="Messages">
-      <div className="grid min-h-0 grow overflow-hidden rounded-md border border-line bg-panel md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <aside aria-label="Messages sidebar" className="flex min-h-0 min-w-0 flex-col border-b border-line md:border-r md:border-b-0">
-          <div role="group" aria-label="Messages view" className="flex flex-wrap gap-1 border-b border-line p-2">
+    <main className={`${styles.frame} bg-canvas text-ink`} tabIndex={-1} aria-label="Messages">
+      <header className={`${styles.hero} flex flex-wrap items-center justify-between gap-4`}>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={styles.heroIcon}><MessageSquare size={19} aria-hidden="true" /></span>
+          <div className="min-w-0 space-y-0.5">
+            <p className={styles.eyebrow}>TalentFit community</p>
+            <h1 className="text-title sm:text-subhead">Messages</h1>
+            <p className={`${styles.muted} hidden sm:block`}>Stay in touch with your Talent connections.</p>
+          </div>
+        </div>
+        <span className={styles.connection}>
+          <span aria-hidden="true" className={connected ? styles.connectionDot : styles.connectionOffline} />
+          {connected ? "Connected" : "Reconnecting…"}
+        </span>
+      </header>
+      <div className={styles.workspace}>
+        <aside aria-label="Messages sidebar" className={`${styles.sidebar} ${active ? "hidden md:flex" : "flex"}`}>
+          <div className={styles.sidebarHeading}>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold">Your inbox</h2>
+              <p className="text-xs text-muted">{conversations?.length ?? 0} conversations</p>
+            </div>
+            <span className="grid size-8 place-items-center rounded-lg bg-primary-tint text-on-primary-tint dark:bg-blue-400/15 dark:text-blue-200">
+              <Mail size={15} aria-hidden="true" />
+            </span>
+          </div>
+          <div role="group" aria-label="Messages view" className={styles.tabGroup}>
             {sidebarTabs.map(({ id, label, Icon }) => (
               <button key={id} type="button" aria-pressed={sidebar === id} onClick={() => setSidebar(id)}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted hover:bg-inset focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-primary-tint aria-pressed:text-on-primary-tint">
+                className={styles.tab}>
                 <Icon size={16} aria-hidden="true" /> {label}
               </button>
             ))}
@@ -249,24 +273,34 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
               <div className="shrink-0 border-b border-line p-4">
                 <label className="relative flex items-center">
                   <Search size={16} className="pointer-events-none absolute left-3 text-muted" />
-                  <input aria-label="Search conversations" type="search" className={canvasField + " pl-9"} placeholder="Search conversations..." value={query} onChange={(event) => setQuery(event.target.value)} />
+                  <input aria-label="Search conversations" type="search" className={`${styles.searchField} pl-9`} placeholder="Search conversations…" value={query} onChange={(event) => setQuery(event.target.value)} />
                 </label>
               </div>
               {renderConversations()}
             </>
           )}
         </aside>
-        <section aria-label="Conversation" className="flex min-h-64 min-w-0 flex-col bg-canvas md:min-h-0">
+        <section aria-label="Conversation" className={`${styles.conversationPane} ${active ? "flex" : "hidden md:flex"}`}>
           {active ? <MessageThread key={active.id} conversation={active} messaging={messaging} update={connectionVersion + pollVersion}
             liveMessages={liveMessages} lastReadAt={readTimes[active.id]} online={onlineUsers?.has(active.participant.id)}
             onRead={markConversationRead}
             onPeerRead={updateReadTime}
-            onSent={updatePreview} /> : (
-            <div className="grid grow content-center justify-items-center gap-2 p-8 text-center">
-              <span className="grid size-10 place-items-center rounded-full bg-inset text-muted"><MessageSquare size={20} /></span>
-              <h2 className="text-title">Select a conversation</h2>
-              <p className="max-w-sm text-sm text-muted">{requestedId && !loadingList && !listError ? "This conversation is unavailable." : "Open a conversation or start one with a friend."}</p>
+            onSent={updatePreview}
+            onBack={() => {
+              setParams((current) => {
+                const next = new URLSearchParams(current);
+                next.delete("conversation");
+                next.delete("participant");
+                return next;
+              });
+              setSidebar("conversations");
+            }} /> : (
+            <div className={styles.blankState}>
+              <span className={styles.blankIcon}><MessageSquare size={20} aria-hidden="true" /></span>
+              <h2 className="text-title">{requestedId && !loadingList && !listError ? "Conversation unavailable" : "Your next conversation starts here"}</h2>
+              <p className="max-w-sm text-sm leading-relaxed text-muted">{requestedId && !loadingList && !listError ? "This conversation may have been removed or is no longer available." : "Choose someone from your inbox or open Friends to start a conversation."}</p>
               {participantId && <button type="button" className={primaryFormAction} onClick={() => void startConversation(participantId)} disabled={starting}>Start conversation</button>}
+              {!showFriends && !participantId && <button type="button" className={secondaryButton} onClick={() => setSidebar("friends")}>Browse friends</button>}
               {startError && !showFriends && <p role="alert" className="text-[13px]/[18px] text-error">{startError}</p>}
             </div>
           )}

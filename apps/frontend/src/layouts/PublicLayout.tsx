@@ -90,7 +90,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
 
   return (
     <div ref={layout} data-public-layout id={isHome ? "top" : undefined} className="flex min-h-dvh flex-col [&>footer]:mt-auto">
-      <header className={stickyNavbar}>
+      <header className={isHome ? `${stickyNavbar} ${homeStyles.navbar}` : stickyNavbar}>
         <div className={`${navbarFrame} flex-wrap justify-between ${isHome && !checkingSession ? "lg:grid lg:grid-cols-[1fr_auto_1fr]" : ""}`}>
           {isHome ? (
             <div className="shrink-0 motion-safe:animate-home-reveal focus-within:animate-none!">
@@ -98,7 +98,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
             </div>
           ) : <BrandLink />}
           {isHome && !checkingSession && (
-            <nav aria-label="Home sections" className="order-last flex w-full flex-wrap justify-center gap-x-1 text-sm text-muted lg:order-none lg:w-auto lg:gap-x-3 motion-safe:animate-home-reveal motion-safe:[animation-delay:70ms] focus-within:animate-none!">
+            <nav aria-label="Home sections" className="order-last flex w-full flex-wrap justify-center gap-x-1 text-sm text-ink/80 lg:order-none lg:w-auto lg:gap-x-3 motion-safe:animate-home-reveal motion-safe:[animation-delay:70ms] focus-within:animate-none!">
               {homeSectionLinks.map(({ href, label }) => (
                 <a key={href} href={href} className={`${navigationLink} inline-flex min-h-9 items-center px-2.5`}>{label}</a>
               ))}
@@ -130,7 +130,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
       {content}
 
       {isHome ? (
-        <footer className={`${homeStyles.frame} ${homeStyles.theme} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 text-xs text-muted`}>
+        <footer className={`${homeStyles.frame} ${homeStyles.theme} ${homeStyles.fadeFromAccent} ${homeStyles.shortFade} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 text-xs text-muted`}>
           <div data-home-reveal="pending" className={`${homeStyles.scrollReveal} flex flex-wrap items-center gap-x-4 gap-y-1`}>
             <BrandLink onClick={() => window.scrollTo(0, 0)} />
             <p>Technical interview preparation for developers.</p>

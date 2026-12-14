@@ -87,7 +87,7 @@ function PreviewProgress({ value, success = false }: { value: number; success?: 
 
 function DashboardPreview() {
   return (
-    <figure className={`${styles.panel} min-w-0 overflow-hidden motion-safe:animate-home-reveal motion-safe:[animation-delay:620ms]`}>
+    <figure className={`${styles.outlinedPanel} min-w-0 overflow-hidden motion-safe:animate-home-reveal motion-safe:[animation-delay:620ms]`}>
       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-inset px-4 py-3 sm:px-5">
         <span className="flex items-center gap-2 font-mono text-xs font-medium">
           <span className="size-2 rounded-full bg-success" aria-hidden="true" />
@@ -138,7 +138,7 @@ function DashboardPreview() {
 
 export function Hero() {
   return (
-    <section aria-labelledby="home-title" className={`${styles.frame} grid items-center gap-8 border-b border-line py-10 sm:gap-10 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20`}>
+    <section aria-labelledby="home-title" className={`${styles.frame} ${styles.accentSurface} ${styles.fadeFromCanvas} ${styles.fadeToCanvas} grid items-center gap-8 py-10 [--home-fade-length:2.5rem] [--home-fade-start:var(--home-navbar)] sm:gap-10 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20`}>
       <div className="min-w-0 space-y-4 sm:space-y-5">
         <h1 id="home-title" className="text-3xl leading-[1.15] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[42px]">
           {headlineWords.map((word, index) => (
@@ -156,7 +156,7 @@ export function Hero() {
 
         <div className="flex flex-col gap-3 sm:flex-row motion-safe:animate-home-reveal motion-safe:[animation-delay:520ms] focus-within:animate-none!">
           <Link to="/sign-up" className={styles.action}>Get Started <ArrowRight size={16} aria-hidden="true" /></Link>
-          <a href="#features" className={`${secondaryButton} min-h-10`}>Explore Features</a>
+          <a href="#features" className={`${secondaryButton} min-h-10 ${styles.actionFocus}`}>Explore Features</a>
         </div>
       </div>
       <DashboardPreview />
@@ -166,13 +166,13 @@ export function Hero() {
 
 export function Features() {
   return (
-    <section id="features" tabIndex={-1} aria-labelledby="features-title" className={`${styles.section} ${styles.anchor}`}>
+    <section id="features" tabIndex={-1} aria-labelledby="features-title" className={`${styles.section} bg-canvas ${styles.fadeFromAccent} ${styles.fadeToAlternate} ${styles.anchor}`}>
       <h2 id="features-title" data-home-reveal="pending" className={`${styles.title} ${styles.scrollReveal}`}>What You Can Do</h2>
       <ul className="mt-6 grid gap-7 md:grid-cols-3 lg:gap-10">
         {features.map(({ title, description, icon: Icon, planned }, index) => (
           <li key={title} data-home-reveal="pending" className={`${styles.scrollReveal} grid content-start gap-2.5`}
             style={{ animationDelay: `${(index + 1) * 90}ms` }}>
-            <span className="grid size-8 place-items-center rounded-md border border-line bg-panel text-blue-700 dark:text-blue-300">
+            <span className="grid size-8 place-items-center rounded-md border border-line bg-primary-tint text-on-primary-tint dark:bg-blue-400/15 dark:text-blue-300">
               <Icon size={16} aria-hidden="true" />
             </span>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -189,13 +189,13 @@ export function Features() {
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" tabIndex={-1} aria-labelledby="workflow-title" className={`${styles.section} ${styles.anchor}`}>
+    <section id="how-it-works" tabIndex={-1} aria-labelledby="workflow-title" className={`${styles.section} ${styles.alternateSurface} ${styles.fadeFromCanvas} ${styles.fadeToCanvas} ${styles.anchor}`}>
       <h2 id="workflow-title" data-home-reveal="pending" className={`${styles.title} ${styles.scrollReveal}`}>How TalentFit Works</h2>
       <p data-home-reveal="pending" className={`mt-2 ${styles.muted} ${styles.scrollReveal}`} style={{ animationDelay: "70ms" }}>
         Developers can prepare for interviews today. Company Labs are planned for a later release.
       </p>
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <div data-home-reveal="pending" className={`${styles.panel} ${styles.scrollReveal} space-y-4 p-5 sm:p-6`} style={{ animationDelay: "140ms" }}>
+        <div data-home-reveal="pending" className={`${styles.outlinedPanel} ${styles.scrollReveal} space-y-4 p-5 sm:p-6`} style={{ animationDelay: "140ms" }}>
           <h3 className={`${workflowHeader} font-semibold`}>For Talents</h3>
           <div className="space-y-2">
             <h4 className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Available now</h4>
@@ -206,7 +206,7 @@ export function HowItWorks() {
             <WorkflowSteps steps={plannedTalentSteps} start={4} />
           </div>
         </div>
-        <div data-home-reveal="pending" className={`${styles.panel} ${styles.scrollReveal} space-y-4 p-5 sm:p-6`} style={{ animationDelay: "230ms" }}>
+        <div data-home-reveal="pending" className={`${styles.outlinedPanel} ${styles.scrollReveal} space-y-4 p-5 sm:p-6`} style={{ animationDelay: "230ms" }}>
           <div className={workflowHeader}>
             <h3 className="font-semibold">For Companies</h3>
             <span className={`${workflowBadge} border-line bg-inset text-muted`}>Coming Soon</span>
@@ -220,11 +220,11 @@ export function HowItWorks() {
 
 export function MeetTheTeam() {
   return (
-    <section aria-labelledby="team-title" className={styles.section}>
+    <section aria-labelledby="team-title" className={`${styles.section} ${styles.alternateSurface} ${styles.fadeFromCanvas} ${styles.fadeToAccent}`}>
       <h2 id="team-title" data-home-reveal="pending" className={`${styles.title} ${styles.scrollReveal}`}>Meet the Team</h2>
       <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         {teamMembers.map(({ name, specialty, role, photo }, index) => (
-          <li key={name} data-home-reveal="pending" className={`${styles.panel} ${styles.scrollReveal} flex min-w-0 flex-col items-center gap-2 p-3 text-center lg:flex-row lg:gap-3 lg:text-left`}
+          <li key={name} data-home-reveal="pending" className={`${styles.outlinedPanel} ${styles.scrollReveal} flex min-w-0 flex-col items-center gap-2 p-3 text-center lg:flex-row lg:gap-3 lg:text-left`}
             style={{ animationDelay: `${(index + 1) * 90}ms` }}>
             <img src={photo} alt="" width={48} height={48} loading="lazy" decoding="async"
               className="size-12 shrink-0 rounded-full object-cover" />
@@ -241,7 +241,7 @@ export function MeetTheTeam() {
 
 export function FinalCallToAction() {
   return (
-    <section aria-labelledby="cta-title" className={`${styles.section} flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between`}>
+    <section aria-labelledby="cta-title" className={`${styles.section} ${styles.accentSurface} ${styles.fadeFromAlternate} ${styles.fadeToCanvas} flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between`}>
       <div data-home-reveal="pending" className={`${styles.scrollReveal} space-y-1.5`}>
         <h2 id="cta-title" className={styles.title}>Ready to take the next step?</h2>
         <p className={styles.muted}>Create a free Talent account and start preparing for your next interview.</p>
