@@ -1,0 +1,153 @@
+groups:
+  - name: talentfit_recording_rules
+    rules:
+      # ============================================================
+      # Service up / health (from stack-exporter probes)
+      # ============================================================
+      - record: job:app_service_up:avg5m
+        expr: avg by (service) (app_service_up)
+
+      - record: job:app_service_probe_latency:p95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (service, le) (rate(app_service_ping_seconds_bucket[5m]))
+          )
+
+      # ============================================================
+      # HTTP request rate by layer (frontend / backend / ai)
+      # ============================================================
+      - record: job:app_http_requests_rate:rate5m
+        expr: sum by (layer) (rate(app_http_requests_total[5m]))
+
+      - record: job:app_http_requests_rate_by_layer_endpoint:rate5m
+        expr: sum by (layer, endpoint) (rate(app_http_requests_total[5m]))
+
+      - record: job:app_http_requests_5xx_rate:rate5m
+        expr: sum by (layer) (rate(app_http_requests_total{status=~"5.."}[5m]))
+
+      - record: job:app_http_requests_4xx_rate:rate5m
+        expr: sum by (layer) (rate(app_http_requests_total{status=~"4.."}[5m]))
+
+      # ============================================================
+      # HTTP request duration p95 by layer / endpoint
+      # ============================================================
+      - record: job:app_http_request_duration:p95_layer
+        expr: |
+          histogram_quantile(0.95,
+            sum by (layer, le) (rate(app_http_request_duration_seconds_bucket[5m]))
+          )
+
+      - record: job:app_http_request_duration:p95_layer_endpoint
+        expr: |
+          histogram_quantile(0.95,
+            sum by (layer, endpoint, le) (rate(app_http_request_duration_seconds_bucket[5m]))
+          )
+
+      # ============================================================
+      # Upstream duration (time waiting for backend/ai-service) p95
+      # ============================================================
+      - record: job:app_http_upstream_duration:p95_layer
+        expr: |
+          histogram_quantile(0.95,
+            sum by (layer, le) (rate(app_http_upstream_duration_seconds_bucket[5m]))
+          )
+
+      - record: job:app_http_upstream_duration:p95_layer_endpoint
+        expr: |
+          histogram_quantile(0.95,
+            sum by (layer, endpoint, le) (rate(app_http_upstream_duration_seconds_bucket[5m]))
+          )
+
+      # ============================================================
+      # Error rate percentage by layer
+      # ============================================================
+      - record: job:app_http_error_rate:pct_layer
+        expr: |
+          (
+            sum by (layer) (rate(app_http_requests_total{status=~"5.."}[5m]))
+            /
+            sum by (layer) (rate(app_http_requests_total[5m]))
+          ) * 100
+
+      # ============================================================
+      # Nginx connection stats
+      # ============================================================
+      - record: job:nginx_connections_active
+        expr: nginx_connections_active
+
+      # ============================================================
+      # Container resource usage (from cAdvisor)
+      # ============================================================
+      - record: job:container_memory_usage:pct_name
+        expr: |
+          (
+            container_memory_working_set_bytes{name!=""}
+            /
+            (container_spec_memory_limit_bytes{name!=""} > 0 and container_spec_memory_limit_bytes{name!=""} < 1e15)
+          ) * 100
+
+      - record: job:container_cpu_usage:pct_name
+        expr: |
+          (
+            sum by (name) (rate(container_cpu_usage_seconds_total{name!=""}[5m]))
+            /
+            (max by (name) (container_spec_cpu_quota{name!=""} > 0) / max by (name) (container_spec_cpu_period{name!=""}))
+          ) * 100
+
+      - record: job:container_cpu_throttling:pct_name
+        expr: |
+          (
+            rate(container_cpu_cfs_throttled_periods_total{name!=""}[5m])
+            /
+            rate(container_cpu_cfs_periods_total{name!=""}[5m])
+          ) * 100
+
+      # ============================================================
+      # PostgreSQL (from postgres-exporter)
+      # ============================================================
+      - record: job:postgres_connections:pct
+        expr: |
+          (
+            sum(pg_stat_activity_count{datid!="0"})
+            /
+            sum(pg_settings_max_connections)
+          ) * 100
+
+      - record: job:postgres_cache_hit_ratio:pct
+        expr: |
+          (
+            sum(pg_stat_database_blks_hit)
+            /
+            (sum(pg_stat_database_blks_hit) + sum(pg_stat_database_blks_read))
+          ) * 100
+
+      # ============================================================
+      # Redis (from redis-exporter)
+      # ============================================================
+      - record: job:redis_memory_usage:pct
+        expr: |
+          (
+            redis_memory_used_bytes / (redis_memory_max_bytes > 0)
+          ) * 100
+
+      - record: job:redis_hit_ratio:pct_15m
+        expr: |
+          100 * increase(redis_keyspace_hits_total[15m]) /
+          (increase(redis_keyspace_hits_total[15m]) + increase(redis_keyspace_misses_total[15m]))
+
+      # ============================================================
+      # Host OS (from node-exporter)
+      # ============================================================
+      - record: job:host_cpu_usage:pct_instance
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+
+      - record: job:host_memory_usage:pct_instance
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100
+
+      - record: job:host_disk_avail:pct_instance
+        expr: |
+          (
+            node_filesystem_avail_bytes{mountpoint="/", fstype!=""}
+            /
+            node_filesystem_size_bytes{mountpoint="/", fstype!=""}
+          ) * 100

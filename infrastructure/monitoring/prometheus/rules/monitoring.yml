@@ -1,20 +1,27 @@
 groups:
   - name: monitoring
     rules:
+      # 1. Any monitoring target is down
       - alert: MonitoringTargetDown
-        expr: up{job=~"app-stack|cadvisor|node-exporter|alertmanager"} == 0
+        expr: up{job=~"app-stack|cadvisor|node-exporter|alertmanager|prometheus|backend|ai-service|ai-gateway|ollama|postgres|redis"} == 0
         for: 1m
         labels: {severity: critical, layer: monitoring}
         annotations:
           summary: "{{ $labels.job }} is unreachable"
+          description: "Prometheus can no longer scrape {{ $labels.job }} on {{ $labels.instance }}."
+
+      # 2. Discord notification delivery failed
       - alert: DiscordDeliveryFailed
         expr: sum(increase(alertmanager_notifications_failed_total{integration="discord"}[10m])) > 0
         labels: {severity: warning, layer: monitoring}
         annotations:
           summary: "Discord notification delivery failed in the last 10 minutes"
+
+      # 3. AI gateway health check failed
       - alert: AiGatewayDown
         expr: app_service_up{service="ai_gateway"} == 0
         for: 1m
         labels: {severity: critical, layer: ai}
         annotations:
           summary: "AI gateway health check failed"
+          description: "The /health probe on ai-gateway no longer returns 2xx."

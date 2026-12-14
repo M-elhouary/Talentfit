@@ -1,0 +1,86 @@
+{
+  "uid": "talentfit-infrastructure",
+  "title": "Infrastructure Overview",
+  "tags": ["TalentFit"],
+  "schemaVersion": 39,
+  "version": 3,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Service Status",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {"mode": "thresholds"},
+          "mappings": [
+            {"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "1": {"text": "UP", "color": "green"}}}
+          ],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value", "colorMode": "background", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}},
+      "targets": [
+        {"expr": "app_service_up{service=\"frontend\"}", "refId": "A", "legendFormat": "frontend"},
+        {"expr": "app_service_up{service=\"backend\"}", "refId": "B", "legendFormat": "backend"},
+        {"expr": "app_service_up{service=\"backend_ready\"}", "refId": "C", "legendFormat": "backend_ready"},
+        {"expr": "app_service_up{service=\"ai\"}", "refId": "D", "legendFormat": "ai-service"},
+        {"expr": "app_service_up{service=\"ai_gateway\"}", "refId": "E", "legendFormat": "ai-gateway"},
+        {"expr": "app_service_up{service=\"ollama\"}", "refId": "F", "legendFormat": "ollama"},
+        {"expr": "app_service_up{service=\"homepage\"}", "refId": "G", "legendFormat": "homepage"},
+        {"expr": "up{job=\"postgres\"}", "refId": "H", "legendFormat": "postgres"},
+        {"expr": "up{job=\"redis\"}", "refId": "I", "legendFormat": "redis"},
+        {"expr": "nginx_up", "refId": "J", "legendFormat": "nginx"}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Total Request Rate by Layer",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 6},
+      "fieldConfig": {"defaults": {"unit": "req/s", "decimals": 2}, "overrides": []},
+      "options": {"tooltip": {"mode": "multi"}, "legend": {"displayName": "{{ layer }}"}, "showPoints": "auto", "fillOpacity": 0},
+      "targets": [{"expr": "job:app_http_requests_rate:rate5m", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "title": "Error Rate (5xx) by Layer",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 6},
+      "fieldConfig": {"defaults": {"unit": "req/s", "decimals": 2}, "overrides": []},
+      "options": {"tooltip": {"mode": "multi"}, "legend": {"displayName": "{{ layer }}"}, "showPoints": "auto", "thresholds": [{"mode": "absolute", "value": 0, "color": "red", "operator": ">"}]},
+      "targets": [{"expr": "job:app_http_requests_5xx_rate:rate5m", "refId": "A"}]
+    },
+    {
+      "id": 4,
+      "title": "Error Rate % by Layer",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 10, "w": 12, "h": 6},
+      "fieldConfig": {"defaults": {"unit": "percent", "decimals": 1}, "overrides": []},
+      "options": {"tooltip": {"mode": "multi"}, "legend": {"displayName": "{{ layer }}"}, "showPoints": "auto", "thresholds": [{"mode": "absolute", "value": 10, "color": "orange", "operator": ">"}, {"mode": "absolute", "value": 20, "color": "red", "operator": ">"}]},
+      "targets": [{"expr": "job:app_http_error_rate:pct_layer", "refId": "A"}]
+    },
+    {
+      "id": 5,
+      "title": "p95 Response Time by Layer",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 10, "w": 12, "h": 6},
+      "fieldConfig": {"defaults": {"unit": "s", "decimals": 2}, "overrides": []},
+      "options": {"tooltip": {"mode": "multi"}, "legend": {"displayName": "{{ layer }}"}, "showPoints": "auto", "thresholds": [{"mode": "absolute", "value": 1, "color": "orange", "operator": ">"}, {"mode": "absolute", "value": 2, "color": "red", "operator": ">"}]},
+      "targets": [{"expr": "job:app_http_request_duration:p95_layer", "refId": "A"}]
+    }
+  ]
+}
