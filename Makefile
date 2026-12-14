@@ -24,6 +24,13 @@ PROD_APP      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(COMPOS
 PROD_MON      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
 PROD_ELK      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(ELK_COMPOSE)
 
+define init-elk
+@$(1) up -d elasticsearch
+@$(1) --profile init run --rm --no-deps setup
+@$(1) up -d --wait --wait-timeout 120 kibana logstash
+@$(1) --profile init run --rm --no-deps kibana-setup
+endef
+
 
 # ============================== HELP ==============================
 help: ## Show this help message
@@ -57,6 +64,147 @@ help: ## Show this help message
 	@echo ""
 
 
+# ------------------------------ development part ------------------------
+
+.PHONY: help \
+	dev-up dev-down dev-clean dev-re dev-logs dev-ps dev-net dev-v \
+	dev-app-up dev-app-down dev-app-logs dev-app-ps \
+	dev-mon-up dev-mon-down dev-mon-logs dev-mon-ps \
+	dev-elk-up dev-elk-down dev-elk-logs dev-elk-ps
+
+dev-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "============================================================="
+	@echo "══════════════════════════════════════════ "
+	@echo "development + monitoring + elk is starting..."
+	@echo "══════════════════════════════════════════ "
+	$(call init-elk,$(DEV_COMPOSE))
+	@$(DEV_COMPOSE) up --build -d --wait
+
+dev-down:
+	@echo "═════════════════════════════════════════════ "
+	@echo "development + monitoring + elk is stopping..."
+	@echo "═════════════════════════════════════════════ "
+	@$(DEV_COMPOSE) down
+
+dev-ps:
+	@echo "═════════════════════════════════════════════ "
+	@echo "development + monitoring + elk container status"
+	@echo "═════════════════════════════════════════════ "
+	@$(DEV_COMPOSE) ps
+
+dev-logs:
+	@echo "═════════════════════════════════════════════ "
+	@echo "development + monitoring + elk logs"
+	@echo "═════════════════════════════════════════════ "
+	@$(DEV_COMPOSE) logs -f
+
+dev-clean:
+	@echo "═════════════════════════════════════════════ "
+	@echo "WARNING: removing all dev + monitoring + elk volumes..."
+	@echo "═════════════════════════════════════════════ "
+	@$(DEV_COMPOSE) down -v --remove-orphans --rmi all
+
+dev-net:
+	@echo "═════════════════════════════════════════════ "
+	@echo "development + monitoring + elk network list"
+	@echo "═════════════════════════════════════════════ "
+	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV)
+
+dev-v:
+	@echo "═════════════════════════════════════════════ "
+	@echo "development + monitoring + elk volume list"
+	@echo "═════════════════════════════════════════════ "
+	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV)
+
+dev-re: dev-clean dev-up
+
+# app only
+dev-app-up:
+	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
+	$(PROMETHEUS_NET)
+	$(APP_NET)
+	$(SHARED_NET)
+	@echo "============================================================="
+	@$(DEV_APP) up --build -d --wait
+
+dev-app-down:
+	@$(DEV_APP) down
+
+dev-app-logs:
+	@$(DEV_APP) logs -f
+
+dev-app-ps:
+	@$(DEV_APP) ps
+
+	
+dev-app-clean:
+	@echo "═════════════════════════════════════════════ "
+	@$(DEV_APP) down -v --remove-orphans --rmi all
+
+dev-app-re: dev-app-clean dev-app-up
+
+dev-app-net:
+	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=backend
+
+dev-app-v:
+	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=backend
+
+
+# monitoring only
+dev-mon-up:
+	@$(DEV_MON) up -d --wait
+
+dev-mon-down:
+	@$(DEV_MON) down
+
+dev-mon-logs:
+	@$(DEV_MON) logs -f
+
+dev-mon-ps:
+	@$(DEV_MON) ps
+
+dev-mon-net:
+	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=monitoring
+
+dev-mon-v:
+	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=monitoring
+
+
+dev-mon-clean:
+	@$(DEV_MON) down -v --remove-orphans --rmi all
+
+# elk only
+dev-elk-up:
+	$(call init-elk,$(DEV_ELK))
+	@$(DEV_ELK) up -d --wait
+
+dev-elk-down:
+	@$(DEV_ELK) down
+
+dev-elk-logs:
+	@$(DEV_ELK) logs -f
+
+dev-elk-ps:
+	@$(DEV_ELK) ps
+
+dev-elk-net:
+	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=elk
+
+dev-elk-v:
+	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_DEV) --filter label=com.docker.compose.service=elk
+
+dev-elk-clean:
+	@echo "═════════════════════════════════════════════ "
+	@echo "WARNING: removing all dev elk volumes..."
+	@echo "═════════════════════════════════════════════ "
+	@$(DEV_ELK) down -v --remove-orphans --rmi all
+
+	
+
 # ------------------------------ production part ------------------------
 
 .PHONY: help \
@@ -74,10 +222,7 @@ prod-up: elk-prepare
 	@echo "═════════════════════════════════════════════ "
 	@echo "production + monitoring + elk is starting..."
 	@echo "═════════════════════════════════════════════ "
-	@$(PROD_COMPOSE) up --build -d --wait elasticsearch
-	@$(PROD_COMPOSE) run --rm --no-deps elasticsearch-setup
-	@$(PROD_COMPOSE) up -d --wait logstash kibana
-	@$(PROD_COMPOSE) run --rm --no-deps kibana-setup
+	$(call init-elk,$(PROD_COMPOSE))
 	@$(PROD_COMPOSE) up --build -d --wait
 
 prod-down:
@@ -166,11 +311,9 @@ prod-mon-v:
 prod-mon-re: prod-mon-clean prod-mon-up
 
 # elk only
-prod-elk-up: elk-prepare
-	@$(PROD_ELK) up --build -d --wait elasticsearch
-	@$(PROD_ELK) run --rm --no-deps elasticsearch-setup
-	@$(PROD_ELK) up -d --wait logstash kibana
-	@$(PROD_ELK) run --rm --no-deps kibana-setup
+prod-elk-up:
+	$(call init-elk,$(PROD_ELK))
+	@$(PROD_ELK) up -d --wait
 
 prod-elk-down:
 	@$(PROD_ELK) down

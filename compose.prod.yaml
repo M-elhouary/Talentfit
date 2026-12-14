@@ -1,3 +1,13 @@
+x-service-logging: &service-logging
+  environment:
+    TALENTFIT_LOG_DIR: /var/log/talentfit/streams
+  logging:
+    driver: local
+    options:
+      mode: non-blocking
+      max-size: "10m"
+      max-file: "3"
+
 services:
   # Prepare named volumes before writers start. Node and Logstash use UID/GID 1000.
   log-init:
@@ -20,6 +30,7 @@ services:
       - redis_logs:/logs/redis
 
   frontend:
+    <<: *service-logging
     build:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile
@@ -27,14 +38,6 @@ services:
     labels:
       talentfit_service: frontend
     restart: unless-stopped
-    logging:
-      driver: syslog
-      options:
-        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
-        syslog-format: rfc5424micro
-        tag: "tf-prod-frontend"
-        cache-max-size: "10m"
-        cache-max-file: "3"
     ports:
       - "127.0.0.1:${HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
       - "127.0.0.1:${HTTPS_HOST_PORT}:${RV_PRX_HTTPS_PORT}"
@@ -59,6 +62,7 @@ services:
     volumes:
       - logstash_nginx_logs:/var/log/nginx
       - nginx_certs:/etc/nginx/certs
+      - frontend_logs:/var/log/talentfit
 
   ollama:
     image: ollama/ollama:latest
@@ -76,6 +80,7 @@ services:
       - talentfit-app-net
 
   ai-service:
+    <<: *service-logging
     build:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
@@ -89,14 +94,6 @@ services:
     volumes:
       - ai_service_logs:/var/log/talentfit/ai-service
     init: true
-    logging:
-      driver: syslog
-      options:
-        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
-        syslog-format: rfc5424micro
-        tag: "tf-prod-ai-service"
-        cache-max-size: "10m"
-        cache-max-file: "3"
     healthcheck:
       test:
         - CMD
@@ -118,6 +115,7 @@ services:
       - talentfit-prometheus-net
 
   backend:
+    <<: *service-logging
     build:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile
@@ -126,21 +124,7 @@ services:
       talentfit_service: backend
     env_file:
       - ./apps/backend/.env
-    environment:
-      MEDIA_STORAGE_DIR: /app/uploads
-      LOG_FILE: /var/log/talentfit/backend/backend.log
-    volumes:
-      - backend_uploads:/app/uploads
-      - backend_logs:/var/log/talentfit/backend
     init: true
-    logging:
-      driver: syslog
-      options:
-        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
-        syslog-format: rfc5424micro
-        tag: "tf-prod-backend"
-        cache-max-size: "10m"
-        cache-max-file: "3"
     depends_on:
       log-init:
         condition: service_completed_successfully
@@ -168,6 +152,9 @@ services:
     networks:
       - talentfit-app-net
       - talentfit-prometheus-net
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_logs:/var/log/talentfit
 
   db:
     image: postgres:18-alpine
@@ -230,15 +217,22 @@ services:
       - talentfit-front-net
 
   redis:
+    <<: *service-logging
     image: redis:7-alpine
     container_name: redis
-    command: ["redis-server", "--appendonly", "yes", "--logfile", "/data/logs/redis.log"]
+    labels:
+      talentfit_service: redis
+    entrypoint: ["/bin/sh", "/usr/local/bin/service-logs.sh", "docker-entrypoint.sh"]
+    command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
-      - redis_logs:/data/logs
-    depends_on:
-      log-init:
-        condition: service_completed_successfully
+      - redis_logs:/var/log/talentfit
+      - type: bind
+        source: ./infrastructure/elk-stack/script/service-logs.sh
+        target: /usr/local/bin/service-logs.sh
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -253,6 +247,7 @@ services:
 
 
   ai-gateway:
+    <<: *service-logging
     build:
       context: .
       dockerfile: infrastructure/docker/ai-gateway/dockerfile
@@ -266,14 +261,6 @@ services:
     volumes:
       - ai_gateway_logs:/var/log/talentfit/ai-gateway
     init: true
-    logging:
-      driver: syslog
-      options:
-        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
-        syslog-format: rfc5424micro
-        tag: "tf-prod-ai-gateway"
-        cache-max-size: "10m"
-        cache-max-file: "3"
     restart: unless-stopped
     mem_limit: 512m
     cpus: "0.5"
@@ -322,10 +309,11 @@ volumes:
   backend_logs:
   postgres_data:
   redis_data:
-  postgres_logs:
-  redis_logs:
+  frontend_logs:
   ai_service_logs:
   ai_gateway_logs:
+  redis_logs:
+  postgres_logs:
   nginx_certs:
   logstash_nginx_logs:
   ollama_data:

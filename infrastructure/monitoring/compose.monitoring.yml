@@ -185,5 +185,5 @@ volumes:
 
 secrets:
     discord_webhook_url:
-      file: ./infrastructure/monitoring/prometheus/secrets/discord_webhook_url.txt
+      file: ./infrastructure/monitoring/prometheus/secrets/alert-manger-discrod-webhook.txt
 

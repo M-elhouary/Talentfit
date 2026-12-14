@@ -12,7 +12,7 @@ receivers:
   - name: local-only
   - name: discord-notifications
     discord_configs:
-      - webhook_url_file: /run/secrets/discord_webhook_url
+      - webhook_url_file: /run/secrets/alert-manger-discrod-webhook.txt
         send_resolved: true
         http_config:
           proxy_from_environment: true
