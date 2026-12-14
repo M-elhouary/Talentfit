@@ -181,7 +181,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
           <MessageSquareText size={14} aria-hidden="true" /> Direct message
         </span>
       </header>
-      <div ref={history} role="log" aria-label="Message history" className="flex min-h-0 grow flex-col gap-4 overflow-y-auto bg-canvas px-4 py-5 sm:px-6 sm:py-6">
+      <div ref={history} role="log" aria-label="Message history" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain bg-canvas px-4 py-5 sm:px-6 sm:py-6">
         {messages && nextCursor && <button type="button" className={`${secondaryButton} self-center`} disabled={loadingOlder}
           onClick={() => void loadOlder()}>{loadingOlder ? "Loading…" : "Load older messages"}</button>}
         {!messages && !error && <p role="status" className="text-sm text-muted">Loading conversation…</p>}

@@ -43,6 +43,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const [friendshipVersion, setFriendshipVersion] = useState(0);
   const refreshFriendships = useCallback(() => setFriendshipVersion((version) => version + 1), []);
   const pathname = talentPath(location.pathname);
+  const chatLayout = pathname === talentRoutes.messages && session.status === "ready";
   const publicId = publicTalentId(pathname);
   const topicId = trainingTopicId(pathname);
   const legacyQuiz = search.get("topic");
@@ -123,7 +124,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   if (session.status === "signed-out") return <Navigate to="/sign-in" replace />;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas">
+    <div className={`flex flex-col bg-canvas ${chatLayout ? "h-dvh" : "min-h-dvh"}`}>
       {session.status === "ready" ? (
         <StitchNavbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} unreadMessages={chat.unreadCount}
           friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />
@@ -133,7 +134,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
         </header>
       )}
 
-      <div className="grow">
+      <div className={chatLayout ? "flex min-h-0 flex-1 flex-col" : "grow"}>
         {session.status === "loading" && <main className={`${talentFrame} py-8`}><p role="status" className="text-muted">Loading…</p></main>}
         {session.status === "forbidden" && (
           <main className={`${talentFrame} space-y-4 py-8`}>
@@ -172,7 +173,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
             )}
             {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} avatar={avatarUrl} localReviewed={localReviews.includes(topicId)} onLocalReview={saveLocalReview} />}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} onAvatarChange={setAvatarUrl} />}
-            {pathname === talentRoutes.messages && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} />}
+            {chatLayout && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} />}
           </>
         )}
       </div>

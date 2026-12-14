@@ -207,7 +207,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
 
   return (
     <main className={`${styles.frame} bg-canvas text-ink`} tabIndex={-1} aria-label="Messages">
-      <header className={`${styles.hero} flex flex-wrap items-center justify-between gap-4`}>
+      <header className={`${styles.hero} flex-wrap items-center justify-between gap-3 ${active ? "hidden md:flex" : "flex"}`}>
         <div className="flex min-w-0 items-center gap-3">
           <span className={styles.heroIcon}><MessageSquare size={19} aria-hidden="true" /></span>
           <div className="min-w-0 space-y-0.5">
@@ -247,7 +247,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
                 <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation}
                   messageDisabled={starting} onlineUsers={onlineUsers} />
               ) : friends.length ? (
-                <ul aria-label="Friends" className="max-h-64 divide-y divide-line overflow-y-auto md:max-h-none">
+                <ul aria-label="Friends" className={styles.list}>
                   {friends.map((friend) => (
                     <li key={friend.id}>
                       <button type="button" aria-label={`Message ${friend.name}`} disabled={starting}
