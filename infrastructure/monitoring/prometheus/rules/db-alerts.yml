@@ -6,13 +6,14 @@ groups:
       - alert: PostgresDown
         expr: |
           up{job="postgres"} == 0
+          or pg_up{job="postgres"} == 0
         for: 1m
         labels:
           severity: critical
           layer: database
         annotations:
-          summary: "Postgres exporter is down on {{ $labels.instance }}"
-          description: "Prometheus can no longer reach the Postgres exporter. Database may be unreachable or the exporter failed."
+          summary: "Postgres monitoring failed on {{ $labels.instance }}"
+          description: "Check exporter availability and its connection to PostgreSQL."
 
       # 2. Connection pool exhaustion
       # datid!="0" excludes background workers so the percentage reflects real client sessions.
@@ -52,7 +53,7 @@ groups:
       # Hard limit is 2147483648 (2^31). 1.5 billion gives early warning before forced autovacuum freezes slow the database.
       - alert: PostgresHighXidAge
         expr: |
-          max(pg_xact_xid_age) > 1.5e9
+          max(pg_database_wraparound_age_datfrozenxid) > 1.5e9
         for: 10m
         labels:
           severity: critical

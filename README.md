@@ -54,6 +54,7 @@ documents/        Product, architecture, database, and development documentation
 - Mobile layouts collapse to a single column.
 
 ## Production deployment
+## Production deployment
 
 Copy the root `.env.example` to `.env` for shared Compose settings, then copy
 each service's example to its `.env`:
@@ -63,21 +64,21 @@ cp .env.example .env
 cp apps/backend/.env.example apps/backend/.env
 cp apps/ai-gateway/.env.example apps/ai-gateway/.env
 cp apps/ai-service/.env.example apps/ai-service/.env
+cp apps/ai-gateway/.env.example apps/ai-gateway/.env
 ```
 
-Set unique credentials in the environment files. Generate each backend key
-with `openssl rand -hex 32` and keep it stable across deployments. Set
-`APP_PUBLIC_URL` to your public HTTPS URL. Configure an SMTP provider for
-outgoing mail because the bundled Mailpit service only captures messages.
-Configure the [monitoring secrets](infrastructure/monitoring/README.md)
-before starting the full stack.
+Use the root `.env` for Compose settings and each service's `.env` for its credentials.
+Replace example passwords, set `APP_PUBLIC_URL` to your HTTPS URL and configure
+your production SMTP provider. Generate both backend keys with `openssl rand -hex 32`
+and keep them stable. Configure the Alertmanager webhook secret described in
+[the monitoring guide](infrastructure/monitoring/README.md).
 
 ```bash
 make prod-up
 make prod-ps
 ```
 
-Use `make prod-app-up` for the application alone. The backend applies pending
-Prisma migrations on startup. Run `make help` for all production commands.
+Open [TalentFit](https://localhost) and [Kibana](http://localhost:5601).
+See [the ELK guide](docs/elk-status.md) for logging and dashboard setup.
 
 See [Stitch Remix Product Specification](documents/product/stitch-remix-spec.md) for the source-of-truth feature scope.

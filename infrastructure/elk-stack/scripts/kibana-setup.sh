@@ -2,7 +2,8 @@
 set -euo pipefail
 
 kibana_url=http://kibana:5601
-dashboard_export=/usr/share/kibana/talentfit-log-overview.ndjson
+node=$(find /usr/share/kibana/node -name node -type f -executable -print -quit)
+test -n "$node"
 
 echo 'Waiting for Kibana...'
 if ! error=$(curl --fail --silent --max-time 10 \
@@ -13,12 +14,14 @@ if ! error=$(curl --fail --silent --max-time 10 \
   exit 1
 fi
 
+dashboard=talentfit-log-overview
+dashboard_export=/exports/$dashboard.ndjson
 # Preserve dashboard edits on subsequent starts.
 status=$(curl -sS --max-time 10 --user "elastic:$ELASTIC_PASSWORD" \
   -o /dev/null -w '%{http_code}' \
-  "$kibana_url/api/saved_objects/dashboard/talentfit-log-overview")
+  "$kibana_url/api/saved_objects/dashboard/$dashboard")
 case "$status" in
-  200) echo "TalentFit dashboard already installed."; exit 0 ;;
+  200) echo "Dashboard $dashboard already installed."; exit 0 ;;
   404) ;;
   *) echo "Dashboard lookup failed (HTTP $status)" >&2; exit 1 ;;
 esac
@@ -28,7 +31,7 @@ curl --fail-with-body --silent --show-error --max-time 60 \
   --header 'kbn-xsrf: true' \
   --form "file=@$dashboard_export" \
   "$kibana_url/api/saved_objects/_import?overwrite=true" |
-  /usr/share/kibana/node/glibc-217/bin/node -e '
+  "$node" -e '
     const result = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
     if (result.success !== true) {
       console.error("Kibana import failed", result.errors ?? result.message);
