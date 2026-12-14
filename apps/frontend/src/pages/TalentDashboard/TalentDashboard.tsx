@@ -30,14 +30,14 @@ function DashboardLoading() {
 }
 
 function DashboardContent({ data, understoodTopics }: { data: TalentDashboardData; understoodTopics: string[] }) {
-  const { firstName, profile, preparation, topics } = data;
+  const { profile, preparation, topics } = data;
   const profileComplete = profile.completion === 100;
 
   return (
     <>
       <header className={`${styles.welcome} flex flex-wrap items-end justify-between gap-3`}>
         <div className="min-w-0 space-y-1">
-          <h1 className="text-headline wrap-anywhere">Welcome back{firstName && `, ${firstName}`}</h1>
+          <h1 className="text-headline">Dashboard</h1>
           <p className={styles.muted}>Track your progress and get ready for your next technical interview.</p>
         </div>
         {profileComplete && (
