@@ -107,4 +107,7 @@ volumes:
   kibana_data:
   logstash_nginx_logs:
   postgres_logs:
+  backend_logs:
+  ai_service_logs:
+  ai_gateway_logs:
   redis_logs:

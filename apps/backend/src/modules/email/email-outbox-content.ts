@@ -54,6 +54,19 @@ export function getEmailMessageContent(
     );
   }
 
+  if ("type" in payload && payload.type === "EMAIL_CHANGE") {
+    if (!("verificationUrl" in payload) || typeof payload.verificationUrl !== "string") {
+      throw new Error("Email change payload is invalid.");
+    }
+
+    return formatEmailContent(
+      "Confirm your Talentfit email change",
+      "Use this link to confirm your new email address:",
+      getSafeHttpUrl(payload.verificationUrl),
+      "This link expires in 24 hours. If you did not request this change, you can ignore this email.",
+    );
+  }
+
   if (
     ("type" in payload && payload.type !== "EMAIL_VERIFICATION")
     || !("verificationUrl" in payload)

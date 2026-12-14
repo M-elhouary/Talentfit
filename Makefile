@@ -21,7 +21,7 @@ PROD_COMPOSE_FILES = -f $(COMPOSE_FILE_PROD) -f $(MON_COMPOSE) -f $(ELK_COMPOSE)
 
 PROD_COMPOSE  = NGINX_HOST=frontend $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) $(PROD_COMPOSE_FILES)
 PROD_APP      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(COMPOSE_FILE_PROD)
-PROD_MON      = NGINX_HOST=frontend $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
+PROD_MON      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
 PROD_ELK      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(ELK_COMPOSE)
 
 
@@ -45,6 +45,7 @@ help: ## Show this help message
 	@printf '║ %-64s ║\n' "Targets use the make prod-<layer>-<action> naming pattern:"
 	@printf '║ %-64s ║\n' "  app: up, down, clean, re, logs, ps"
 	@printf '║ %-64s ║\n' "  mon: up, down, clean, re, logs, ps, net, v"
+	@printf '║ %-64s ║\n' "  elk: up, down, logs, ps"
 	@printf '║ %-64s ║\n' "  elk: up, down, logs, ps"
 	@printf '║ %-64s ║\n' ""
 	@printf '║ %-64s ║\n' "NOTES"
@@ -79,6 +80,7 @@ prod-up: elk-prepare
 	@$(PROD_COMPOSE) up -d --wait logstash kibana
 	@$(PROD_COMPOSE) run --rm --no-deps kibana-setup
 	@$(PROD_COMPOSE) up --build -d --wait
+	@$(PROD_COMPOSE) run --rm --no-deps kibana-setup
 
 prod-down:
 	@echo "═════════════════════════════════════════════ "

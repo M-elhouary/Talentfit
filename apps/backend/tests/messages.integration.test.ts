@@ -190,6 +190,15 @@ if (!messagingTestDatabaseUrl) {
         messages.markConversationRead(conversation.id, first.id),
         messageErrors.MessageConversationNotFoundError,
       );
+
+      await prisma.user.update({
+        where: { id: unrelated.id },
+        data: { isActive: false },
+      });
+      assert.deepEqual(
+        await messages.listConversations(first.id, { limit: 30, cursor: null }),
+        { conversations: [], nextCursor: null },
+      );
     } finally {
       await prisma.user.deleteMany({ where: { email: { in: emails } } });
     }

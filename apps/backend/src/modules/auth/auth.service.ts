@@ -2,18 +2,24 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import {
   createLoginSession,
   createTalentAccount,
+  createEmailChangeRequest,
   consumeEmailVerificationToken,
+  consumeEmailChangeRequest,
   createPasswordResetEmailOutbox,
-  findActiveVerifiedUserById,
-  findActiveVerifiedUserForPasswordReset,
+  deactivateUserById,
+  deleteUserById,
+  findVerifiedUserById,
+  findVerifiedUserForPasswordReset,
   findUserForSession,
   findUserForLogin,
+  findUserForEmailChange,
+  isEmailAddressInUse,
   revokeSessionByTokenHash,
   updatePasswordIfCurrentHashMatches,
 } from "./auth.repository.js";
 import { EmailDeliveryConfigurationError, getEmailDeliveryConfig } from "../email/email-config.js";
 import { createPasswordResetEmailPayload } from "../email/password-reset-email.js";
-import { createVerificationEmailPayload } from "../email/verification-email.js";
+import { createEmailChangeEmailPayload, createVerificationEmailPayload } from "../email/verification-email.js";
 import {
   createPasswordResetToken,
   getPasswordResetTokenKey,
@@ -23,6 +29,7 @@ import {
 import type {
   ForgotPasswordInput,
   LoginInput,
+  RequestEmailChangeInput,
   ResetPasswordInput,
   TalentRegistrationInput,
   VerifyEmailInput,
@@ -30,6 +37,7 @@ import type {
 
 const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 const emailVerificationTokenLifetimeMs = 24 * 60 * 60 * 1000;
+const emailChangeTokenLifetimeMs = 24 * 60 * 60 * 1000;
 const passwordHashBytes = 64;
 const dummyPasswordSalt = "talentfit-invalid-login-salt";
 
@@ -65,6 +73,27 @@ export class InvalidPasswordResetTokenError extends Error {
   constructor() {
     super("The password reset token is invalid or expired.");
     this.name = "InvalidPasswordResetTokenError";
+  }
+}
+
+export class InvalidEmailChangeTokenError extends Error {
+  constructor() {
+    super("The email change token is invalid, expired, or already used.");
+    this.name = "InvalidEmailChangeTokenError";
+  }
+}
+
+export class InvalidCurrentPasswordError extends Error {
+  constructor() {
+    super("The current password is incorrect.");
+    this.name = "InvalidCurrentPasswordError";
+  }
+}
+
+export class EmailChangeUnchangedError extends Error {
+  constructor() {
+    super("The new email address is the same as the current email address.");
+    this.name = "EmailChangeUnchangedError";
   }
 }
 
@@ -146,7 +175,7 @@ export async function requestPasswordReset(input: ForgotPasswordInput): Promise<
     throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
   }
   const passwordResetTokenKey = getPasswordResetTokenKey();
-  const user = await findActiveVerifiedUserForPasswordReset(input.email);
+  const user = await findVerifiedUserForPasswordReset(input.email);
 
   if (!user) {
     return;
@@ -174,7 +203,7 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
     throw new InvalidPasswordResetTokenError();
   }
 
-  const user = await findActiveVerifiedUserById(tokenClaims.userId);
+  const user = await findVerifiedUserById(tokenClaims.userId);
   if (!user || !verifyPasswordResetToken(input.token, user.password, passwordResetTokenKey)) {
     throw new InvalidPasswordResetTokenError();
   }
@@ -190,11 +219,53 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
   }
 }
 
+export async function requestEmailChange(userId: string, input: RequestEmailChangeInput): Promise<void> {
+  const user = await findUserForEmailChange(userId);
+  if (!user || !await verifyPassword(input.currentPassword, user.password)) {
+    throw new InvalidCurrentPasswordError();
+  }
+  if (input.newEmail === user.email) {
+    throw new EmailChangeUnchangedError();
+  }
+  if (await isEmailAddressInUse(input.newEmail, user.id)) {
+    throw new EmailAlreadyRegisteredError();
+  }
+
+  const emailConfig = getEmailDeliveryConfig(true);
+  if (!emailConfig) {
+    throw new EmailDeliveryConfigurationError("Email delivery is not configured.");
+  }
+
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + emailChangeTokenLifetimeMs);
+  await createEmailChangeRequest({
+    userId: user.id,
+    newEmail: input.newEmail,
+    tokenHash: hashToken(token),
+    expiresAt,
+    encryptedPayload: createEmailChangeEmailPayload(token, emailConfig),
+  });
+}
+
+export async function confirmEmailChange(token: string): Promise<void> {
+  try {
+    const consumed = await consumeEmailChangeRequest(hashToken(token), new Date());
+    if (!consumed) {
+      throw new InvalidEmailChangeTokenError();
+    }
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      throw new EmailAlreadyRegisteredError();
+    }
+    throw error;
+  }
+}
+
 export async function signIn(input: LoginInput) {
   const user = await findUserForLogin(input.email);
   const passwordMatches = await verifyPassword(input.password, user?.password ?? "");
 
-  if (!user || !user.isActive || !passwordMatches) {
+  if (!user || !passwordMatches) {
     throw new InvalidCredentialsError();
   }
   if (!user.emailVerified) {
@@ -235,6 +306,14 @@ export async function signOut(sessionToken: string | undefined): Promise<void> {
   }
 
   await revokeSessionByTokenHash(hashToken(sessionToken));
+}
+
+export async function deleteAccount(userId: string): Promise<boolean> {
+  return deleteUserById(userId);
+}
+
+export async function deactivateAccount(userId: string): Promise<boolean> {
+  return deactivateUserById(userId);
 }
 
 export async function getSessionUser(sessionToken: string | undefined) {

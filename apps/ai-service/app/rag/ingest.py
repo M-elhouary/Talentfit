@@ -96,7 +96,12 @@ def _document_files(documents_dir: Path) -> list[Path]:
 def _find_existing_document(connection: Any, document: SourceDocument) -> Any:
     return connection.execute(
         """
-        SELECT id, content_hash, embedding_model
+        SELECT id, content_hash, embedding_model,
+               EXISTS (
+                   SELECT 1
+                   FROM rag_chunks
+                   WHERE rag_chunks.document_id = rag_documents.id
+               )
         FROM rag_documents
         WHERE title = %s
           AND topic = %s
@@ -106,14 +111,29 @@ def _find_existing_document(connection: Any, document: SourceDocument) -> Any:
     ).fetchone()
 
 
+def _is_document_current(
+    existing: Any,
+    document: SourceDocument,
+    embedding_model: str,
+) -> bool:
+    return (
+        existing is not None
+        and existing[1] == document.content_hash
+        and existing[2] == embedding_model
+        and existing[3] is True
+    )
+
+
 async def ingest_documents(
     settings: Settings,
     documents_dir: Path | None = None,
 ) -> dict[str, int]:
     if not settings.database_url:
         raise IngestionConfigurationError("DATABASE_URL is not configured")
-    if not settings.gemini_api_key:
-        raise IngestionConfigurationError("GEMINI_API_KEY is not configured")
+    if not settings.ollama_base_url or not settings.ollama_base_url.strip():
+        raise IngestionConfigurationError("OLLAMA_BASE_URL is not configured")
+    if not settings.ollama_embedding_model.strip():
+        raise IngestionConfigurationError("OLLAMA_EMBEDDING_MODEL is not configured")
 
     if documents_dir is None:
         documents_dir = Path(__file__).resolve().parents[2] / "documents" / "devops"
@@ -137,10 +157,10 @@ async def ingest_documents(
             for path in files:
                 document = parse_document(path)
                 existing = _find_existing_document(connection, document)
-                if (
-                    existing is not None
-                    and existing[1] == document.content_hash
-                    and existing[2] == settings.gemini_embedding_model
+                if _is_document_current(
+                    existing,
+                    document,
+                    settings.ollama_embedding_model,
                 ):
                     stats["skipped"] += 1
                     continue
@@ -174,7 +194,7 @@ async def ingest_documents(
                                 document.topic,
                                 document.license_note,
                                 document.content_hash,
-                                settings.gemini_embedding_model,
+                                settings.ollama_embedding_model,
                             ),
                         ).fetchone()[0]
                     else:
@@ -192,7 +212,7 @@ async def ingest_documents(
                                 document.topic,
                                 document.license_note,
                                 document.content_hash,
-                                settings.gemini_embedding_model,
+                                settings.ollama_embedding_model,
                                 document_id,
                             ),
                         )

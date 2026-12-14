@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
-import { parseForgotPasswordBody, parseLoginBody, parseResetPasswordBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
-import { EmailAlreadyRegisteredError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
+import { parseForgotPasswordBody, parseLoginBody, parseRequestEmailChangeBody, parseResetPasswordBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
+import { confirmEmailChange, deactivateAccount, deleteAccount, EmailAlreadyRegisteredError, EmailChangeUnchangedError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidCurrentPasswordError, InvalidEmailChangeTokenError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestEmailChange, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
 import { EmailDeliveryConfigurationError } from "../email/email-config.js";
 import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
 
@@ -191,9 +191,163 @@ export const verifyEmailController: RequestHandler = async (req, res, next) => {
   }
 };
 
+export const requestEmailChangeController: RequestHandler = async (req, res, next) => {
+  const parsedBody = parseRequestEmailChangeBody(req.body);
+  if (!parsedBody.success) {
+    res.status(422).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request body is invalid.",
+        requestId: res.locals.requestId,
+        details: parsedBody.details,
+      },
+    });
+    return;
+  }
+  if (!req.user) {
+    res.status(401).json({
+      error: {
+        code: "UNAUTHENTICATED",
+        message: "A valid session is required.",
+        requestId: res.locals.requestId,
+      },
+    });
+    return;
+  }
+
+  try {
+    await requestEmailChange(req.user.id, parsedBody.data);
+    res.status(202).json({
+      message: "A confirmation link has been sent to the new email address.",
+      requestId: res.locals.requestId,
+    });
+  } catch (error) {
+    if (error instanceof InvalidCurrentPasswordError) {
+      res.status(401).json({
+        error: {
+          code: "INVALID_CREDENTIALS",
+          message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    if (error instanceof EmailAlreadyRegisteredError || error instanceof EmailChangeUnchangedError) {
+      res.status(409).json({
+        error: {
+          code: "CONFLICT",
+          message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    if (error instanceof EmailDeliveryConfigurationError) {
+      res.status(503).json({
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: "Email change confirmation is unavailable.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
+};
+
+export const confirmEmailChangeController: RequestHandler = async (req, res, next) => {
+  const parsedBody = parseVerifyEmailBody(req.body);
+  if (!parsedBody.success) {
+    res.status(422).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Request body is invalid.",
+        requestId: res.locals.requestId,
+        details: parsedBody.details,
+      },
+    });
+    return;
+  }
+
+  try {
+    await confirmEmailChange(parsedBody.data.token);
+    res.status(200).json({
+      message: "Email address changed.",
+      requestId: res.locals.requestId,
+    });
+  } catch (error) {
+    if (error instanceof InvalidEmailChangeTokenError) {
+      res.status(400).json({
+        error: {
+          code: "BAD_REQUEST",
+          message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    if (error instanceof EmailAlreadyRegisteredError) {
+      res.status(409).json({
+        error: {
+          code: "CONFLICT",
+          message: error.message,
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
+};
+
 export const logoutController: RequestHandler = async (req, res, next) => {
   try {
     await signOut(getSessionToken(req.get("cookie")));
+    clearSessionCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteAccountController: RequestHandler = async (req, res, next) => {
+  try {
+    const authenticatedUser = (req as typeof req & { user?: { id: string } }).user;
+    if (!authenticatedUser) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "A valid session is required.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+
+    await deleteAccount(authenticatedUser.id);
+    clearSessionCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deactivateAccountController: RequestHandler = async (req, res, next) => {
+  try {
+    const authenticatedUser = (req as typeof req & { user?: { id: string } }).user;
+    if (!authenticatedUser) {
+      res.status(401).json({
+        error: {
+          code: "UNAUTHENTICATED",
+          message: "A valid session is required.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+
+    await deactivateAccount(authenticatedUser.id);
     clearSessionCookie(res);
     res.status(204).end();
   } catch (error) {

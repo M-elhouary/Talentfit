@@ -1,0 +1,234 @@
+import { ArrowRight, BookOpen, ChartNoAxesColumnIncreasing, MessageSquare } from "lucide-react";
+import { Link } from "react-router";
+import adamPhoto from "../../assets/Adam.png";
+import dryouchPhoto from "../../assets/Dryouch.png";
+import elHouaryPhoto from "../../assets/Mohamed.png";
+import salahPhoto from "../../assets/Salah.png";
+import { secondaryButton } from "../../assets/components/ui";
+import { homeStyles as styles } from "./homeStyles";
+
+const features = [
+  {
+    title: "Technical Interview Preparation",
+    description: "Practice questions on JavaScript, React, SQL, and other technical topics with quizzes and answer explanations.",
+    icon: BookOpen,
+  },
+  {
+    title: "AI-Assisted Learning",
+    description: "Ask technical questions and get explanations grounded in learning materials when AI Mentor becomes available.",
+    icon: MessageSquare,
+    planned: true,
+  },
+  {
+    title: "Track Your Progress",
+    description: "See your scores and completed sessions so you can decide what to practice next.",
+    icon: ChartNoAxesColumnIncreasing,
+  },
+];
+
+const talentSteps = [
+  { label: "Create a Talent account.", available: true },
+  { label: "Complete your profile.", available: true },
+  { label: "Prepare using technical topics and guided learning.", available: true },
+  { label: "Work on company requirements.", available: false },
+  { label: "Submit your work for evaluation and feedback.", available: false },
+];
+
+const companySteps = [
+  "Create a Company account.",
+  "Describe the technical requirements.",
+  "Receive candidate submissions.",
+  "Review AI-assisted technical evaluations.",
+  "Make recruitment decisions.",
+];
+
+const teamMembers = [
+  { name: "Adam Zahraoui", specialty: "Frontend", role: "Project Manager (PM)", photo: adamPhoto },
+  { name: "Salah Eddine Hrimeche", specialty: "Backend", role: "Technical Lead", photo: salahPhoto },
+  { name: "Mohamed El-Houary", specialty: "DevOps", role: "Product Owner", photo: elHouaryPhoto },
+  { name: "Mohamed Dryouch", specialty: "AI", role: "Developer", photo: dryouchPhoto },
+];
+
+const workflowHeader = "flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3";
+const workflowBadge = "rounded-md border px-2 py-0.5 font-mono text-[11px]";
+const availableText = "text-emerald-700 dark:text-emerald-300";
+const workflowList = `${styles.muted} list-decimal space-y-2.5 pl-6 marker:font-mono marker:text-xs`;
+
+const previewTopics = [
+  { name: "JavaScript", progress: 100 },
+  { name: "SQL", progress: 65 },
+  { name: "React", progress: 40 },
+  { name: "Data Structures", progress: 0 },
+];
+
+function PreviewProgress({ value, success = false }: { value: number; success?: boolean }) {
+  return (
+    <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-track">
+      <div className={`h-full rounded-full ${success ? "bg-success" : "bg-primary"}`} style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
+function DashboardPreview() {
+  return (
+    <figure className={`${styles.panel} min-w-0 overflow-hidden`}>
+      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-inset px-4 py-3 sm:px-5">
+        <span className="flex items-center gap-2 font-mono text-xs font-medium">
+          <span className="size-2 rounded-full bg-success" aria-hidden="true" />
+          Talent Dashboard
+        <span className={styles.previewMeta}>(Illustrative preview)</span>
+        </span>
+      </figcaption>
+
+      <div className="grid gap-4 p-4 sm:p-5">
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className={`${styles.previewPanel} grid gap-2.5 p-4`}>
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <p className="text-xs font-semibold">Your Next Step</p>
+              <span className="font-mono text-xs text-blue-700 dark:text-blue-300">In progress</span>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-sm font-medium">React</p>
+              <span className={styles.previewMeta}>40%</span>
+            </div>
+            <PreviewProgress value={40} />
+          </div>
+          <div className={`${styles.previewPanel} grid gap-2.5 p-4`}>
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <p className="text-xs font-semibold">Preparation Overview</p>
+              <span className="font-mono text-xs text-emerald-700 dark:text-emerald-300">41% overall</span>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-sm font-medium">6 sessions</p>
+              <span className={styles.previewMeta}>Avg 82%</span>
+            </div>
+            <PreviewProgress value={41} success />
+          </div>
+        </div>
+
+        <ul aria-label="Sample topic progress" className={`${styles.previewPanel} divide-y divide-line`}>
+          {previewTopics.map(({ name, progress }) => (
+            <li key={name} className="grid grid-cols-[minmax(0,1fr)_clamp(2.5rem,16vw,7rem)_2.75rem] items-center gap-2 px-4 py-3 text-xs sm:gap-3">
+              <span className="font-medium">{name}</span>
+              <PreviewProgress value={progress} success={progress === 100} />
+              <span className={`${styles.previewMeta} text-right`}>{progress}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </figure>
+  );
+}
+
+export function Hero() {
+  return (
+    <section aria-labelledby="home-title" className={`${styles.frame} grid items-center gap-8 border-b border-line py-10 sm:gap-10 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20`}>
+      <div className="min-w-0 space-y-4 sm:space-y-5">
+        <h1 id="home-title" className="text-3xl leading-[1.15] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[42px]">
+          Prepare for Interviews Prove Your Skills
+        </h1>
+        <p className="max-w-xl text-sm leading-6 text-muted sm:text-base sm:leading-7">
+          Prepare for technical interviews with topic-based practice, quiz explanations, and a dashboard that shows how you’re progressing.
+        </p>
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Link to="/sign-up" className={styles.action}>Get Started <ArrowRight size={16} aria-hidden="true" /></Link>
+          <a href="#features" className={`${secondaryButton} min-h-10`}>Explore Features</a>
+        </div>
+      </div>
+      <DashboardPreview />
+    </section>
+  );
+}
+
+export function Features() {
+  return (
+    <section id="features" tabIndex={-1} aria-labelledby="features-title" className={`${styles.section} ${styles.anchor}`}>
+      <h2 id="features-title" className={styles.title}>What You Can Do</h2>
+      <ul className="mt-6 grid gap-7 md:grid-cols-3 lg:gap-10">
+        {features.map(({ title, description, icon: Icon, planned }) => (
+          <li key={title} className="grid content-start gap-2.5">
+            <span className="grid size-8 place-items-center rounded-md border border-line bg-panel text-blue-700 dark:text-blue-300">
+              <Icon size={16} aria-hidden="true" />
+            </span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="font-semibold">{title}</h3>
+              {planned && <span className="rounded-sm border border-line bg-inset px-2 py-0.5 text-xs text-muted">Planned</span>}
+            </div>
+            <p className={styles.muted}>{description}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function HowItWorks() {
+  return (
+    <section id="how-it-works" tabIndex={-1} aria-labelledby="workflow-title" className={`${styles.section} ${styles.anchor}`}>
+      <h2 id="workflow-title" className={styles.title}>How TalentFit Works</h2>
+      <p className={`mt-2 ${styles.muted}`}>Technical interview preparation is available now. Company collaboration is coming soon.</p>
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        <div className={`${styles.panel} space-y-4 p-5 sm:p-6`}>
+          <div className={workflowHeader}>
+            <h3 className="font-semibold">For Talents</h3>
+            <span className={`${workflowBadge} ${availableText} border-success/30 bg-success/10`}>Core flow available</span>
+          </div>
+          <ol className={workflowList}>
+            {talentSteps.map(({ label, available }) => (
+              <li key={label}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className={available ? "text-ink" : undefined}>{label}</span>
+                  <span className={`shrink-0 font-mono text-[11px] ${available ? availableText : ""}`}>
+                    {available ? "Available" : "Upcoming"}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className={`${styles.panel} space-y-4 p-5 sm:p-6`}>
+          <div className={workflowHeader}>
+            <h3 className="font-semibold">For Companies</h3>
+            <span className={`${workflowBadge} border-line bg-inset text-muted`}>Coming Soon</span>
+          </div>
+          <ol className={workflowList}>
+            {companySteps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function MeetTheTeam() {
+  return (
+    <section aria-labelledby="team-title" className={styles.section}>
+      <h2 id="team-title" className={styles.title}>Meet the Team</h2>
+      <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {teamMembers.map(({ name, specialty, role, photo }) => (
+          <li key={name} className={`${styles.panel} flex min-w-0 flex-col items-center gap-2 p-3 text-center lg:flex-row lg:gap-3 lg:text-left`}>
+            <img src={photo} alt="" width={48} height={48} loading="lazy" decoding="async"
+              className="size-12 shrink-0 rounded-full object-cover" />
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold wrap-anywhere">{name}</h3>
+              <p className="mt-0.5 text-xs text-muted">{specialty} · {role}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function FinalCallToAction() {
+  return (
+    <section aria-labelledby="cta-title" className={`${styles.section} flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between`}>
+      <div className="space-y-1.5">
+        <h2 id="cta-title" className={styles.title}>Ready to take the next step?</h2>
+        <p className={styles.muted}>Create a free Talent account and start preparing for your next interview.</p>
+      </div>
+      <Link to="/sign-up" className={styles.action}>Get Started <ArrowRight size={16} aria-hidden="true" /></Link>
+    </section>
+  );
+}

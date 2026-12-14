@@ -23,6 +23,11 @@ export type ResetPasswordInput = {
   newPassword: string;
 };
 
+export type RequestEmailChangeInput = {
+  newEmail: string;
+  currentPassword: string;
+};
+
 export type ValidationIssue = {
   field: string;
   message: string;
@@ -48,11 +53,16 @@ export type ResetPasswordParseResult =
   | { success: true; data: ResetPasswordInput }
   | { success: false; details: ValidationIssue[] };
 
+export type RequestEmailChangeParseResult =
+  | { success: true; data: RequestEmailChangeInput }
+  | { success: false; details: ValidationIssue[] };
+
 const talentFields = new Set(["firstName", "lastName", "email", "password"]);
 const loginFields = new Set(["email", "password"]);
 const verifyEmailFields = new Set(["token"]);
 const forgotPasswordFields = new Set(["email"]);
 const resetPasswordFields = new Set(["token", "newPassword"]);
+const emailChangeFields = new Set(["newEmail", "currentPassword"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function parseRegistrationObject(value: unknown):
@@ -230,4 +240,29 @@ export function parseResetPasswordBody(value: unknown): ResetPasswordParseResult
   }
 
   return { success: true, data: { token, newPassword } };
+}
+
+export function parseRequestEmailChangeBody(value: unknown): RequestEmailChangeParseResult {
+  const parsedObject = parseRegistrationObject(value);
+  if (!parsedObject.success) {
+    return { success: false, details: parsedObject.details };
+  }
+
+  const body = parsedObject.body;
+  const details = validateAllowedFields(body, emailChangeFields);
+  const newEmail = typeof body.newEmail === "string" ? body.newEmail.trim().toLowerCase() : "";
+  const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+
+  if (newEmail.length > 254 || !emailPattern.test(newEmail)) {
+    details.push({ field: "newEmail", message: "must be a valid email address of no more than 254 characters" });
+  }
+  if (currentPassword.length === 0 || currentPassword.length > 1024) {
+    details.push({ field: "currentPassword", message: "is required and must be no more than 1024 characters" });
+  }
+
+  if (details.length > 0) {
+    return { success: false, details };
+  }
+
+  return { success: true, data: { newEmail, currentPassword } };
 }

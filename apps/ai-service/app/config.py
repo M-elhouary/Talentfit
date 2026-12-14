@@ -12,8 +12,8 @@ class Settings:
     openrouter_app_name: str | None
     port: int
     database_url: str | None = None
-    gemini_api_key: str | None = None
-    gemini_embedding_model: str = "gemini-embedding-001"
+    ollama_base_url: str | None = "http://ollama:11434"
+    ollama_embedding_model: str = "nomic-embed-text:v1.5"
     rag_top_k: int = 5
     rag_min_similarity: float = 0.25
     rag_chunk_size: int = 1_200
@@ -43,9 +43,11 @@ def load_settings() -> Settings:
         openrouter_model=os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini"),
         openrouter_site_url=os.getenv("OPENROUTER_SITE_URL"),
         openrouter_app_name=os.getenv("OPENROUTER_APP_NAME"),
-        gemini_api_key=os.getenv("GEMINI_API_KEY"),
-        gemini_embedding_model=os.getenv(
-            "GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"
+        ollama_base_url=os.getenv(
+            "OLLAMA_BASE_URL", "http://ollama:11434"
+        ).rstrip("/"),
+        ollama_embedding_model=os.getenv(
+            "OLLAMA_EMBEDDING_MODEL", "nomic-embed-text:v1.5"
         ),
         rag_top_k=int(os.getenv("RAG_TOP_K", "5")),
         rag_min_similarity=float(os.getenv("RAG_MIN_SIMILARITY", "0.25")),

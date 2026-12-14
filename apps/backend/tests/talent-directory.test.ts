@@ -20,6 +20,7 @@ test("directory query parser normalizes valid parameters", () => {
     data: {
       q: "backend",
       availability: "open",
+      sort: null,
       limit: 10,
       cursor,
     },
@@ -29,13 +30,20 @@ test("directory query parser normalizes valid parameters", () => {
 test("directory query parser applies defaults and rejects unsupported values", () => {
   assert.deepEqual(parseTalentDirectoryQuery({}), {
     success: true,
-    data: { q: "", availability: null, limit: 30, cursor: null },
+    data: { q: "", availability: null, sort: null, limit: 30, cursor: null },
   });
+  for (const sort of ["newest", "oldest", "name_asc", "name_desc"] as const) {
+    assert.deepEqual(parseTalentDirectoryQuery({ sort }), {
+      success: true,
+      data: { q: "", availability: null, sort, limit: 30, cursor: null },
+    });
+  }
 
   for (const query of [
     { q: "x".repeat(121) },
     { q: ["backend"] },
     { availability: "available" },
+    { sort: "random" },
     { limit: "0" },
     { limit: "51" },
     { cursor: "not-a-uuid" },

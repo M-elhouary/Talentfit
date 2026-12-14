@@ -54,6 +54,7 @@ documents/        Product, architecture, database, and development documentation
 - Mobile layouts collapse to a single column.
 
 ## Production deployment
+## Production deployment
 
 Copy the root `.env.example` to `.env` for shared Compose settings, then copy
 each service's example to its `.env`:
@@ -61,7 +62,7 @@ each service's example to its `.env`:
 ```bash
 cp .env.example .env
 cp apps/backend/.env.example apps/backend/.env
-cp apps/frontend/.env.example apps/frontend/.env
+cp apps/ai-gateway/.env.example apps/ai-gateway/.env
 cp apps/ai-service/.env.example apps/ai-service/.env
 cp apps/ai-gateway/.env.example apps/ai-gateway/.env
 ```

@@ -1,9 +1,8 @@
 # Backend requirements: RAG database
 
-The Database teammate is no longer available, so Backend needs to create and
-own the database migration and provide the AI service with database
-connectivity. This document is the concrete contract between Backend and the
-AI service.
+Backend owns the RAG database migration and must provide the AI service with
+database connectivity. This document is the concrete schema and runtime
+contract between Backend and the AI service.
 
 ## What Backend needs to deliver
 
@@ -29,7 +28,7 @@ AI service.
 | `topic` | `TEXT` | Not null; canonical topic used to filter retrieval. |
 | `license_note` | `TEXT` | Nullable; optional provenance/license note from the Markdown frontmatter. |
 | `content_hash` | `TEXT` | Not null; SHA-256 hash used to skip unchanged documents. |
-| `embedding_model` | `TEXT` | Not null; Gemini embedding model used to index the chunks. |
+| `embedding_model` | `TEXT` | Not null; embedding model identifier used to index the chunks (currently `nomic-embed-text:v1.5`). |
 | `created_at` | `TIMESTAMPTZ` | Not null, defaults to current time. |
 | `updated_at` | `TIMESTAMPTZ` | Not null, defaults to current time; updated on document re-index. |
 
@@ -48,7 +47,7 @@ Markdown, database, AI response, or frontend citation contract.
 | `document_id` | `UUID` | Not null; foreign key to `rag_documents.id`, with `ON DELETE CASCADE`. |
 | `chunk_index` | `INTEGER` | Not null; zero-based position within its document. |
 | `content` | `TEXT` | Not null; chunk text used as retrieval context. |
-| `embedding` | `vector(384)` | Not null; Gemini embedding for the chunk. |
+| `embedding` | `vector(768)` | Not null; 768-dimensional Nomic embedding for the chunk. |
 | `metadata` | `JSONB` | Not null; contains at least `section` and `topic`. |
 | `created_at` | `TIMESTAMPTZ` | Not null, defaults to current time. |
 
@@ -63,7 +62,7 @@ index and operator.
   `apps/ai-service/documents/devops/`. Frontmatter fields are `title`, `topic`,
   and optional `license_note`; there is no URL field.
 - Ingestion chunks the Markdown body and stores each chunk with its section and
-  topic metadata and 384-dimensional Gemini embedding.
+  topic metadata and 768-dimensional Nomic embedding.
 - When (`title`, `topic`) already exists with the same `content_hash` and
   `embedding_model`, ingestion skips it. If content or model changes, it
   updates the document and replaces its chunks in a transaction.
@@ -86,7 +85,7 @@ It does not need `CREATE` privileges or permission to manage extensions.
 Before calling the database integration ready, confirm:
 
 - [ ] The migration applies successfully to the shared development database.
-- [ ] The `vector` extension and `vector(384)` type are available.
+- [ ] The `vector` extension and `vector(768)` type are available.
 - [ ] The AI service can connect through `DATABASE_URL` and access both tables.
 - [ ] Running `python -m app.rag.ingest` indexes a source document.
 - [ ] Running ingestion again without changing the source reports it as skipped.

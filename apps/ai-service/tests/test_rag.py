@@ -15,7 +15,12 @@ from app.rag.embeddings import (
     EmbeddingResponseError,
     embed,
 )
-from app.rag.ingest import IngestionError, parse_document
+from app.rag.ingest import (
+    IngestionError,
+    SourceDocument,
+    _is_document_current,
+    parse_document,
+)
 from app.rag.pipeline import RagAnswer
 from app.rag import pipeline
 from app.rag.retriever import RetrievedChunk
@@ -23,7 +28,7 @@ from app.rag.retriever import RetrievedChunk
 
 def settings(
     *,
-    gemini_api_key: str | None = "gemini-test-key",
+    ollama_base_url: str | None = "http://ollama:11434",
     openrouter_api_key: str | None = "openrouter-test-key",
 ) -> Settings:
     return Settings(
@@ -33,7 +38,7 @@ def settings(
         openrouter_app_name=None,
         port=8000,
         database_url="postgresql://test",
-        gemini_api_key=gemini_api_key,
+        ollama_base_url=ollama_base_url,
     )
 
 
@@ -41,18 +46,16 @@ def settings(
 async def test_embed_sends_query_task_and_returns_float_vector() -> None:
     async def handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
-        assert request.headers["x-goog-api-key"] == "gemini-test-key"
-        assert body["taskType"] == "RETRIEVAL_QUERY"
-        assert body["outputDimensionality"] == EMBEDDING_DIMENSIONS
-        assert body["content"]["parts"][0]["text"] == "What is Linux?"
+        assert str(request.url) == "http://ollama:11434/api/embed"
+        assert body["model"] == "nomic-embed-text:v1.5"
+        assert body["input"] == "search_query: What is Linux?"
         return httpx.Response(
             200,
-            json={"embedding": {"values": [0.25] * EMBEDDING_DIMENSIONS}},
+            json={"embeddings": [[0.25] * EMBEDDING_DIMENSIONS]},
         )
 
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
-        base_url="https://generativelanguage.googleapis.com",
     ) as client:
         vector = await embed("What is Linux?", settings(), http_client=client)
 
@@ -61,20 +64,42 @@ async def test_embed_sends_query_task_and_returns_float_vector() -> None:
 
 
 @pytest.mark.anyio
-async def test_embed_requires_key_and_valid_vector() -> None:
+async def test_embed_requires_ollama_url_and_valid_vector() -> None:
     async with httpx.AsyncClient() as client:
         with pytest.raises(EmbeddingConfigurationError):
-            await embed("question", settings(gemini_api_key=None), http_client=client)
+            await embed("question", settings(ollama_base_url=None), http_client=client)
 
     async def invalid_response(_: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"embedding": {"values": [1.0]}})
+        return httpx.Response(200, json={"embeddings": [[1.0]]})
 
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(invalid_response),
-        base_url="https://generativelanguage.googleapis.com",
     ) as client:
         with pytest.raises(EmbeddingResponseError):
             await embed("question", settings(), http_client=client)
+
+
+@pytest.mark.anyio
+async def test_embed_uses_document_prefix() -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["input"] == "search_document: Linux manages processes."
+        return httpx.Response(
+            200,
+            json={"embeddings": [[0.5] * EMBEDDING_DIMENSIONS]},
+        )
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+    ) as client:
+        vector = await embed(
+            "Linux manages processes.",
+            settings(),
+            task_type="RETRIEVAL_DOCUMENT",
+            http_client=client,
+        )
+
+    assert len(vector) == EMBEDDING_DIMENSIONS
 
 
 def test_chunk_markdown_preserves_section_and_respects_chunk_size() -> None:
@@ -106,6 +131,27 @@ def test_parse_document_reads_required_metadata(tmp_path: Path) -> None:
     assert document.license_note is None
     assert document.content == "Linux is an operating system."
     assert len(document.content_hash) == 64
+
+
+def test_ingestion_reindexes_document_when_chunks_are_missing() -> None:
+    document = SourceDocument(
+        title="Kubernetes Fundamentals",
+        topic="kubernetes",
+        license_note=None,
+        content="A Pod is the smallest deployable unit.",
+        content_hash="unchanged-content-hash",
+    )
+
+    assert not _is_document_current(
+        ("document-id", document.content_hash, "nomic-embed-text:v1.5", False),
+        document,
+        "nomic-embed-text:v1.5",
+    )
+    assert _is_document_current(
+        ("document-id", document.content_hash, "nomic-embed-text:v1.5", True),
+        document,
+        "nomic-embed-text:v1.5",
+    )
 
 
 def test_parse_document_rejects_source_url_frontmatter(tmp_path: Path) -> None:

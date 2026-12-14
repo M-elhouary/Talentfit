@@ -114,9 +114,7 @@ services:
       - talentfit-monitoring-net
     restart: unless-stopped
     environment:
-        # default "nginx" matches the dev stack container name;
-        # for the prod stack run monitoring with: NGINX_HOST=frontend make prod-mon-up
-        - NGINX_HOST=${NGINX_HOST:-nginx}
+      - NGINX_HOST=${NGINX_HOST:-frontend}
 
 
 networks:

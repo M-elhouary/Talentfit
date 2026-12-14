@@ -307,6 +307,10 @@ function talentResumePath(userId: string) {
   return `/talent/profiles/${encodeURIComponent(userId)}/resume`;
 }
 
+export function talentAvatarUrl(userId: string) {
+  return `/api/v1/talent/profiles/${encodeURIComponent(userId)}/avatar`;
+}
+
 export function talentResumeUrl(userId: string) {
   return "/api/v1" + talentResumePath(userId);
 }
@@ -335,4 +339,43 @@ export async function signOut() {
 
 export function authErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Try again.";
+}
+
+export type InterviewTopic = { id: string; name: string; description: string; hasQuiz: boolean };
+export type InterviewRole = { id: string; name: string; topics: InterviewTopic[] };
+export type TrainingMessage = {
+  id: string;
+  author: "talent" | "mentor";
+  text: string;
+  time: string;
+  grounded?: boolean;
+  sources?: { title: string; section: string | null }[];
+};
+
+const interviewPath = "/interview/topics";
+const interviewTopicPath = (id: string) => `${interviewPath}/${encodeURIComponent(id)}`;
+
+export async function getInterviewTopics(signal: AbortSignal) {
+  return readJson<{ roles: InterviewRole[]; understoodTopics: string[] }>(
+    await apiRequest(interviewPath, { signal, cache: "no-store" }),
+  );
+}
+
+export async function getTopicTraining(id: string, role: string | null, signal: AbortSignal) {
+  const query = role ? `?${new URLSearchParams({ role })}` : "";
+  return readJson<{ topic: InterviewTopic; roleId: string; roleName: string; understood: boolean; messages: TrainingMessage[] }>(
+    await apiRequest(`${interviewTopicPath(id)}/training${query}`, { signal, cache: "no-store" }),
+  );
+}
+
+export async function sendTrainingMessage(topicId: string, role: string, question: string, id: string) {
+  return readJson<{ messages: TrainingMessage[] }>(
+    await apiRequest(`${interviewTopicPath(topicId)}/training/messages`, jsonPost({ role, question, id })),
+  );
+}
+
+export async function setTopicUnderstood(id: string, understood: boolean) {
+  return readJson<{ understood: boolean }>(
+    await apiRequest(`${interviewTopicPath(id)}/status`, { ...jsonPost({ understood }), method: "PATCH" }),
+  );
 }

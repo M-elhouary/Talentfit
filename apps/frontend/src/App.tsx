@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
+import { LegalFooter } from "./assets/components/LegalLinks";
 import { BrandLink } from "./assets/components/BrandLink";
 import ThemeButton from "./assets/components/ThemeButton";
 import type { Theme } from "./assets/components/ThemeButton";
@@ -13,6 +14,8 @@ import SignUp from "./pages/SignUp/SignUp";
 import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword/ResetPassword";
 import VerifyEmail from "./pages/VerifyEmail/VerifyEmail";
+import PrivacyPolicy from "./pages/PrivacyPolicy/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService/TermsOfService";
 import { requestPasswordReset, resetPassword } from "./services/api";
 
 const pages = {
@@ -20,6 +23,8 @@ const pages = {
   "/sign-in": SignIn,
   "/sign-up": SignUp,
   "/verify-email": VerifyEmail,
+  "/privacy": PrivacyPolicy,
+  "/terms": TermsOfService,
 } as const;
 
 const themeStorageKey = "talentfit-theme";
@@ -72,6 +77,9 @@ export default function App() {
   }, [location.pathname, location.hash]);
 
   const pathname = location.pathname.replace(/\/+$/, "") || "/";
+  if (location.hash === "#privacy-policy" && Object.hasOwn(pages, pathname)) {
+    return <Navigate to="/privacy" replace />;
+  }
   if (isTalentPage(pathname)) return <TalentLayout theme={theme} onThemeChange={setTheme} />;
 
   if (pathname === "/forgot-password" || pathname === "/reset-password") {
@@ -88,6 +96,7 @@ export default function App() {
             ? <ForgotPassword requestLink={requestPasswordReset} />
             : <ResetPassword key={location.search} reset={resetPassword} />}
         </div>
+        <LegalFooter />
       </div>
     );
   }

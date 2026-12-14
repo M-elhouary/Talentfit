@@ -152,7 +152,6 @@ jobs:
           cp .env.example .env
           cp apps/backend/.env.example apps/backend/.env
           sed -i 's|^APP_PUBLIC_URL=.*|APP_PUBLIC_URL=https://talentfit.example.test|' apps/backend/.env
-          cp apps/frontend/.env.example apps/frontend/.env
           cp apps/ai-service/.env.example apps/ai-service/.env
           cp apps/ai-gateway/.env.example apps/ai-gateway/.env
 
