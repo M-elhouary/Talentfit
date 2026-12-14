@@ -18,7 +18,8 @@ APP_NET                =  $(DN) inspect talentfit-app-net >/dev/null 2>&1 || $(D
 # all files together = one compose project
 PROD_COMPOSE_FILES = -f $(COMPOSE_FILE_PROD) -f $(MON_COMPOSE) -f $(ELK_COMPOSE)
 
-PROD_COMPOSE  = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) $(PROD_COMPOSE_FILES)
+
+PROD_COMPOSE  = NGINX_HOST=frontend $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) $(PROD_COMPOSE_FILES)
 PROD_APP      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(COMPOSE_FILE_PROD)
 PROD_MON      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
 PROD_ELK      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(ELK_COMPOSE)
@@ -56,14 +57,15 @@ help: ## Show this help message
 	@echo ""
 
 
+# ------------------------------ production part ------------------------
+
 .PHONY: help \
 	prod-up prod-down prod-clean prod-re prod-logs prod-ps prod-net prod-v \
 	prod-app-up prod-app-down prod-app-logs prod-app-ps \
 	prod-mon-up prod-mon-down prod-mon-logs prod-mon-ps \
 	prod-elk-up prod-elk-down prod-elk-logs prod-elk-ps
 
-prod-up:
-	@mkdir -p .elk-snapshots/$(PROJECT_NAME_PROD)
+prod-up: elk-prepare
 	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
 	$(PROMETHEUS_NET)
 	$(APP_NET)
@@ -72,8 +74,11 @@ prod-up:
 	@echo "═════════════════════════════════════════════ "
 	@echo "production + monitoring + elk is starting..."
 	@echo "═════════════════════════════════════════════ "
-	@$(PROD_COMPOSE) up --build -d --wait
+	@$(PROD_COMPOSE) up -d --wait elasticsearch
+	@$(PROD_COMPOSE) run --rm --no-deps elasticsearch-setup
+	@$(PROD_COMPOSE) up -d --wait logstash kibana
 	@$(PROD_COMPOSE) run --rm --no-deps kibana-setup
+	@$(PROD_COMPOSE) up --build -d --wait
 
 prod-down:
 	@echo "═════════════════════════════════════════════ "
@@ -161,9 +166,10 @@ prod-mon-v:
 prod-mon-re: prod-mon-clean prod-mon-up
 
 # elk only
-prod-elk-up:
-	@mkdir -p .elk-snapshots/$(PROJECT_NAME_PROD)
-	@$(PROD_ELK) up -d --wait
+prod-elk-up: elk-prepare
+	@$(PROD_ELK) up -d --wait elasticsearch
+	@$(PROD_ELK) run --rm --no-deps elasticsearch-setup
+	@$(PROD_ELK) up -d --wait logstash kibana
 	@$(PROD_ELK) run --rm --no-deps kibana-setup
 
 prod-elk-down:
@@ -174,3 +180,7 @@ prod-elk-logs:
 
 prod-elk-ps:
 	@$(PROD_ELK) ps
+
+.PHONY: elk-prepare
+elk-prepare:
+	@bash infrastructure/elk-stack/scripts/prepare.sh

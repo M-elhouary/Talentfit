@@ -1,5 +1,4 @@
 #!/bin/sh
-
 #this line ensures that the script exits immediately if a command exits with a non-zero status, and treats unset variables as an error when substituting.
 set -eu
 
@@ -21,7 +20,6 @@ fi
 
 # set restrictive permissions for the generated files
 umask 077
-
 echo "Generating local TLS certificate..."
 
 
