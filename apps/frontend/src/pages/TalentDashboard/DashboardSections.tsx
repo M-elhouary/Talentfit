@@ -28,15 +28,20 @@ function practicePath(topic: Topic) {
   return `${talentRoutes.interview}?topic=${encodeURIComponent(topic.id)}`;
 }
 
-function CardHeading({ icon: Icon, title, description }: { icon: LucideIcon; title: string; description: string }) {
+function CardHeading({ icon: Icon, title, description, featured = false }: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  featured?: boolean;
+}) {
   return (
-    <div className="flex items-center gap-3">
-      <span className={styles.icon}><Icon size={16} aria-hidden="true" /></span>
+    <header className={`${styles.cardHeader} ${featured ? styles.featuredHeader : ""}`}>
+      <span className={styles.headingIcon}><Icon size={16} aria-hidden="true" /></span>
       <div>
         <h2 className={styles.title}>{title}</h2>
         <p className={styles.muted}>{description}</p>
       </div>
-    </div>
+    </header>
   );
 }
 
@@ -50,7 +55,7 @@ function ProgressBar({ value, label, complete = false }: { value: number; label:
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div className={`h-full rounded-full ${complete ? "bg-success" : "bg-primary"}`} style={{ width: `${value}%` }} />
+      <div className={`h-full rounded-full ${complete ? "bg-success" : styles.progressFill}`} style={{ width: `${value}%` }} />
     </div>
   );
 }
@@ -58,9 +63,9 @@ function ProgressBar({ value, label, complete = false }: { value: number; label:
 function CardProgress({ value, label, complete }: { value: number; label: string; complete?: boolean }) {
   return (
     <div className="space-y-1.5">
-      <p className="flex items-center justify-between gap-2 text-xs text-muted">
+      <p className="flex items-baseline justify-between gap-2 text-sm text-muted">
         <span>{label}</span>
-        <span className="tabular-nums text-ink">{value}%</span>
+        <span className={styles.progressValue}>{value}%</span>
       </p>
       <ProgressBar value={value} label={label} complete={complete} />
     </div>
@@ -69,22 +74,26 @@ function CardProgress({ value, label, complete }: { value: number; label: string
 
 export function ProfileStatus({ profile }: { profile: TalentDashboardData["profile"] }) {
   return (
-    <section className={styles.card}>
-      <CardHeading icon={UserRound} title="Profile Status" description="Finish setting up your TalentFit profile." />
-      {profile.missingFields.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-medium">Missing information</p>
-          <ul className="flex flex-wrap gap-1.5">
-            {profile.missingFields.map((field) => (
-              <li key={field} className={`${styles.badge} max-w-full wrap-anywhere border border-line bg-inset text-muted`}>{field}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className="mt-auto"><CardProgress value={profile.completion} label="Profile completion" /></div>
-      <Link to={talentRoutes.profile} className={styles.primaryAction}>
-        Complete Profile <ArrowRight size={14} aria-hidden="true" />
-      </Link>
+    <section className={styles.featuredCard}>
+      <CardHeading icon={UserRound} title="Profile Status" description="Finish setting up your TalentFit profile." featured />
+      <div className={styles.cardBody}>
+        <CardProgress value={profile.completion} label="Profile completion" />
+        {profile.missingFields.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-medium">Missing information</p>
+            <ul className="flex flex-wrap gap-1.5">
+              {profile.missingFields.map((field) => (
+                <li key={field} className="max-w-full rounded-full border border-line bg-inset px-2.5 py-1 text-xs text-muted wrap-anywhere">{field}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      <footer className={styles.cardFooter}>
+        <Link to={talentRoutes.profile} className={styles.primaryAction}>
+          Complete Profile <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      </footer>
     </section>
   );
 }
@@ -93,26 +102,31 @@ export function NextStep({ topics }: { topics: Topic[] }) {
   const topic = getNextTopic(topics);
 
   return (
-    <section className={styles.card}>
-      <CardHeading icon={Compass} title="Your Next Step" description="Recommended practice based on your progress." />
-      {!topic && <p className={styles.muted}>No topics are available yet. Check Interview Preparation for new topics.</p>}
-      {topic && (
-        <>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3 className="font-semibold wrap-anywhere">{topic.name}</h3>
-              <p className={styles.muted}>{topic.description}</p>
+    <section className={styles.featuredCard}>
+      <CardHeading icon={Compass} title="Your Next Step" description="Recommended practice based on your progress." featured />
+      <div className={styles.cardBody}>
+        {topic ? (
+          <>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-lg font-semibold tracking-tight wrap-anywhere">{topic.name}</h3>
+                <p className={styles.muted}>{topic.description}</p>
+              </div>
+              <span className={`${styles.badge} ${topicStatus[topic.status].color}`}>{topicStatus[topic.status].label}</span>
             </div>
-            <span className={`${styles.badge} ${topicStatus[topic.status].color}`}>{topicStatus[topic.status].label}</span>
-          </div>
-          <div className="mt-auto">
-            <CardProgress value={topic.progress} label="Topic progress" complete={topic.status === "completed"} />
-          </div>
+            <div className="mt-auto">
+              <CardProgress value={topic.progress} label="Topic progress" complete={topic.status === "completed"} />
+            </div>
+          </>
+        ) : <p className={styles.muted}>No topics are available yet. Check Interview Preparation for new topics.</p>}
+      </div>
+      {topic && (
+        <footer className={styles.cardFooter}>
           <Link to={practicePath(topic)} className={styles.primaryAction}>
             {topic.status === "completed" ? "Review this topic" : "Practice this topic"}
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
-        </>
+        </footer>
       )}
     </section>
   );
@@ -123,23 +137,27 @@ export function PreparationOverview({ preparation }: { preparation: TalentDashbo
   const score = averageScore === null ? "—" : `${averageScore}%`;
 
   return (
-    <section className={styles.card}>
+    <section className={styles.overviewCard}>
       <CardHeading icon={BarChart3} title="Preparation Overview" description="Your technical interview practice at a glance." />
-      <dl className="grid grid-cols-2 gap-3">
-        <div>
-          <dt className={styles.muted}>Completed sessions</dt>
-          <dd className="text-subhead tabular-nums">{completedSessions}</dd>
-        </div>
-        <div>
-          <dt className={styles.muted}>Average score</dt>
-          <dd className="text-subhead tabular-nums">{score}</dd>
-        </div>
-      </dl>
-      {completedSessions === 0 && <p className={styles.muted}>Complete a practice session to see your scores here.</p>}
-      <div className="mt-auto"><CardProgress value={overallProgress} label="Overall progress" complete={overallProgress === 100} /></div>
-      <Link to={talentRoutes.interview} className={styles.secondaryAction}>
-        Continue Preparation <ArrowRight size={14} aria-hidden="true" />
-      </Link>
+      <div className={styles.cardBody}>
+        <dl className="grid grid-cols-2 gap-3">
+          <div className={styles.stat}>
+            <dt className={styles.muted}>Completed sessions</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{completedSessions}</dd>
+          </div>
+          <div className={styles.stat}>
+            <dt className={styles.muted}>Average score</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{score}</dd>
+          </div>
+        </dl>
+        {completedSessions === 0 && <p className={styles.muted}>Complete a practice session to see your scores here.</p>}
+        <div className="mt-auto"><CardProgress value={overallProgress} label="Overall progress" complete={overallProgress === 100} /></div>
+      </div>
+      <footer className={styles.cardFooter}>
+        <Link to={talentRoutes.interview} className={styles.overviewAction}>
+          Continue Preparation <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      </footer>
     </section>
   );
 }
@@ -159,7 +177,7 @@ export function TopicProgress({ topics, understoodTopics }: { topics: Topic[]; u
       <div className={`${styles.surface} overflow-hidden`}>
         {topics.length === 0 ? <p className="p-5 text-sm text-muted">No practice topics are available yet.</p> : (
           <>
-            <div aria-hidden="true" className={`${styles.topicRow} hidden border-b border-line bg-inset text-xs font-medium text-muted md:grid`}>
+            <div aria-hidden="true" className={`${styles.topicRow} ${styles.topicTableHeader} hidden text-xs font-medium md:grid`}>
               <span>Topic</span><span>Progress</span><span>Status</span><span className="text-right">Action</span>
             </div>
             <ul className="divide-y divide-line">
@@ -178,11 +196,11 @@ function TopicRow({ topic, understood }: { topic: Topic; understood: boolean }) 
   const status = topicStatus[topic.status];
 
   return (
-    <li className={`${styles.topicRow} grid`}>
+    <li className={`${styles.topicRow} grid hover:bg-inset/70 focus-within:bg-inset/70`}>
       <div className="col-span-2 flex min-w-0 items-center gap-3 md:col-span-1">
-        <span className={styles.icon}><BookOpen size={14} aria-hidden="true" /></span>
+        <span className={styles.topicIcon}><BookOpen size={14} aria-hidden="true" /></span>
         <div className="min-w-0 wrap-anywhere">
-          <h3 className="text-sm font-semibold"><Link to={practicePath(topic)} className="hover:underline">{topic.name}</Link></h3>
+          <h3 className="text-sm font-semibold"><Link to={practicePath(topic)} className={`${styles.focusRing} rounded-sm hover:underline`}>{topic.name}</Link></h3>
           <p className="text-xs leading-relaxed text-muted">{topic.description}</p>
           {understood && <span className="text-xs text-muted">Understood</span>}
         </div>
@@ -195,7 +213,7 @@ function TopicRow({ topic, understood }: { topic: Topic; understood: boolean }) 
       <Link
         to={practicePath(topic)}
         aria-label={`${status.action} ${topic.name}`}
-        className={`col-span-2 inline-flex items-center gap-1 justify-self-end py-1 text-sm md:col-span-1 ${textLink}`}
+        className={`col-span-2 inline-flex items-center gap-1 justify-self-end rounded-sm py-1 text-sm md:col-span-1 ${textLink} ${styles.focusRing}`}
       >
         {status.action} <ArrowRight size={13} aria-hidden="true" />
       </Link>

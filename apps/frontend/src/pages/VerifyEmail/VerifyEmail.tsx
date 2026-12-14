@@ -1,25 +1,32 @@
 import { Link } from "react-router";
 import { useState } from "react";
 import AuthCard from "../../assets/components/AuthCard";
-import { primaryButton, textLink } from "../../assets/components/ui";
-import { authErrorMessage, verifyEmail } from "../../services/api";
+import { InlineNotice } from "../../assets/components/InlineNotice";
+import { authPageFrame, primaryButton, textLink } from "../../assets/components/ui";
+import { talentRoutes } from "../../layouts/talentNavigation";
+import { authErrorMessage, confirmEmailChange, verifyEmail } from "../../services/api";
 
 export default function VerifyEmail() {
-  const [token] = useState(() => new URLSearchParams(window.location.search).get("token") ?? "");
+  const [params] = useState(() => new URLSearchParams(window.location.search));
+  const token = params.get("token") ?? "";
+  const changingEmail = params.get("purpose") === "email-change";
   const [submitting, setSubmitting] = useState(false);
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState("");
 
   async function handleVerify() {
+    if (!token || submitting) return;
     setError("");
     setSubmitting(true);
 
     try {
-      await verifyEmail(token);
+      if (changingEmail) await confirmEmailChange(token);
+      else await verifyEmail(token);
       setVerified(true);
       const url = new URL(window.location.href);
       url.searchParams.delete("token");
-      window.history.replaceState(null, "", url);
+      if (changingEmail) url.searchParams.delete("purpose");
+      window.history.replaceState(window.history.state, "", url);
     } catch (requestError) {
       setError(authErrorMessage(requestError));
     } finally {
@@ -28,23 +35,29 @@ export default function VerifyEmail() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-lg px-6 py-12 lg:py-16">
+    <main className={authPageFrame}>
       <AuthCard>
         {verified ? (
           <div role="status">
-            <h1 className="text-headline">Email verified</h1>
-            <p className="mt-2 text-sm text-muted">You can now sign in with your email address and password.</p>
-            <Link to="/sign-in" className={primaryButton + " mt-5 min-h-11"}>Sign in</Link>
+            <h1 className="text-headline">{changingEmail ? "Email address changed" : "Email verified"}</h1>
+            <p className="mt-2 text-sm text-muted">
+              {changingEmail ? "Use your new email address the next time you sign in." : "You can now sign in with your email address and password."}
+            </p>
+            <Link to={changingEmail ? talentRoutes.settings : "/sign-in"} className={primaryButton + " mt-5 min-h-11"}>
+              {changingEmail ? "Continue" : "Sign in"}
+            </Link>
           </div>
         ) : (
           <div>
-            <h1 className="text-headline">Verify your email address</h1>
+            <h1 className="text-headline">{changingEmail ? "Confirm your email change" : "Verify your email address"}</h1>
             {token ? (
               <>
-                <p className="mt-2 text-sm text-muted">Confirm that this email address belongs to you.</p>
-                {error && <p role="alert" className="mt-4 rounded-md bg-error-tint p-3 text-sm text-on-error-tint">{error}</p>}
+                <p className="mt-2 text-sm text-muted">
+                  {changingEmail ? "Confirm that you want to use this email address for your TalentFit account." : "Confirm that this email address belongs to you."}
+                </p>
+                {error && <div className="mt-4"><InlineNotice>{error}</InlineNotice></div>}
                 <button type="button" onClick={handleVerify} disabled={submitting} className={primaryButton + " mt-5 min-h-11"}>
-                  {submitting ? "Verifying…" : "Verify email"}
+                  {submitting ? "Verifying…" : changingEmail ? "Confirm email change" : "Verify email"}
                 </button>
               </>
             ) : (

@@ -1,13 +1,82 @@
+import { canvasField, compactFormLabel, formAction, primaryFormAction, secondaryFormAction } from "../../assets/components/ui";
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, ArrowUpRight, Check, Database, Layers, PanelsTopLeft, Play, Server, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, CheckCircle2, Circle, Database, Layers, PanelsTopLeft, Play, Server, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { talentRoutes } from "../../layouts/talentNavigation";
+import { talentFrame, talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, authErrorMessage, getInterviewTopics, getTalentDashboard, setTopicUnderstood } from "../../services/api";
-import type { InterviewRole, TalentDashboardData } from "../../services/api";
+import type { InterviewRole, InterviewTopic, TalentDashboardData } from "../../services/api";
+import { interviewStyles as styles } from "./interviewStyles";
 import { interviewRoleId, localInterviewRoles } from "./interviewTopics";
 
 const roleIcons = { "junior-devops": Server, backend: Database, frontend: PanelsTopLeft, "full-stack": Layers };
-const topicButton = "inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50";
+
+function RoleSelector({ roles, selectedRole, loading, isUnderstood, onSelect }: {
+  roles: InterviewRole[];
+  selectedRole: string | null;
+  loading: boolean;
+  isUnderstood: (topicId: string) => boolean;
+  onSelect: (roleId: string) => void;
+}) {
+  return (
+    <section aria-labelledby="interview-roles-title" className={`${styles.panel} min-w-0 space-y-3 p-3 lg:sticky lg:top-24 lg:p-4`}>
+      <h2 id="interview-roles-title" className={styles.sectionTitle}>Select a Role</h2>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
+        {roles.map(({ id, name, topics }) => {
+          const Icon = roleIcons[id as keyof typeof roleIcons] ?? Layers;
+          const active = id === selectedRole;
+          const reviewed = topics.filter((topic) => isUnderstood(topic.id)).length;
+          return (
+            <button key={id} type="button" aria-pressed={active} aria-controls="interview-topics" disabled={loading}
+              onClick={() => onSelect(id)} className={styles.roleButton}>
+              <span className={styles.roleIcon}><Icon size={16} aria-hidden="true" /></span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold wrap-anywhere">{name}</span>
+                <span className="block text-xs leading-relaxed text-muted">{reviewed} of {topics.length} understood</span>
+              </span>
+              {active && <CheckCircle2 size={16} aria-hidden="true" className="hidden text-primary lg:block dark:text-blue-300" />}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function TopicRow({ topic, role, understood, updatingReview, onToggle }: {
+  topic: InterviewTopic;
+  role: string;
+  understood: boolean;
+  updatingReview: boolean;
+  onToggle: (topicId: string) => void;
+}) {
+  const ReviewIcon = understood ? CheckCircle2 : Circle;
+
+  return (
+    <article className={styles.topicRow}>
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="min-w-0 text-base font-semibold tracking-tight wrap-anywhere">{topic.name}</h3>
+          <span className={`${styles.badge} ${understood ? styles.reviewed : styles.pending}`}>
+            {understood ? "Understood" : "To review"}
+          </span>
+        </div>
+        <p className={styles.description}>{topic.description}</p>
+        <button type="button" aria-pressed={understood} disabled={updatingReview} onClick={() => onToggle(topic.id)} className={styles.reviewAction}>
+          <ReviewIcon size={16} aria-hidden="true" className="shrink-0" />
+          {understood ? "Mark as not understood" : "Mark as understood"}
+        </button>
+      </div>
+      <div className="flex min-w-0 flex-wrap gap-2">
+        <Link to={talentRoutes.training(topic.id, role)} aria-label={`Start AI Mentor training for ${topic.name}`} className={styles.startTraining}>
+          <Play size={14} aria-hidden="true" /> Start Training
+        </Link>
+        {topic.hasQuiz && (
+          <Link to={`${talentRoutes.interview}?topic=${encodeURIComponent(topic.id)}`} className={styles.practiceQuiz}>Practice Quiz</Link>
+        )}
+      </div>
+    </article>
+  );
+}
 
 export type InterviewResult = {
   id: string;
@@ -134,6 +203,17 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
   const overallProgress = data?.preparation.overallProgress;
   const question = session?.questions[questionIndex];
 
+  function chooseRole(id: string) {
+    setRole(id === role ? null : id);
+    setTopicId("");
+    setError("");
+  }
+
+  function retryTopics() {
+    setLoadError("");
+    setRetry((value) => value + 1);
+  }
+
   function openConfiguration() {
     setError("");
     if (!selectedTopic) {
@@ -212,8 +292,8 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
       <div className="flex items-center justify-between gap-4">
         <div><span className="rounded-md bg-primary-tint px-2 font-mono text-xs font-medium text-on-primary-tint py-1">{result.topic} · {result.difficulty}</span><h1 className="mt-2 text-headline">Session Results</h1></div>
         <div className="flex gap-2">
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => { setResult(null); setError(""); }}>Back to Preparation</button>
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" onClick={() => startInterview(result.topicId, result.difficulty)} disabled={busy}>Try Again</button>
+          <button type="button" className={secondaryFormAction} onClick={() => { setResult(null); setError(""); }}>Back to Preparation</button>
+          <button type="button" className={primaryFormAction} onClick={() => startInterview(result.topicId, result.difficulty)} disabled={busy}>Try Again</button>
         </div>
       </div>
       {error && <p role="alert" className="text-sm text-error">{error}</p>}
@@ -243,7 +323,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
     <main className="flex min-w-0 flex-col gap-6 px-6 py-8" tabIndex={-1}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2"><span className="rounded-md bg-primary-tint px-2 font-mono text-xs font-medium text-on-primary-tint py-1">{session.topic} · {session.difficulty}</span><span className="font-mono text-xs text-muted">{questionIndex + 1}/{session.questions.length}</span></div>
-        <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 text-error hover:bg-error-tint/50" onClick={endInterview} disabled={busy}>End Interview</button>
+        <button type="button" className={formAction + " text-error hover:bg-error-tint/50"} onClick={endInterview} disabled={busy}>End Interview</button>
       </div>
       <section className="rounded-md border border-line bg-panel flex flex-col gap-6 p-8">
         <div className="flex flex-col gap-2"><p className="text-xs font-medium tracking-[0.1px] text-muted">Current question</p><h1 className="text-subhead">{question.prompt}</h1></div>
@@ -251,105 +331,99 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
         {feedback !== null && <div role="status" className="flex items-start gap-2 rounded-md bg-accent-tint p-4 text-[13px]/[18px] text-on-accent-tint"><Sparkles size={16} className="shrink-0" />{feedback || "Answer recorded."}</div>}
         {error && <p role="alert" className="text-sm text-error">{error}</p>}
         <div className="flex justify-between gap-2 border-t border-line pt-2">
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" disabled={busy || !answer.trim() || feedback !== null} onClick={submitAnswer}>Submit Answer</button>
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" disabled={busy || feedback === null} onClick={nextQuestion}>Next Question <ArrowRight size={16} /></button>
+          <button type="button" className={secondaryFormAction} disabled={busy || !answer.trim() || feedback !== null} onClick={submitAnswer}>Submit Answer</button>
+          <button type="button" className={primaryFormAction} disabled={busy || feedback === null} onClick={nextQuestion}>Next Question <ArrowRight size={16} /></button>
         </div>
       </section>
     </main>
   );
 
   return (
-    <main className="flex min-w-0 flex-col px-6 py-8 gap-8" tabIndex={-1}>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div><h1 className="text-headline">Interview Preparation</h1><p className="text-sm text-muted">Select your role to reveal tailored topics, mark concepts as understood, or launch a focused training session.</p></div>
-        <div className="flex flex-col gap-1 sm:w-50 sm:shrink-0">
-          <div className="flex justify-between"><span className="text-xs font-medium tracking-[0.1px] text-muted">Practice quiz progress</span><span className="font-mono text-xs tabular-nums">{overallProgress === undefined ? "—" : `${overallProgress}%`}</span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-inset dark:bg-track" role="progressbar" aria-label="Practice quiz progress" aria-valuenow={overallProgress}>
-            <div className="h-full rounded-full bg-success" style={{ width: `${overallProgress ?? 0}%` }} />
+    <main className={`${talentFrame} flex min-w-0 flex-col gap-6 bg-canvas py-6 text-ink sm:py-8`} tabIndex={-1}>
+      <header className={`${styles.hero} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6`}>
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-headline">Interview Preparation</h1>
+          <p className={styles.description}>Choose a role, review its topics, and practice for your next technical interview.</p>
+        </div>
+        <div className={`${styles.progressPanel} shrink-0`}>
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
+            <span className="text-xs font-medium text-muted">Practice quiz progress</span>
+            <span className="text-lg font-semibold text-on-primary-tint tabular-nums dark:text-blue-200">
+              {overallProgress === undefined ? "—" : `${overallProgress}%`}
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-track" role="progressbar" aria-label="Practice quiz progress"
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallProgress}>
+            <div className={`h-full rounded-full ${overallProgress === 100 ? "bg-success" : "bg-primary dark:bg-blue-400"}`}
+              style={{ width: `${overallProgress ?? 0}%` }} />
           </div>
         </div>
-      </div>
+      </header>
 
-      <section className="rounded-md border border-line bg-panel flex flex-col gap-6 p-4 sm:p-6">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-[15px]/[22px] font-semibold tracking-[-0.1px]"><span className="rounded-md bg-primary-tint px-2 py-0.5 font-mono text-xs font-medium text-on-primary-tint">Step 1</span> Select a Role</h2>
-            <span className="text-[13px]/[18px] text-muted">Choose a track to view topics</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {roles.map(({ id, name, topics: available }) => {
-              const Icon = roleIcons[id as keyof typeof roleIcons] ?? Layers;
-              const active = id === role;
-              return (
-                <button type="button" key={id} aria-pressed={active} disabled={serverRoles === null} onClick={() => { setRole(active ? null : id); setTopicId(""); setError(""); }}
-                  className={`flex min-w-0 cursor-pointer flex-col gap-1 rounded-md p-3 text-left sm:p-4 ${active ? "border-2 border-primary bg-primary-tint/60 dark:bg-primary/15" : "border border-line bg-canvas hover:border-primary"}`}>
-                  <span className="flex w-full items-center justify-between gap-1">
-                    <span className={`flex size-8 items-center justify-center rounded-md ${active ? "bg-primary-tint text-on-primary-tint" : "bg-inset text-muted dark:bg-track"}`}><Icon size={16} /></span>
-                    {active && <span className="size-2 rounded-full bg-primary" />}
-                  </span>
-                  <span className="mt-1 text-[15px]/[22px] font-semibold tracking-[-0.1px]">{name}</span>
-                  <span className="text-[13px]/[18px] text-muted">{available.length} topics · {available.filter(({ id }) => isUnderstood(id)).length} understood</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        {role && <div className="flex flex-col gap-2 border-t border-line pt-4">
-          <h2 className="flex items-center gap-2 text-[15px]/[22px] font-semibold tracking-[-0.1px]"><span className="rounded-md bg-primary-tint px-2 py-0.5 font-mono text-xs font-medium text-on-primary-tint">Step 2</span> Topics <span className="rounded-full bg-inset px-2 py-0.5 font-mono text-xs text-muted dark:bg-track">{selectedRole?.name}</span></h2>
-          {loadError ? <div role="alert" className="flex items-center gap-3 text-sm text-error">{loadError}
-            <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track text-ink" onClick={() => { setLoadError(""); setRetry(retry + 1); }}>Try again</button>
-          </div> : serverRoles === null ? <p role="status" className="text-sm text-muted">Loading topics…</p> : !topics.length ? <p className="text-sm text-muted">No topics are available for this role.</p> : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {topics.map((topic) => {
-                const understood = isUnderstood(topic.id);
-                return <div key={topic.id} className={`flex flex-col justify-between gap-4 rounded-md border p-4 ${understood ? "border-success bg-success-tint/20 dark:bg-success/10" : "border-line bg-canvas"}`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{topic.name}</h3>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px]/[14px] font-medium tracking-[0.2px] ${understood ? "bg-success-tint text-on-success-tint" : "bg-inset text-muted dark:bg-track"}`}>{understood ? "Understood" : "To review"}</span>
-                  </div>
-                  <p className="text-sm text-muted">{topic.description}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" aria-pressed={understood} disabled={Boolean(savingTopic)} onClick={() => void toggleUnderstood(topic.id)}
-                      className={`${topicButton} border border-outline bg-panel hover:bg-inset`}>
-                      <Check size={14} aria-hidden="true" /> {understood ? "Mark as not understood" : "Mark as understood"}
-                    </button>
-                    <Link className={`${topicButton} bg-primary text-white hover:opacity-90`} to={talentRoutes.training(topic.id, role)}>
-                      <Play size={14} aria-hidden="true" /> Start Training
-                    </Link>
-                    {topic.hasQuiz && <Link className={`${topicButton} border border-outline`} to={`${talentRoutes.interview}?topic=${encodeURIComponent(topic.id)}`}>Practice Quiz</Link>}
-                  </div>
-                </div>;
-              })}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(14rem,17rem)_minmax(0,1fr)] lg:gap-6">
+        <RoleSelector roles={roles} selectedRole={role} loading={serverRoles === null} isUnderstood={isUnderstood} onSelect={chooseRole} />
+
+        <section id="interview-topics" aria-labelledby="interview-topics-title" className={`${styles.panel} min-w-0 divide-y divide-line`}>
+          <header className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-5">
+            <h2 id="interview-topics-title" className={styles.sectionTitle}>Topics</h2>
+            {selectedRole && <span className={`${styles.badge} ${styles.pending}`}>{selectedRole.name}</span>}
+          </header>
+          {loadError && (
+            <div role="alert" className="flex flex-wrap items-center gap-3 p-4 text-sm text-error">
+              {loadError}
+              <button type="button" className={secondaryFormAction + " text-ink"} onClick={retryTopics}>Try again</button>
             </div>
           )}
-        </div>}
-        {serverRoles !== null && topics.some(({ id }) => !canSyncTopic(id)) && <p className="text-xs text-muted">Reviewed topics are saved on this device.</p>}
-        {statusError && <p role="alert" className="text-sm text-error">{statusError}</p>}
-        {assessment && <div className="flex flex-col items-end gap-2 border-t border-line pt-2">
-          <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90 px-6" onClick={openConfiguration}><Play size={16} /> Start Interview</button>
-          {error && !configuring && <p role="alert" className="text-[13px]/[18px] text-error">{error}</p>}
-        </div>}
-      </section>
+          {!loadError && serverRoles === null && <p role="status" className={`p-4 ${styles.description}`}>Loading topics…</p>}
+          {!loadError && serverRoles !== null && (
+            role && topics.length > 0 ? (
+              <div className="divide-y divide-line">
+                {topics.map((topic) => (
+                  <TopicRow key={topic.id} topic={topic} role={role} understood={isUnderstood(topic.id)}
+                    updatingReview={Boolean(savingTopic)} onToggle={toggleUnderstood} />
+                ))}
+              </div>
+            ) : (
+              <p className={`p-4 ${styles.description}`}>
+                {role ? "No topics are available for this role." : "Select a role to view its topics."}
+              </p>
+            )
+          )}
+          {serverRoles !== null && topics.some(({ id }) => !canSyncTopic(id)) && (
+            <p className="px-4 py-3 text-xs text-muted sm:px-5">Reviewed topics are saved on this device.</p>
+          )}
+          {statusError && <p role="alert" className="p-4 text-sm text-error">{statusError}</p>}
+        </section>
+      </div>
 
-      <dialog ref={configuration} className="m-auto w-full max-w-md rounded-md border border-outline bg-panel p-6 text-ink backdrop:bg-slate-900/60" aria-labelledby="interview-configuration" onClose={() => { setConfiguring(false); setError(""); }}>
+      {assessment && (
+        <div className="flex flex-col items-end gap-2">
+          <button type="button" className={primaryFormAction} onClick={openConfiguration}>
+            <Play size={16} aria-hidden="true" /> Start Interview
+          </button>
+          {error && !configuring && <p role="alert" className="text-sm text-error">{error}</p>}
+        </div>
+      )}
+
+      <dialog ref={configuration} className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-outline bg-panel p-5 text-ink backdrop:bg-slate-900/60 sm:p-6" aria-labelledby="interview-configuration" onClose={() => { setConfiguring(false); setError(""); }}>
         <h2 id="interview-configuration" className="mb-4 text-title">Configure interview</h2>
         <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void startInterview(); }}>
-          <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Topic
-            <select className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" value={selectedTopic} onChange={(event) => setTopicId(event.target.value)}>{topics.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}</select>
+          <label className={compactFormLabel}>Topic
+            <select className={canvasField} value={selectedTopic} onChange={(event) => setTopicId(event.target.value)}>{topics.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}</select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium tracking-[0.1px]">Difficulty
-            <select className="w-full rounded-md border border-outline bg-canvas px-4 py-2 text-sm text-ink placeholder:text-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>{["Beginner", "Intermediate", "Advanced"].map((value) => <option key={value}>{value}</option>)}</select>
+          <label className={compactFormLabel}>Difficulty
+            <select className={canvasField} value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>{["Beginner", "Intermediate", "Advanced"].map((value) => <option key={value}>{value}</option>)}</select>
           </label>
           {error && configuring && <p role="alert" className="text-[13px]/[18px] text-error">{error}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track" onClick={() => configuration.current?.close()} disabled={busy}>Cancel</button>
-            <button type="submit" className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 bg-primary text-white hover:opacity-90" disabled={busy || !selectedTopic}>Start Interview</button>
+            <button type="button" className={secondaryFormAction} onClick={() => configuration.current?.close()} disabled={busy}>Cancel</button>
+            <button type="submit" className={primaryFormAction} disabled={busy || !selectedTopic}>Start Interview</button>
           </div>
         </form>
       </dialog>
 
-      <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-4">
-        <h2 className="text-title">Previous interview results</h2>
+      <section className={`${styles.panel} space-y-2 p-4 sm:p-5`}>
+        <h2 className={styles.sectionTitle}>Previous interview results</h2>
         {assessment?.results.length ? <div className="divide-y divide-line">
           {assessment.results.map((entry) => <div className="flex items-center justify-between gap-4 py-2" key={entry.id}>
             <div><p className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{entry.topic} · {entry.difficulty}</p><p className="text-[13px]/[18px] text-muted">{entry.correct + entry.incorrect} questions · {entry.date}</p></div>
@@ -357,7 +431,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
               <button type="button" className="cursor-pointer text-sm font-medium text-primary hover:underline" onClick={() => { setError(""); setResult(entry); }}>View</button>
             </div>
           </div>)}
-        </div> : <p className="text-[13px]/[18px] text-muted">Structured interview assessments and results are planned.</p>}
+        </div> : <p className={styles.description}>Structured interview assessments and results are planned.</p>}
       </section>
     </main>
   );

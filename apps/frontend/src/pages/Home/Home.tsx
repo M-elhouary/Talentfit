@@ -1,4 +1,5 @@
 import { Features, FinalCallToAction, Hero, HowItWorks, MeetTheTeam } from "./HomeSections";
+import FutureLabs from "./FutureLabs";
 import { homeStyles } from "./homeStyles";
 
 export default function Home() {
@@ -7,6 +8,7 @@ export default function Home() {
       <Hero />
       <Features />
       <HowItWorks />
+      <FutureLabs />
       <MeetTheTeam />
       <FinalCallToAction />
     </main>
