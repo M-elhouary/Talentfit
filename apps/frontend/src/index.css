@@ -59,6 +59,7 @@
 @theme inline {
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
+  --color-surface-accent: var(--surface-accent);
   --color-inset: var(--inset);
   --color-track: var(--track);
   --color-ink: var(--ink);
@@ -68,26 +69,28 @@
 }
 
 :root {
-  --canvas: #f9fafb;
+  --canvas: #f5f7fa;
   --panel: #ffffff;
-  --inset: #f3f4f6;
-  --track: #e5e7eb;
+  --surface-accent: #eaf2ff;
+  --inset: #edf1f7;
+  --track: #e2e9f3;
   --ink: #0f172a;
   --muted: #475569;
-  --line: #e2e8f0;
-  --outline: #cbd5e1;
+  --line: #dce3ec;
+  --outline: #bdc9da;
   color-scheme: light;
 }
 
 .dark {
-  --canvas: var(--color-neutral-950);
-  --panel: var(--color-neutral-900);
-  --inset: #141414;
-  --track: var(--color-neutral-800);
-  --ink: var(--color-neutral-50);
-  --muted: var(--color-neutral-400);
-  --line: var(--color-neutral-800);
-  --outline: #404040;
+  --canvas: #101318;
+  --panel: #191e26;
+  --surface-accent: #151f30;
+  --inset: #202735;
+  --track: #313c4d;
+  --ink: #f5f7fb;
+  --muted: #acb7c7;
+  --line: #2b3442;
+  --outline: #455469;
   color-scheme: dark;
 }
 

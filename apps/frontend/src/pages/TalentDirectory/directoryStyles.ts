@@ -4,7 +4,7 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 
 export const directoryStyles = {
   frame: "mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:px-8",
-  hero: "relative isolate overflow-hidden rounded-xl border border-blue-200/70 bg-blue-50 p-5 sm:p-7 dark:border-blue-400/25 dark:bg-[#171e2a]",
+  hero: "relative isolate overflow-hidden rounded-xl border border-blue-200/70 bg-surface-accent p-5 sm:p-7 dark:border-blue-400/25",
   heroIcon: "grid size-10 shrink-0 place-items-center rounded-lg bg-primary-tint text-on-primary-tint dark:bg-blue-400/15 dark:text-blue-200",
   eyebrow: "text-xs font-semibold tracking-[0.12em] text-primary uppercase dark:text-blue-300",
   muted: "text-sm leading-relaxed text-muted",

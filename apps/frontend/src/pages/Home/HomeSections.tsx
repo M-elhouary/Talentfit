@@ -138,7 +138,7 @@ function DashboardPreview() {
 
 export function Hero() {
   return (
-    <section aria-labelledby="home-title" className={`${styles.frame} ${styles.accentSurface} ${styles.fadeFromCanvas} ${styles.fadeToCanvas} grid items-center gap-8 py-10 [--home-fade-length:2.5rem] [--home-fade-start:var(--home-navbar)] sm:gap-10 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20`}>
+    <section aria-labelledby="home-title" className={`${styles.frame} ${styles.accentSurface} ${styles.fadeFromCanvas} ${styles.fadeToCanvas} grid items-center gap-8 py-10 [--home-fade-length:2.5rem] [--home-fade-start:var(--panel)] sm:gap-10 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20`}>
       <div className="min-w-0 space-y-4 sm:space-y-5">
         <h1 id="home-title" className="text-3xl leading-[1.15] font-semibold tracking-tight text-balance sm:text-4xl lg:text-[42px]">
           {headlineWords.map((word, index) => (

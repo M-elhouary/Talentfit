@@ -339,7 +339,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
   );
 
   return (
-    <main className={`${talentFrame} ${styles.theme} flex min-w-0 flex-col gap-6 py-6 sm:py-8`} tabIndex={-1}>
+    <main className={`${talentFrame} flex min-w-0 flex-col gap-6 bg-canvas py-6 text-ink sm:py-8`} tabIndex={-1}>
       <header className={`${styles.hero} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6`}>
         <div className="min-w-0 space-y-1">
           <h1 className="text-headline">Interview Preparation</h1>

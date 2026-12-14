@@ -93,7 +93,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
 
   return (
     <div ref={layout} data-public-layout id={isHome ? "top" : undefined} className="flex min-h-dvh flex-col [&>footer]:mt-auto">
-      <header className={isHome ? `${stickyNavbar} ${homeStyles.navbar}` : stickyNavbar}>
+      <header className={stickyNavbar}>
         <div className={`${navbarFrame} flex-wrap justify-between ${isHome && !checkingSession ? "lg:grid lg:grid-cols-[1fr_auto_1fr]" : ""}`}>
           {isHome ? (
             <div className="shrink-0 motion-safe:animate-home-reveal focus-within:animate-none!">

@@ -1,6 +1,6 @@
 import { card, primaryButton, secondaryButton } from "../../assets/components/ui";
 
-const accentSurface = "bg-blue-50 dark:bg-[#171e2a]";
+const accentSurface = "bg-surface-accent";
 const cardFrame = "rounded-xl border bg-panel shadow-sm shadow-slate-900/5 dark:shadow-black/15";
 const cardPadding = "px-4 sm:px-5";
 const iconFrame = "grid size-8 shrink-0 place-items-center rounded-sm";
@@ -8,7 +8,6 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 const cardAction = `min-h-10 w-full sm:w-fit ${focusRing}`;
 
 export const styles = {
-  theme: "dark:[--canvas:#111111] dark:[--panel:#1c1c1c] dark:[--inset:#19212f] dark:[--line:#303845] dark:[--track:#344158] dark:[--ink:#f5f5f5] dark:[--muted:#a3a3a3]",
   welcome: `rounded-md border border-blue-200/70 ${accentSurface} p-4 sm:p-5 dark:border-blue-400/25`,
   grid: "grid gap-4 md:grid-cols-2 xl:grid-cols-[3fr_2fr]",
   surface: `${cardFrame} border-line`,

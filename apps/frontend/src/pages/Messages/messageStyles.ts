@@ -2,7 +2,7 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 
 export const messageStyles = {
   frame: "mx-auto flex min-h-0 w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4 lg:px-8",
-  hero: "relative shrink-0 overflow-hidden rounded-2xl border border-blue-200/70 bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-4 py-3 shadow-sm shadow-blue-950/5 sm:px-6 dark:border-blue-400/25 dark:from-[#171e2a] dark:via-[#171e2a] dark:to-[#1b2030]",
+  hero: "relative shrink-0 overflow-hidden rounded-2xl border border-blue-200/70 bg-surface-accent px-4 py-3 shadow-sm shadow-blue-950/5 sm:px-6 dark:border-blue-400/25",
   heroIcon: "grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-white shadow-sm shadow-blue-900/20",
   eyebrow: "text-xs font-semibold tracking-[0.12em] text-primary uppercase dark:text-blue-300",
   muted: "text-sm leading-relaxed text-muted",
@@ -24,6 +24,6 @@ export const messageStyles = {
   conversationTime: "shrink-0 font-mono text-[11px] text-muted",
   conversationPane: "min-h-0 min-w-0 flex-col bg-canvas md:flex",
   blankState: "grid grow content-center-safe justify-items-center gap-3 overflow-y-auto px-6 py-4 text-center",
-  blankIcon: "grid size-12 place-items-center rounded-xl border border-blue-200 bg-blue-50 text-primary dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-200",
+  blankIcon: "grid size-12 place-items-center rounded-xl border border-blue-200 bg-surface-accent text-primary dark:border-blue-400/25 dark:text-blue-200",
   panel: "rounded-xl border border-line bg-panel",
 };

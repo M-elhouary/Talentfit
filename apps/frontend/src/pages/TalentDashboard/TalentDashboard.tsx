@@ -88,7 +88,7 @@ export default function TalentDashboard({ understoodTopics = [] }: { understoodT
   }
 
   return (
-    <main className={`${talentFrame} ${styles.theme} space-y-6 bg-canvas py-6 text-ink sm:space-y-7 sm:py-8`} tabIndex={-1}>
+    <main className={`${talentFrame} space-y-6 bg-canvas py-6 text-ink sm:space-y-7 sm:py-8`} tabIndex={-1}>
       {state.status === "loading" && <DashboardLoading />}
       {state.status === "forbidden" && (
         <section className={styles.card}>
