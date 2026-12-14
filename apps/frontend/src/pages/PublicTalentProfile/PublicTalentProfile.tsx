@@ -1,154 +1,47 @@
-import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin, MessageSquare, UserRoundPlus, UserRoundX } from "lucide-react";
+import { ArrowLeft, Briefcase, CircleCheck, Download, ExternalLink, FileText, Github, Linkedin, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { primaryButton, secondaryButton } from "../../assets/components/ui";
+import { card, secondaryButton } from "../../assets/components/ui";
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
-import { talentRoutes } from "../../layouts/talentNavigation";
 import {
   ApiRequestError,
-  acceptTalentFriendRequest,
   authErrorMessage,
-  dismissTalentFriendRequest,
   getPublicTalentProfile,
-  getTalentFriendRequests,
-  getTalentFriends,
   hasTalentResume,
-  removeTalentFriend,
-  sendTalentFriendRequest,
   talentResumeUrl,
   type PublicTalentProfileData,
 } from "../../services/api";
 import { availabilityOptions, parseAvailability } from "../TalentProfile/availability";
+import ProfileFriendAction from "./ProfileFriendAction";
+import ResumePreview from "../TalentProfile/ResumePreview";
+
+const profileSection = card + " p-6 flex flex-col gap-6";
 
 type ProfileState =
   | { status: "loading" | "not-found" }
   | { status: "error"; message: string }
   | { status: "ready"; profile: PublicTalentProfileData };
 
-type FriendState =
-  | { status: "loading" | "available" | "friends" }
-  | { status: "error"; message: string }
-  | { status: "incoming" | "outgoing"; requestId: string };
-
-function FriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
-  talentId: string;
-  friendshipVersion: number;
-  onFriendshipChange: () => void;
-}) {
-  const [connection, setConnection] = useState<FriendState>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
-  const [actionError, setActionError] = useState("");
-
-  useEffect(() => {
-    if (submitting) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    Promise.all([
-      getTalentFriends(signal),
-      getTalentFriendRequests("incoming", signal),
-      getTalentFriendRequests("outgoing", signal),
-    ]).then(([friends, incoming, outgoing]) => {
-      if (signal.aborted) return;
-      const userId = talentId.toLowerCase();
-      const outgoingRequest = outgoing.find(({ recipientId }) => recipientId === userId);
-      const incomingRequest = incoming.find(({ requesterId }) => requesterId === userId);
-      if (friends.some((friend) => friend.userId === userId)) setConnection({ status: "friends" });
-      else if (outgoingRequest) setConnection({ status: "outgoing", requestId: outgoingRequest.id });
-      else if (incomingRequest) setConnection({ status: "incoming", requestId: incomingRequest.id });
-      else setConnection({ status: "available" });
-    }).catch((error: unknown) => {
-      if (!signal.aborted) setConnection({ status: "error", message: authErrorMessage(error) });
-    });
-    return () => controller.abort();
-  }, [talentId, attempt, friendshipVersion, submitting]);
-
-  function reload() {
-    setConnection({ status: "loading" });
-    setAttempt((value) => value + 1);
-  }
-
-  async function updateRequest(response?: "accept" | "decline") {
-    if (submitting) return;
-    setActionError("");
-    setSubmitting(true);
-    try {
-      if (connection.status === "incoming" && response) {
-        if (response === "accept") {
-          await acceptTalentFriendRequest(connection.requestId);
-          setConnection({ status: "friends" });
-        } else {
-          await dismissTalentFriendRequest(connection.requestId);
-          setConnection({ status: "available" });
-        }
-      } else if (connection.status === "outgoing") {
-        await dismissTalentFriendRequest(connection.requestId);
-        setConnection({ status: "available" });
-      } else if (connection.status === "friends") {
-        await removeTalentFriend(talentId);
-        setConnection({ status: "available" });
-      } else if (connection.status === "available") {
-        const { id } = await sendTalentFriendRequest(talentId);
-        setConnection({ status: "outgoing", requestId: id });
-      }
-    } catch (error) {
-      setActionError(authErrorMessage(error));
-      reload();
-    } finally {
-      setSubmitting(false);
-      onFriendshipChange();
-    }
-  }
-
-  const canUpdate = connection.status === "available" || connection.status === "outgoing" || connection.status === "friends";
-  const label = {
-    loading: "Checking friendship…",
-    available: "Add Friend",
-    outgoing: "Cancel Request",
-    incoming: "Accept",
-    friends: "Remove Friend",
-    error: "Retry",
-  }[connection.status];
-  const Icon = connection.status === "outgoing" || connection.status === "friends" ? UserRoundX : UserRoundPlus;
-  const error = connection.status === "error" ? connection.message : actionError;
-
-  return (
-    <div className="space-y-1" aria-busy={submitting || connection.status === "loading"}>
-      {connection.status === "incoming" ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Friend request">
-          <button type="button" className={primaryButton} disabled={submitting} onClick={() => void updateRequest("accept")}>{label}</button>
-          <button type="button" className={secondaryButton} disabled={submitting} onClick={() => void updateRequest("decline")}>Decline</button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={`${secondaryButton} whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary`}
-            disabled={submitting || (!canUpdate && connection.status !== "error")}
-            onClick={connection.status === "error" ? reload : () => void updateRequest()}>
-            <Icon size={16} aria-hidden="true" />
-            {label}
-          </button>
-          {connection.status === "friends" && !submitting && (
-            <Link to={`${talentRoutes.messages}?${new URLSearchParams({ participant: talentId })}`} className={primaryButton}>
-              <MessageSquare size={16} aria-hidden="true" /> Message
-            </Link>
-          )}
-        </div>
-      )}
-      {error && <p role="alert" className="text-sm text-error">{error}</p>}
-    </div>
-  );
-}
-
 function ProfileResume({ talentId, friendshipVersion }: { talentId: string; friendshipVersion: number }) {
-  const [status, setStatus] = useState<"loading" | "available" | "missing" | "restricted" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "available" | "missing" | "restricted" | "signed-out">("loading");
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     hasTalentResume(talentId, controller.signal).then((available) => {
-      if (!controller.signal.aborted) setStatus(available ? "available" : "missing");
+      if (controller.signal.aborted) return;
+      setCheckFailed(false);
+      setStatus(available ? "available" : "missing");
+      if (!available) setPreviewOpen(false);
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
-      setStatus(error instanceof ApiRequestError && error.status === 403 ? "restricted" : "error");
+      if (error instanceof ApiRequestError && (error.status === 403 || error.status === 401)) {
+        setCheckFailed(false);
+        setStatus(error.status === 403 ? "restricted" : "signed-out");
+        setPreviewOpen(false);
+      } else {
+        setCheckFailed(true);
+      }
     });
     return () => controller.abort();
   }, [talentId, friendshipVersion]);
@@ -158,8 +51,9 @@ function ProfileResume({ talentId, friendshipVersion }: { talentId: string; frie
     available: "",
     missing: "No resume uploaded.",
     restricted: "Available to accepted friends.",
-    error: "Could not check resume availability.",
+    "signed-out": "Sign in to view this resume.",
   }[status];
+  const accessWarning = checkFailed ? "Could not check resume availability. We’ll check again shortly." : "";
 
   return (
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-line bg-panel p-6">
@@ -169,13 +63,19 @@ function ProfileResume({ talentId, friendshipVersion }: { talentId: string; frie
         </span>
         <div className="min-w-0">
           <h2 className="text-[15px]/[22px] font-semibold">Resume</h2>
-          <p role="status" className="text-sm text-muted">{message}</p>
+          {accessWarning && !previewOpen
+            ? <p role="alert" className="text-sm text-error">{accessWarning}</p>
+            : <p role="status" className="text-sm text-muted">{message}</p>}
         </div>
       </div>
       {status === "available" && (
-        <a href={talentResumeUrl(talentId)} download="resume.pdf" className={secondaryButton}>
-          <Download size={16} aria-hidden="true" /> Download PDF
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={secondaryButton} onClick={() => setPreviewOpen(true)}>Preview PDF</button>
+          <a href={talentResumeUrl(talentId)} download="resume.pdf" className={secondaryButton}>
+            <Download size={16} aria-hidden="true" /> Download PDF
+          </a>
+          {previewOpen && <ResumePreview userId={talentId} accessWarning={accessWarning} onClose={() => setPreviewOpen(false)} />}
+        </div>
       )}
     </section>
   );
@@ -221,6 +121,11 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
     return () => controller.abort();
   }, [talentId, attempt]);
 
+  function retryProfile() {
+    setState({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
   return (
     <main className="flex min-w-0 flex-col gap-6 px-6 py-8" tabIndex={-1}>
       <button type="button" onClick={onBack} className="inline-flex w-fit cursor-pointer items-center gap-1 text-sm font-medium text-muted hover:text-ink"><ArrowLeft size={16} /> Back</button>
@@ -230,16 +135,13 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
       {state.status === "error" && (
         <div className="space-y-3">
           <p role="alert" className="text-sm text-error">{state.message}</p>
-          <button type="button" className={secondaryButton} onClick={() => {
-            setState({ status: "loading" });
-            setAttempt((value) => value + 1);
-          }}>Try again</button>
+          <button type="button" className={secondaryButton} onClick={retryProfile}>Try again</button>
         </div>
       )}
 
       {profile && (
         <>
-          <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-6">
+          <section className={profileSection}>
             <div className="flex flex-col items-start gap-4 md:flex-row md:justify-between md:gap-6">
               <div className="flex min-w-0 items-center gap-4">
                 <TalentAvatar name={profile.name} avatarUrl={profile.avatarUrl} size="large" />
@@ -256,7 +158,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {canAddFriend && <FriendAction talentId={talentId} friendshipVersion={friendshipVersion} onFriendshipChange={onFriendshipChange} />}
+                {canAddFriend && <ProfileFriendAction talentId={talentId} friendshipVersion={friendshipVersion} onFriendshipChange={onFriendshipChange} />}
               </div>
             </div>
             <div className="flex flex-col gap-1 border-t border-line pt-6">
@@ -265,7 +167,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
             </div>
           </section>
 
-          <section className="rounded-md border border-line bg-panel p-6 flex flex-col gap-6">
+          <section className={profileSection}>
             <div className="flex flex-col gap-2">
               <h2 className="text-title">Technical skills</h2>
               <div className="flex flex-wrap gap-2">
@@ -280,15 +182,29 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
               <h3 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">Links</h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 {links.map(({ label, Icon, url }) => {
-                  const content = <><Icon size={16} className="shrink-0 text-muted" /><div className="min-w-0 grow"><p className="text-xs font-medium tracking-[0.1px]">{label}</p><p className="truncate font-mono text-xs text-muted">{url ? url.replace(/^https:\/\//, "") : "Unavailable"}</p></div><ExternalLink size={16} className="shrink-0 text-muted" /></>;
-                  const style = "flex items-center gap-2 rounded-md border border-line bg-inset p-4";
-                  return url ? <a key={label} href={url} target="_blank" rel="noopener noreferrer" className={`${style} hover:border-primary`}>{content}</a> : <div key={label} className={style}>{content}</div>;
+                  const content = (
+                    <>
+                      <Icon size={16} className="shrink-0 text-muted" />
+                      <div className="min-w-0 grow">
+                        <p className="text-xs font-medium tracking-[0.1px]">{label}</p>
+                        <p className="truncate font-mono text-xs text-muted">{url ? url.replace(/^https:\/\//, "") : "Unavailable"}</p>
+                      </div>
+                      <ExternalLink size={16} className="shrink-0 text-muted" />
+                    </>
+                  );
+                  const linkStyle = "flex items-center gap-2 rounded-md border border-line bg-inset p-4";
+                  if (!url) return <div key={label} className={linkStyle}>{content}</div>;
+                  return (
+                    <a key={label} href={url} target="_blank" rel="noopener noreferrer" className={`${linkStyle} hover:border-primary`}>
+                      {content}
+                    </a>
+                  );
                 })}
               </div>
             </div>
           </section>
 
-          <ProfileResume talentId={talentId} friendshipVersion={friendshipVersion} />
+          <ProfileResume key={talentId} talentId={talentId} friendshipVersion={friendshipVersion} />
         </>
       )}
     </main>

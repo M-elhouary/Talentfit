@@ -78,6 +78,7 @@ services:
       start_period: 10s
     networks:
       - talentfit-app-net
+      - talentfit-prometheus-net
 
   ai-service:
     <<: *service-logging

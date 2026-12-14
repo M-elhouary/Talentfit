@@ -17,7 +17,9 @@ function DashboardLoading() {
   return (
     <div role="status" className="space-y-4">
       <span className="sr-only">Loading dashboard…</span>
-      <div aria-hidden="true" className="h-8 w-56 max-w-full rounded-md bg-track" />
+      <div aria-hidden="true" className={styles.welcome}>
+        <div className="h-8 w-56 max-w-full rounded-md bg-track" />
+      </div>
       <div aria-hidden="true" className={styles.grid}>
         <div className={`${styles.surface} h-52`} />
         <div className={`${styles.surface} h-52`} />
@@ -28,14 +30,14 @@ function DashboardLoading() {
 }
 
 function DashboardContent({ data, understoodTopics }: { data: TalentDashboardData; understoodTopics: string[] }) {
-  const { firstName, profile, preparation, topics } = data;
+  const { profile, preparation, topics } = data;
   const profileComplete = profile.completion === 100;
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className={`${styles.welcome} flex flex-wrap items-end justify-between gap-3`}>
         <div className="min-w-0 space-y-1">
-          <h1 className="text-headline wrap-anywhere">Welcome back{firstName && `, ${firstName}`}</h1>
+          <h1 className="text-headline">Dashboard</h1>
           <p className={styles.muted}>Track your progress and get ready for your next technical interview.</p>
         </div>
         {profileComplete && (
@@ -86,7 +88,7 @@ export default function TalentDashboard({ understoodTopics = [] }: { understoodT
   }
 
   return (
-    <main className={`${talentFrame} ${styles.theme} space-y-6 bg-canvas py-6 text-ink sm:space-y-7 sm:py-8`} tabIndex={-1}>
+    <main className={`${talentFrame} space-y-6 bg-canvas py-6 text-ink sm:space-y-7 sm:py-8`} tabIndex={-1}>
       {state.status === "loading" && <DashboardLoading />}
       {state.status === "forbidden" && (
         <section className={styles.card}>

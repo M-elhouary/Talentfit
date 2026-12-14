@@ -12,10 +12,11 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     return;
   }
 
-  console.error("Unhandled request error", {
+  console.error(JSON.stringify({
+    level: "ERROR",
     requestId: res.locals.requestId,
     errorName: error instanceof Error ? error.name : "UnknownError",
-  });
+  }));
 
   res.status(500).json({
     error: {

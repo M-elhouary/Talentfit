@@ -4,7 +4,7 @@ import { LegalFooter } from "./assets/components/LegalLinks";
 import { BrandLink } from "./assets/components/BrandLink";
 import ThemeButton from "./assets/components/ThemeButton";
 import type { Theme } from "./assets/components/ThemeButton";
-import { navbarFrame } from "./assets/components/ui";
+import { navbarFrame, stickyNavbar } from "./assets/components/ui";
 import PublicLayout from "./layouts/PublicLayout";
 import TalentLayout from "./layouts/TalentLayout";
 import { isTalentPage } from "./layouts/talentNavigation";
@@ -85,7 +85,7 @@ export default function App() {
   if (pathname === "/forgot-password" || pathname === "/reset-password") {
     return (
       <div className="flex min-h-dvh flex-col bg-canvas">
-        <header className="border-b border-line">
+        <header className={stickyNavbar}>
           <div className={`${navbarFrame} justify-between`}>
             <BrandLink />
             <ThemeButton onToggleTheme={toggleTheme} />

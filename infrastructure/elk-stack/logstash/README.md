@@ -2,6 +2,31 @@
 
 > Docker sends our four application logs to Logstash. Logstash also reads the Nginx, PostgreSQL and Redis log files. It identifies the service, extracts useful fields and removes the raw message. Elasticsearch stores the result in a daily index for that service. We use Kibana to search those indices.
 
+## Debug a website request
+
+Open [TalentFit · Log debugging](http://127.0.0.1:5601/app/dashboards#/view/talentfit-debug).
+The dashboard starts with the last hour. Narrow the time range around the
+problem, then use the KQL search bar.
+
+| Find | Search |
+|---|---|
+| One request | `request_id: "paste-the-id-here"` |
+| Failed Nginx requests | `service: nginx and status >= 500` |
+| Login issues | `path: "/api/v1/auth/login" and status >= 400` |
+| Slow API calls | `service: backend and latency_ms >= 1000` |
+| Backend exceptions | `service: backend and error_type: *` |
+
+Copy **X-Request-Id** from the browser Network response headers or filter
+on a request ID in the Failures table. Clear service and path filters to
+see all related rows. For chronological order, open **Request history**
+in Discover and search the same ID. Times reflect log emission.
+
+New backend responses carry the same ID in Nginx and backend logs after
+both images are rebuilt. Older records, static files and failures before
+the backend responds may lack IDs. An API call can produce several log
+events. Use Nginx responses for request counts. Raw exception messages,
+bodies and query strings are excluded from the indexed request fields.
+
 ## Follow one request
 
 Suppose a user asks the AI gateway a question. Docker labels the gateway's log with `tf-prod-ai-gateway`. The application log might look like this.
