@@ -1,2 +1,2 @@
 - pipeline.id: talentfit
-  path.config: "/usr/share/logstash/pipeline/*.conf"
+  path.config: "/usr/share/logstash/pipeline/[0-9][0-9]-*.conf"

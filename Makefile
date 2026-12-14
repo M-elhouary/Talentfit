@@ -46,7 +46,6 @@ help: ## Show this help message
 	@printf '║ %-64s ║\n' "  app: up, down, clean, re, logs, ps"
 	@printf '║ %-64s ║\n' "  mon: up, down, clean, re, logs, ps, net, v"
 	@printf '║ %-64s ║\n' "  elk: up, down, logs, ps"
-	@printf '║ %-64s ║\n' "  elk: up, down, logs, ps"
 	@printf '║ %-64s ║\n' ""
 	@printf '║ %-64s ║\n' "NOTES"
 	@printf '║ %-64s ║\n' "Full-stack targets include all three compose layers."
@@ -76,11 +75,10 @@ prod-up: elk-prepare
 	@echo "production + monitoring + elk is starting..."
 	@echo "═════════════════════════════════════════════ "
 	@$(PROD_COMPOSE) up -d --wait elasticsearch
-	@$(PROD_COMPOSE) run --rm --no-deps setup
+	@$(PROD_COMPOSE) run --rm --no-deps elasticsearch-setup
 	@$(PROD_COMPOSE) up -d --wait logstash kibana
 	@$(PROD_COMPOSE) run --rm --no-deps kibana-setup
 	@$(PROD_COMPOSE) up --build -d --wait
-	@$(PROD_COMPOSE) run --rm --no-deps kibana-setup
 
 prod-down:
 	@echo "═════════════════════════════════════════════ "
@@ -170,7 +168,7 @@ prod-mon-re: prod-mon-clean prod-mon-up
 # elk only
 prod-elk-up: elk-prepare
 	@$(PROD_ELK) up -d --wait elasticsearch
-	@$(PROD_ELK) run --rm --no-deps setup
+	@$(PROD_ELK) run --rm --no-deps elasticsearch-setup
 	@$(PROD_ELK) up -d --wait logstash kibana
 	@$(PROD_ELK) run --rm --no-deps kibana-setup
 

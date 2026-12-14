@@ -8,18 +8,13 @@
     "logstash-postgres-*",
     "logstash-redis-*"
   ],
-<<<<<<< HEAD
   "priority": 320,
-=======
-  "priority": 200,
->>>>>>> develop
   "version": 2,
   "_meta": {
     "description": "Shared mappings for Talentfit nginx, application, PostgreSQL, and Redis logs"
   },
   "template": {
     "settings": {
-      "index.lifecycle.name": "talentfit-logs",
       "number_of_shards": 1,
       "number_of_replicas": 0
     },

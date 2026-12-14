@@ -20,7 +20,7 @@ services:
     networks: [elk]
     restart: unless-stopped
 
-  setup:
+  elasticsearch-setup:
     image: python:3.11-slim
     profiles: [init]
     command: ["python", "-B", "/scripts/setup.py"]
@@ -107,7 +107,4 @@ volumes:
   kibana_data:
   logstash_nginx_logs:
   postgres_logs:
-  backend_logs:
-  ai_service_logs:
-  ai_gateway_logs:
   redis_logs:

@@ -348,10 +348,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Start Elasticsearch, Logstash and Kibana
+      - name: Validate ELK Compose including initialization services
+        id: elk_config
         run: |
           cp .env.example .env
-          make prod-elk-up PROJECT_NAME_PROD=talentfit_elk_ci
+          docker compose --project-directory . -p talentfit_elk_ci \
+            -f infrastructure/elk-stack/compose.elk.yml --profile init config -q
+
+      - name: Start Elasticsearch, Logstash and Kibana
+        run: make prod-elk-up PROJECT_NAME_PROD=talentfit_elk_ci
 
       - name: Verify Kibana and index a Docker log through Logstash
         run: |
@@ -378,13 +383,13 @@ jobs:
           exit 1
 
       - name: Show ELK logs on failure
-        if: failure()
+        if: failure() && steps.elk_config.outcome == 'success'
         run: |
           docker compose --project-directory . -p talentfit_elk_ci \
             -f infrastructure/elk-stack/compose.elk.yml logs --tail=60 --no-color
 
       - name: Remove ELK test containers and volumes
-        if: always()
+        if: always() && steps.elk_config.outcome == 'success'
         run: |
           docker compose --project-directory . -p talentfit_elk_ci \
             -f infrastructure/elk-stack/compose.elk.yml down --volumes
