@@ -2,7 +2,8 @@
   "uid": "talentfit-frontend",
   "title": "Frontend",
   "tags": [
-    "TalentFit"
+    "TalentFit",
+    "Frontend"
   ],
   "schemaVersion": 39,
   "version": 1,
@@ -13,8 +14,21 @@
   },
   "panels": [
     {
+      "id": 100,
+      "type": "row",
+      "title": "Status \u2014 is the frontend serving, and error-free?",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 1,
-      "title": "Health",
+      "title": "Frontend (Nginx) \u2014 UP/DOWN",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -22,9 +36,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        "y": 1,
+        "w": 6,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -88,21 +102,22 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Stack-exporter probe of Nginx /health/live on port 80 (app_service_up{service=\"nginx\"}). 1 = UP (green), 0 = DOWN (red). DOWN fires FrontendDown (critical). Nginx serves the built React app."
     },
     {
       "id": 2,
-      "title": "Active connections",
+      "title": "Active Nginx connections",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 8,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -138,28 +153,46 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Current active client connections from Nginx stub_status (nginx_connections_active). A steady climb toward worker limits means saturated capacity; spikes alone are normal under traffic."
     },
     {
       "id": 3,
-      "title": "Server errors / sec",
+      "title": "Frontend server errors (5xx) / sec",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
           "decimals": 2,
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.01
+              },
+              {
+                "color": "red",
+                "value": 0.5
+              }
+            ]
           }
         },
         "overrides": []
@@ -188,11 +221,93 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Rate of HTTP 5xx responses served by Nginx over 5m (req/s). The frontend only serves static files, so any sustained 5xx is a real failure (FrontendAssetErrors)."
+    },
+    {
+      "id": 6,
+      "title": "Frontend client errors (4xx) / sec",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.01
+              },
+              {
+                "color": "red",
+                "value": 0.5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(app_http_requests_total{layer=\"frontend\",status=~\"4..\"}[5m])) or (0 * sum(up{job=\"app-stack\"} == 1))",
+          "legendFormat": "Frontend client errors (4xx) / sec",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Rate of HTTP 4xx responses from Nginx over 5m (req/s), including 404s for missing assets/routes. Alert FrontendHigh404Rate fires above 1 req/s of 404s \u2014 usually a broken build asset or missing file."
+    },
+    {
+      "id": 101,
+      "type": "row",
+      "title": "Traffic & latency",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "id": 4,
-      "title": "Requests / sec",
+      "title": "Frontend requests / sec (pages & static files)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -200,9 +315,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 6,
         "w": 12,
-        "h": 11
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -227,7 +342,7 @@
           "displayMode": "list"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
       },
       "targets": [
@@ -242,11 +357,12 @@
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "Total request rate handled by Nginx (pages, JS/CSS assets, API proxying counted at the edge), 5m rate in req/s."
     },
     {
       "id": 5,
-      "title": "Response time \u00b7 p95",
+      "title": "Frontend response time \u00b7 p95 (Nginx delivery)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -254,9 +370,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 6,
         "w": 12,
-        "h": 11
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -281,7 +397,7 @@
           "displayMode": "list"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
       },
       "targets": [
@@ -296,7 +412,17 @@
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "95% of frontend requests were fully served by Nginx within this time (total request duration, seconds). Alert FrontendHighLatency fires above 0.5s for 5m. Empty = no completed frontend requests in the last 5m yet."
+    }
+  ],
+  "description": "Frontend delivery by Nginx: liveness, active connections, 4xx/5xx rates, request rate and p95 delivery time. Homepage-specific failures (Nginx up, page broken) are on the Overview dashboard.",
+  "editable": true,
+  "links": [
+    {
+      "title": "\u2190 TalentFit Overview",
+      "type": "link",
+      "url": "/d/talentfit-overview"
     }
   ]
 }

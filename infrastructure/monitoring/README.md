@@ -10,14 +10,13 @@ The dashboards in the TalentFit folder show the last hour and refresh every 30 s
 
 | Dashboard | Purpose |
 | --- | --- |
-| Infrastructure Overview | Single-pane view: service status and application request/error rates by layer |
-| Website overview | Homepage uptime, app metrics, traffic, slow responses, errors by route and firing alerts |
+| TalentFit Overview | Home dashboard (opens by default): every service UP/DOWN, currently firing alerts, request/5xx/error-%/p95 by layer, top error routes, homepage uptime. Consolidates the former Infrastructure + Website dashboards, which duplicated each other |
 | Frontend | Nginx health, active connections, requests, 5xx/4xx responses, p95 latency, 404 rate |
-| Backend | Health, readiness, requests, 5xx/4xx error rates, p95 latency, probe latency |
+| Backend | Liveness, readiness, requests, 5xx/4xx error rates, p95 upstream latency |
 | AI / LLM | AI service, gateway and Ollama health, request/error rates, p95 response time, probe latency, upstream duration heatmap |
 | Database Performance | DB up, connection usage %, cache hit ratio, active connections, transactions, rollbacks, blocks hit/read, dead tuples, idle-in-transaction sessions, XID wraparound age |
-| Redis | Availability, clients, keys, commands and memory |
-| Containers | cAdvisor availability, recent container count, CPU cores and working memory by container |
+| Redis | Availability, clients, keys, commands, memory, cache hit ratio, evicted keys |
+| Containers | cAdvisor availability, recent container count, total/per-container CPU cores, working memory and memory % of limit by container |
 | Host | Exporter availability, uptime, root disk, CPU and memory usage |
 
 ## What to monitor on each service
@@ -90,7 +89,10 @@ Key alerts: `BackendDown`, `BackendNotReady`, `BackendHighErrorRate`, `BackendHi
 `ContainerDown`, `ContainerOOMKilled`, `ContainerCrashLoop`, `ContainerHighMemoryUsage`,
 `HostOutOfMemory`, `HostLowDiskSpace`, `MonitoringTargetDown`, `DiscordDeliveryFailed`.
 
-Start with **Infrastructure Overview** to see the health of every service at once.
+Every panel has a self-explaining title and a description (hover the ⓘ on the panel)
+stating what it measures, its unit, and the alert threshold it relates to. Dashboards
+use raw PromQL against exporter metrics — no recording rules are required.
+Start with **TalentFit Overview** (the Grafana home page) to see the health of every service at once.
 If a service is down, open its dedicated dashboard. For API failures, check PostgreSQL
 and Redis first, then open Backend. For rising 5xx errors, use the routes panel to
 narrow the search. A p95 of 1 second means about 95% of requests finished within 1 second.

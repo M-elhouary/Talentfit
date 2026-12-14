@@ -223,17 +223,10 @@ services:
     container_name: redis
     labels:
       talentfit_service: redis
-    entrypoint: ["/bin/sh", "/usr/local/bin/service-logs.sh", "docker-entrypoint.sh"]
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
       - redis_logs:/var/log/talentfit
-      - type: bind
-        source: ./infrastructure/elk-stack/script/service-logs.sh
-        target: /usr/local/bin/service-logs.sh
-        read_only: true
-        bind:
-          create_host_path: false
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -309,11 +302,11 @@ volumes:
   backend_uploads:
   backend_logs:
   postgres_data:
-  redis_data:
   frontend_logs:
+  redis_data:
+  redis_logs:
   ai_service_logs:
   ai_gateway_logs:
-  redis_logs:
   postgres_logs:
   nginx_certs:
   logstash_nginx_logs:

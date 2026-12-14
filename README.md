@@ -24,7 +24,7 @@ apps/
 packages/
   contracts/      Shared types and API contracts
 infrastructure/   Docker, proxy, database, and monitoring configuration
-documents/        Product, architecture, database, and development documentation
+documents/        Product, architecture, and database documentation
 ```
 
 ## Confirmed routes

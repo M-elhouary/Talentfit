@@ -2,7 +2,8 @@
   "uid": "rYdddlPWk",
   "title": "Host",
   "tags": [
-    "TalentFit"
+    "TalentFit",
+    "Host"
   ],
   "schemaVersion": 39,
   "version": 1,
@@ -13,8 +14,21 @@
   },
   "panels": [
     {
+      "id": 600,
+      "type": "row",
+      "title": "Status \u2014 exporter, uptime, disk, memory headroom",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 1,
-      "title": "Node exporter",
+      "title": "Node exporter \u2014 UP/DOWN",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -22,9 +36,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        "y": 1,
+        "w": 6,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -88,26 +102,27 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Prometheus scrape of node-exporter (up{job=\"node-exporter\"}). 1 = UP (green), 0 = DOWN (red). If DOWN, all host panels go blind."
     },
     {
       "id": 2,
-      "title": "Uptime",
+      "title": "Host uptime (since boot)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 8,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
           "unit": "s",
-          "decimals": 2,
+          "decimals": 0,
           "color": {
             "mode": "palette-classic"
           }
@@ -138,28 +153,46 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Time since the host last booted (node_time_seconds \u2212 node_boot_time_seconds). A reset to near 0 unexpectedly means the machine restarted."
     },
     {
       "id": 3,
-      "title": "Root disk used",
+      "title": "Root disk used (%)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
-          "decimals": 2,
+          "decimals": 1,
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 85
+              },
+              {
+                "color": "red",
+                "value": 95
+              }
+            ]
           }
         },
         "overrides": []
@@ -188,11 +221,93 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Root filesystem (%) used. Orange above 85%, red above 95% used; alert HostLowDiskSpace fires when free space drops below 15% for 5m."
+    },
+    {
+      "id": 6,
+      "title": "Host memory used (%)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 85
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+          "legendFormat": "Host memory used %",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Whole-host memory in use (%). Orange above 85%, red above 90% \u2014 HostOutOfMemory fires above 90% for 2m (critical). Per-container detail is on the Containers dashboard."
+    },
+    {
+      "id": 601,
+      "type": "row",
+      "title": "Whole-host usage (all cores / all RAM)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "id": 4,
-      "title": "CPU used",
+      "title": "Host CPU used (%) \u2014 all cores, average",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -200,9 +315,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 6,
         "w": 12,
-        "h": 11
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -227,7 +342,7 @@
           "displayMode": "list"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
       },
       "targets": [
@@ -242,11 +357,12 @@
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "Whole-host CPU utilisation averaged across all cores (100 \u2212 idle%). Alert HostHighCpuUsage fires above 85% for 5m. Averaged: one saturated core in four shows ~25% here \u2014 check per-container CPU for hotspots."
     },
     {
       "id": 5,
-      "title": "Memory used",
+      "title": "Host memory used (%) \u2014 trend",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -254,9 +370,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 6,
         "w": 12,
-        "h": 11
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -281,7 +397,7 @@
           "displayMode": "list"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
       },
       "targets": [
@@ -296,7 +412,17 @@
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "Whole-host memory utilisation over time (%). Same metric as the stat above, shown as a trend so you can see whether usage is climbing toward the 90% critical alert."
+    }
+  ],
+  "description": "Whole-host health from node-exporter: exporter status, uptime, root-disk usage, and host-wide CPU/memory percentages. For 'which container is eating the host?', use the Containers dashboard instead.",
+  "editable": true,
+  "links": [
+    {
+      "title": "\u2190 TalentFit Overview",
+      "type": "link",
+      "url": "/d/talentfit-overview"
     }
   ]
 }
