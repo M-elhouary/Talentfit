@@ -9,7 +9,7 @@ import {
   type TalentFriendRequest,
 } from "../../services/api";
 
-export default function FriendRequests() {
+export default function FriendRequests({ onFriendshipChange }: { onFriendshipChange?: () => void }) {
   const [requests, setRequests] = useState<{ incoming: TalentFriendRequest[]; outgoing: TalentFriendRequest[] } | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -44,6 +44,7 @@ export default function FriendRequests() {
     try {
       await (action === "accept" ? acceptTalentFriendRequest(id) : dismissTalentFriendRequest(id));
       setNotice({ accept: "Friend request accepted.", decline: "Friend request declined.", cancel: "Friend request canceled." }[action]);
+      onFriendshipChange?.();
     } catch (error) {
       setActionError(authErrorMessage(error));
     } finally {

@@ -1,4 +1,4 @@
-import { Mail, MessageSquare, Search, Users } from "lucide-react";
+import { Mail, MessageSquare, Search, UserPlus, Users } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { authErrorMessage, talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/api";
@@ -6,6 +6,7 @@ import { primaryFormAction, secondaryButton, secondaryFormAction } from "../../a
 import { talentRoutes } from "../../layouts/talentNavigation";
 import type { ChatConnection, ChatEvent } from "../../services/useChatConnection";
 import FriendsPanel from "./FriendsPanel";
+import FriendRequests from "../TalentDirectory/FriendRequests";
 import MessageThread from "./MessageThread";
 import { displayTime, ParticipantAvatar, type Messaging, type Participant } from "./messageDisplay";
 import { messageStyles as styles } from "./messageStyles";
@@ -13,16 +14,18 @@ import { messageStyles as styles } from "./messageStyles";
 export type { Messaging } from "./messageDisplay";
 
 const sidebarTabs = [
-  { id: "conversations", label: "Conversations", Icon: MessageSquare },
+  { id: "conversations", label: "Chats", Icon: MessageSquare },
   { id: "friends", label: "Friends", Icon: Users },
+  { id: "requests", label: "Requests", Icon: UserPlus },
 ] as const;
 
-export default function Messages({ chat, messaging = talentMessaging, initialConversationId, friends, friendshipVersion = 0 }: {
+export default function Messages({ chat, messaging = talentMessaging, initialConversationId, friends, friendshipVersion = 0, onFriendshipChange }: {
   chat: ChatConnection;
   messaging?: Messaging;
   initialConversationId?: string;
   friends?: readonly Participant[];
   friendshipVersion?: number;
+  onFriendshipChange?: () => void;
 }) {
   const [params, setParams] = useSearchParams();
   const [sidebar, setSidebar] = useState<(typeof sidebarTabs)[number]["id"]>("conversations");
@@ -49,6 +52,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     `${participant.name} ${preview}`.toLowerCase().includes(search),
   );
   const showFriends = sidebar === "friends";
+  const showRequests = sidebar === "requests";
 
   const updateReadTime = useCallback((id: string, readAt: string | null) => {
     if (!readAt) return;
@@ -170,9 +174,9 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
       return (
         <div className="grid grow content-center justify-items-center gap-2 p-6 text-center">
           <Mail size={24} className="text-muted" />
-          <h1 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">
+          <h2 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">
             {query && conversations.length ? "No matching conversations" : "No messages yet"}
-          </h1>
+          </h2>
           {!query && <button type="button" className={secondaryButton} onClick={() => setSidebar("friends")}>View friends</button>}
         </div>
       );
@@ -236,11 +240,15 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
             {sidebarTabs.map(({ id, label, Icon }) => (
               <button key={id} type="button" aria-pressed={sidebar === id} onClick={() => setSidebar(id)}
                 className={styles.tab}>
-                <Icon size={16} aria-hidden="true" /> {label}
+                <Icon size={15} aria-hidden="true" className="shrink-0" /> <span className="truncate">{label}</span>
               </button>
             ))}
           </div>
-          {showFriends ? (
+          {showRequests ? (
+            <div className="p-3">
+              <FriendRequests onFriendshipChange={onFriendshipChange} />
+            </div>
+          ) : showFriends ? (
             <>
               {startError && <p role="alert" className="px-4 py-3 text-sm text-error">{startError}</p>}
               {friends === undefined ? (

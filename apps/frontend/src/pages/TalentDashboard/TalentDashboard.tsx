@@ -29,7 +29,11 @@ function DashboardLoading() {
   );
 }
 
-function DashboardContent({ data, understoodTopics }: { data: TalentDashboardData; understoodTopics: string[] }) {
+function DashboardContent({ data, understoodTopics, reviewsSavedLocally }: {
+  data: TalentDashboardData;
+  understoodTopics: string[];
+  reviewsSavedLocally: boolean;
+}) {
   const { profile, preparation, topics } = data;
   const profileComplete = profile.completion === 100;
 
@@ -38,7 +42,7 @@ function DashboardContent({ data, understoodTopics }: { data: TalentDashboardDat
       <header className={`${styles.welcome} flex flex-wrap items-end justify-between gap-3`}>
         <div className="min-w-0 space-y-1">
           <h1 className="text-headline">Dashboard</h1>
-          <p className={styles.muted}>Track your progress and get ready for your next technical interview.</p>
+          <p className={styles.muted}>Track your progress and continue learning with your AI Mentor.</p>
         </div>
         {profileComplete && (
           <span className={`${styles.badge} ${styles.success}`}>
@@ -47,15 +51,23 @@ function DashboardContent({ data, understoodTopics }: { data: TalentDashboardDat
         )}
       </header>
       <div className={styles.grid}>
-        {profileComplete ? <NextStep topics={topics} /> : <ProfileStatus profile={profile} />}
-        <PreparationOverview preparation={preparation} />
+        {profileComplete ? <NextStep topics={topics} understoodTopics={understoodTopics} aiMentor={data.aiMentor} /> : <ProfileStatus profile={profile} />}
+        <PreparationOverview
+          preparation={preparation}
+          reviewedCount={understoodTopics.length}
+          reviewsSavedLocally={reviewsSavedLocally}
+          aiMentor={data.aiMentor}
+        />
       </div>
-      <TopicProgress topics={topics} understoodTopics={understoodTopics} />
+      <TopicProgress topics={topics} understoodTopics={understoodTopics} reviewsSavedLocally={reviewsSavedLocally} />
     </>
   );
 }
 
-export default function TalentDashboard({ understoodTopics = [] }: { understoodTopics?: string[] }) {
+export default function TalentDashboard({ understoodTopics = [], reviewsSavedLocally = true }: {
+  understoodTopics?: string[];
+  reviewsSavedLocally?: boolean;
+}) {
   const navigate = useNavigate();
   const [state, setState] = useState<DashboardState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -104,7 +116,9 @@ export default function TalentDashboard({ understoodTopics = [] }: { understoodT
           <button type="button" className={styles.secondaryAction} onClick={retry}>Retry</button>
         </section>
       )}
-      {state.status === "ready" && <DashboardContent data={state.data} understoodTopics={understoodTopics} />}
+      {state.status === "ready" && (
+        <DashboardContent data={state.data} understoodTopics={understoodTopics} reviewsSavedLocally={reviewsSavedLocally} />
+      )}
     </main>
   );
 }
