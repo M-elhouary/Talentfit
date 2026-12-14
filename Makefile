@@ -74,7 +74,7 @@ prod-up: elk-prepare
 	@echo "═════════════════════════════════════════════ "
 	@echo "production + monitoring + elk is starting..."
 	@echo "═════════════════════════════════════════════ "
-	@$(PROD_COMPOSE) up -d --wait elasticsearch
+	@$(PROD_COMPOSE) up --build -d --wait elasticsearch
 	@$(PROD_COMPOSE) run --rm --no-deps elasticsearch-setup
 	@$(PROD_COMPOSE) up -d --wait logstash kibana
 	@$(PROD_COMPOSE) run --rm --no-deps kibana-setup
@@ -167,7 +167,7 @@ prod-mon-re: prod-mon-clean prod-mon-up
 
 # elk only
 prod-elk-up: elk-prepare
-	@$(PROD_ELK) up -d --wait elasticsearch
+	@$(PROD_ELK) up --build -d --wait elasticsearch
 	@$(PROD_ELK) run --rm --no-deps elasticsearch-setup
 	@$(PROD_ELK) up -d --wait logstash kibana
 	@$(PROD_ELK) run --rm --no-deps kibana-setup
