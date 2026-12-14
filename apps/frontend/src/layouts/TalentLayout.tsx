@@ -200,7 +200,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
             )}
             {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} avatar={avatarUrl} localReviewed={localReviews.includes(topicId)} onLocalReview={saveLocalReview} />}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} onAvatarChange={setAvatarUrl} />}
-            {chatLayout && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} />}
+            {chatLayout && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />}
           </>
         )}
       </div>
