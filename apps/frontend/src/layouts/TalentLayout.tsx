@@ -16,7 +16,7 @@ import TopicTraining from "../pages/TopicTraining/TopicTraining";
 import { authErrorMessage, getInterviewTopics, getSession, getTalentProfile, signOut } from "../services/api";
 import { useChatConnection } from "../services/useChatConnection";
 import { publicTalentId, talentFrame, talentPath, talentRoutes, trainingTopicId } from "./talentNavigation";
-import StitchNavbar from "./StitchNavbar";
+import Navbar from "./Navbar";
 
 type SessionState = { status: "loading" | "signed-out" } | { status: "ready"; email: string; id: string } | { status: "forbidden" } | { status: "error"; message: string };
 
@@ -153,7 +153,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   return (
     <div className={`flex flex-col bg-canvas ${chatLayout ? "h-dvh" : "min-h-dvh"}`}>
       {session.status === "ready" ? (
-        <StitchNavbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} unreadMessages={chat.unreadCount}
+        <Navbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} unreadMessages={chat.unreadCount}
           friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />
       ) : (
         <header className={stickyNavbar}>
