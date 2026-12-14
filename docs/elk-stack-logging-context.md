@@ -1,3 +1,5 @@
+> Historical configuration. See [current ELK operations](elk-status.md) for deployment and verification.
+
 # Talentfit — ELK Stack & Logging Context Report
 
 *Inspected: `infrastructure/elk-stack/`, root `.env` (secrets redacted), `compose.dev.yaml` / `compose.prod.yaml`, `infrastructure/monitoring/`, docs. All passwords/tokens redacted.*

@@ -1,20 +1,2 @@
-- pipeline.id: nginx-logs
-  path.config: "/usr/share/logstash/pipeline/nginx/*.conf"
-
-- pipeline.id: postgres-logs
-  path.config: "/usr/share/logstash/pipeline/postgres/*.conf"
-
-- pipeline.id: redis-logs
-  path.config: "/usr/share/logstash/pipeline/redis/*.conf"
-
-- pipeline.id: ai-service-logs
-  path.config: "/usr/share/logstash/pipeline/ai/*.conf"
-
-- pipeline.id: ai-gateway-logs
-  path.config: "/usr/share/logstash/pipeline/ai-gateway/*.conf"
-
-- pipeline.id: backend-logs
-  path.config: "/usr/share/logstash/pipeline/backend/*.conf"
-
-- pipeline.id: frontend-logs
-  path.config: "/usr/share/logstash/pipeline/frontend/*.conf"
+- pipeline.id: talentfit
+  path.config: "/usr/share/logstash/pipeline/*.conf"

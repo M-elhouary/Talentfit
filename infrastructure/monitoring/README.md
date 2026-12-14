@@ -6,7 +6,7 @@ cannot be scraped, so its telemetry is pushed to the backend and re-exposed as
 exposes a metrics endpoint, but it does not currently have a scrape job in the
 Prometheus configuration.
 
-Start the whole stack with `make dev-up` or `make prod-up` (see the root
+Start the whole stack with `make prod-up` (see the root
 `Makefile`). Prometheus is on port `9090`, Alertmanager on `9093`, Grafana on
 `http://127.0.0.1:3001`.
 
@@ -191,7 +191,7 @@ After changing rules or scrape configuration, reload Prometheus with
 ## Current configuration inventory
 
 This section describes the monitoring files in the repository. It is not a
-live container-health report; use `make dev-ps` or `make prod-ps` to check the
+live container-health report; use `make prod-ps` to check the
 running stack.
 
 ### Stack and Prometheus

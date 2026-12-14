@@ -8,11 +8,13 @@ services:
       talentfit_service: frontend
     restart: unless-stopped
     logging:
-      driver: json-file
+      driver: syslog
       options:
-        max-size: "10m"
-        max-file: "3"
-        labels: "talentfit_service"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: "tf-prod-frontend"
+        cache-max-size: "10m"
+        cache-max-file: "3"
     ports:
       - "127.0.0.1:${HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
       - "127.0.0.1:${HTTPS_HOST_PORT}:${RV_PRX_HTTPS_PORT}"
@@ -64,11 +66,13 @@ services:
       - ./apps/ai-service/.env
     init: true
     logging:
-      driver: json-file
+      driver: syslog
       options:
-        max-size: "10m"
-        max-file: "3"
-        labels: "talentfit_service"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: "tf-prod-ai-service"
+        cache-max-size: "10m"
+        cache-max-file: "3"
     healthcheck:
       test:
         - CMD
@@ -98,11 +102,13 @@ services:
       - ./apps/backend/.env
     init: true
     logging:
-      driver: json-file
+      driver: syslog
       options:
-        max-size: "10m"
-        max-file: "3"
-        labels: "talentfit_service"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: "tf-prod-backend"
+        cache-max-size: "10m"
+        cache-max-file: "3"
     depends_on:
       db:
         condition: service_healthy
@@ -218,11 +224,13 @@ services:
       - ./apps/ai-gateway/.env
     init: true
     logging:
-      driver: json-file
+      driver: syslog
       options:
-        max-size: "10m"
-        max-file: "3"
-        labels: "talentfit_service"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: "tf-prod-ai-gateway"
+        cache-max-size: "10m"
+        cache-max-file: "3"
     restart: unless-stopped
     mem_limit: 512m
     cpus: "0.5"
