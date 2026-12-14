@@ -1,9 +1,9 @@
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LegalFooter, LegalLinks } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
-import { navbarFrame, primaryButton, secondaryButton, stickyNavbar } from "../assets/components/ui";
+import { navbarCurrent, navbarFrame, primaryButton, secondaryButton, stickyNavbar } from "../assets/components/ui";
 import { authErrorMessage, getSession, signOut } from "../services/api";
 import type { AuthUser } from "../services/api";
 import { talentRoutes } from "./talentNavigation";
@@ -11,6 +11,8 @@ import { homeStyles } from "../pages/Home/homeStyles";
 
 const publicFrame = "mx-auto w-full max-w-[100rem] px-6 lg:px-[clamp(2rem,4vw,5rem)]";
 const navigationLink = "rounded-sm hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
+const headerLink = "inline-flex min-h-9 items-center rounded-lg border px-2.5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const idleHeaderLink = "border-transparent text-muted hover:bg-inset hover:text-ink";
 const homeSectionLinks = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How It Works" },
@@ -25,6 +27,7 @@ type PublicLayoutProps = {
 };
 
 export default function PublicLayout({ children, routeAccess, isHome, onToggleTheme }: PublicLayoutProps) {
+  const { hash, pathname } = useLocation();
   const [user, setUser] = useState<AuthUser | null>();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -100,7 +103,8 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
           {isHome && !checkingSession && (
             <nav aria-label="Home sections" className="order-last flex w-full flex-wrap justify-center gap-x-1 text-sm text-ink/80 lg:order-none lg:w-auto lg:gap-x-3 motion-safe:animate-home-reveal motion-safe:[animation-delay:70ms] focus-within:animate-none!">
               {homeSectionLinks.map(({ href, label }) => (
-                <a key={href} href={href} className={`${navigationLink} inline-flex min-h-9 items-center px-2.5`}>{label}</a>
+                <a key={href} href={href} aria-current={hash === href ? "location" : undefined}
+                  className={`${headerLink} ${hash === href ? navbarCurrent : idleHeaderLink}`}>{label}</a>
               ))}
             </nav>
           )}
@@ -115,8 +119,10 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
                 </>
               ) : (
                 <>
-                  <Link to="/sign-in" className={navigationLink + " inline-flex min-h-9 items-center"}>Sign in</Link>
-                  <Link to="/sign-up" className={primaryButton + " max-sm:px-2"}>Create account</Link>
+                  <Link to="/sign-in" aria-current={pathname === "/sign-in" ? "page" : undefined}
+                    className={`${headerLink} ${pathname === "/sign-in" ? navbarCurrent : idleHeaderLink} max-sm:px-1.5`}>Sign in</Link>
+                  <Link to="/sign-up" aria-current={pathname === "/sign-up" ? "page" : undefined}
+                    className={primaryButton + " max-sm:px-2"}>Create account</Link>
                 </>
               )}
             </nav>
