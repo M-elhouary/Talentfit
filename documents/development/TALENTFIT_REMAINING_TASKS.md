@@ -2,9 +2,9 @@
 
 ## STATUS SUMMARY (2026-12-14)
 
-**Frontend: COMPLETE.** All frontend features (Auth, Dashboard, Profile, Directory, Friends, Messages, Settings, Admin UI, Interview Preparation UI) are implemented, typecheck-clean (0 `tsc` errors), production-build clean (1786 modules), and `git diff --check` clean. Live end-to-end API verification passed for register → verify → sign in → session persistence → dashboard → logout → session cleared.
+**Frontend: COMPLETE.** All frontend features (Auth, Dashboard, Profile, Directory, Friends, Messages, Settings, Interview Preparation UI) are implemented. TypeScript, the production build, and `git diff --check` passed. Live end-to-end API verification passed for register → verify → sign in → session persistence → dashboard → logout → session cleared.
 
-**Remaining work is 100% blocked on Backend, AI, and DevOps** (see Section 9 below). No frontend-only tasks remain.
+**Remaining work depends on Backend, AI, and DevOps.**
 
 Tasks are prioritized by impact on functionality and 42 `ft_transcendence` evaluation readiness.
 
@@ -45,26 +45,11 @@ Tasks are prioritized by impact on functionality and 42 `ft_transcendence` evalu
   2. Open `/training/linux?role=junior-devops`, send a question, and confirm grounded AI response + sources persist across page reload.
   3. Toggle `Mark as reviewed` and verify `PATCH /api/v1/interview/topics/:id/status` persists in PostgreSQL.
 
-### 3. Implement Backend Admin Endpoints (`ADMIN` Role Only)
-- **Feature:** Admin Dashboard Metrics & Users Management
-- **Problem:** `/api/v1/admin/dashboard`, `/api/v1/admin/users`, and `/api/v1/admin/users/:id/status` do not exist (`404`), leaving the Admin Panel in its API-unavailable state.
-- **Responsible Team Role:** Backend
-- **Exact Files / Endpoints:**
-  - `apps/backend/src/routes/index.ts`
-  - `apps/backend/src/modules/admin/*` (guarded by `requireRole("ADMIN")`)
-  - `GET /api/v1/admin/dashboard`
-  - `GET /api/v1/admin/users` (`q`, `role`, `status`, `sort`, `cursor`)
-  - `PATCH /api/v1/admin/users/:id/status` (`{ isActive: boolean }`)
-- **Expected Outcome:** `ADMIN` users can view real account totals, recent registrations, search/filter/paginate users, inspect details, and activate/deactivate accounts; `TALENT` users receive `403` and guests receive `401`.
-- **Verification Steps:**
-  1. Call `/api/v1/admin/dashboard` and `/api/v1/admin/users` as guest (`401`), `TALENT` (`403`), and `ADMIN` (`200`).
-  2. Open `/admin/dashboard` and `/admin/users` in browser as an `ADMIN` user and verify search, filtering, pagination, and status toggle.
-
 ---
 
 ## HIGH
 
-### 4. Apply RAG `pgvector` Migration & Ingest Knowledge Base
+### 3. Apply RAG `pgvector` Migration & Ingest Knowledge Base
 - **Feature:** Grounded AI Mentor Responses & Topic Alignment
 - **Problem:** `rag_documents` and `rag_chunks` tables are not in `apps/backend/prisma/schema.prisma`, and document frontmatter `topic` IDs in `apps/ai-service/documents/` (`auth`, `caching`, `databases-sql`, `javascript-fundamentals`) differ from some frontend topic IDs (`javascript`, `react`, `sql`, `data-structures`, `algorithms`).
 - **Responsible Team Role:** Database + AI
@@ -77,18 +62,18 @@ Tasks are prioritized by impact on functionality and 42 `ft_transcendence` evalu
   1. Run `python -m app.rag.ingest` in `ai-service` and verify documents are indexed without error.
   2. Send `POST /v1/ask` for DevOps, Backend, and Frontend topics and verify `grounded: true` and valid sources.
 
-### 5. Rebuild Production Frontend Container for HTTPS Serving
+### 4. Rebuild Production Frontend Container for HTTPS Serving
 - **Feature:** Production Deployment (`https://127.0.0.1` / `https://talentfit.tech`)
-- **Problem:** Currently the `frontend` Docker container runs an older build; all new Admin, Dashboard, and Interview Preparation updates were verified on Vite dev server (`http://127.0.0.1:5200`).
+- **Problem:** The Dashboard and Interview Preparation updates were verified on the Vite dev server (`http://127.0.0.1:5200`). The production deployment needs a build containing those updates.
 - **Responsible Team Role:** DevOps
 - **Exact Files / Endpoints:**
   - `compose.prod.yaml`, `infrastructure/docker/frontend/dockerfile`
 - **Expected Outcome:** Rebuilt `frontend` container serves the latest `dist/` bundle over HTTPS on port `443`.
 - **Verification Steps:**
   1. Run `docker compose -f compose.prod.yaml build frontend && docker compose -f compose.prod.yaml up -d frontend` (or `make prod-up`).
-  2. Open `https://127.0.0.1/talent/dashboard` and `https://127.0.0.1/admin/dashboard` in Chrome and verify updated UI and `0` console errors.
+  2. Open `https://127.0.0.1/talent/dashboard` and `https://127.0.0.1/talent/interview` in Chrome and verify the updated UI and `0` console errors.
 
-### 6. Update Root `README.md` to Meet 42 Subject Chapter VI
+### 5. Update Root `README.md` to Meet 42 Subject Chapter VI
 - **Feature:** Mandatory 42 Evaluation Documentation
 - **Problem:** Current `README.md` is 84 lines and lacks required 42 sections (italics curriculum header, Team Roles, Project Management, DB Schema diagram/tables, Features List with member ownership, Module points breakdown, Individual Contributions, AI usage disclosure).
 - **Responsible Team Role:** Full Team (PM / PO / Tech Lead / Developers)
@@ -102,7 +87,7 @@ Tasks are prioritized by impact on functionality and 42 `ft_transcendence` evalu
 
 ## MEDIUM
 
-### 7. Expose AI Mentor Session History, Feedback & Weak Concepts on Dashboard
+### 6. Expose AI Mentor Session History, Feedback & Weak Concepts on Dashboard
 - **Feature:** Personalized Progress & Weak Concept Tracking
 - **Problem:** `GET /api/v1/talent/dashboard` currently only aggregates `talent_practice_sessions` (legacy 2-question static quizzes). Once AI Mentor sessions and evaluations are persisted, the Dashboard needs real AI session counts, qualitative feedback summaries, and weak concepts.
 - **Responsible Team Role:** Backend + AI + Frontend
@@ -115,7 +100,7 @@ Tasks are prioritized by impact on functionality and 42 `ft_transcendence` evalu
   1. Complete an AI Mentor practice Q&A exchange.
   2. Reload `/talent/dashboard` and confirm updated session count, feedback summary, and recommended next topic.
 
-### 8. Verify End-to-End 2-User WebSocket Messaging, Resume Permissions & Media Upload in Browser
+### 7. Verify End-to-End 2-User WebSocket Messaging, Resume Permissions & Media Upload in Browser
 - **Feature:** Social Interaction & File Management Regression QA
 - **Problem:** Tested individually via REST and single-user UI, but concurrent 2-browser-context testing (real-time WebSocket message delivery, online presence, friend-only resume preview/403 transition, avatar/PDF upload progress) was not executed in this session.
 - **Responsible Team Role:** Frontend QA
@@ -127,7 +112,7 @@ Tasks are prioritized by impact on functionality and 42 `ft_transcendence` evalu
   1. Open two separate browser sessions (User A and User B), become friends, upload resume PDF on User A, verify preview/download works for User B, remove friend, verify `403` and preview closure.
   2. Exchange messages in real time and confirm WebSocket updates without reload.
 
-### 9. Local Backend Prisma Client Sync (`prisma generate`)
+### 8. Local Backend Prisma Client Sync (`prisma generate`)
 - **Feature:** Local Backend TypeScript Check
 - **Problem:** Running `npm run typecheck` inside `apps/backend` on host fails with `Property 'emailChangeRequest' does not exist` because local `node_modules/.prisma` is stale relative to `schema.prisma` (Docker builds regenerate it).
 - **Responsible Team Role:** Backend / DevOps
@@ -141,7 +126,7 @@ Tasks are prioritized by impact on functionality and 42 `ft_transcendence` evalu
 
 ## LOW
 
-### 10. Implement General Notifications Backend Routes (If Claiming Notification Module)
+### 9. Implement General Notifications Backend Routes (If Claiming Notification Module)
 - **Feature:** Persistent System Notifications
 - **Problem:** Prisma `Notification` table exists, and `Navbar.tsx` supports a `notifications` list prop, but `TalentLayout.tsx` has no backend notification endpoint to fetch or mark notifications read.
 - **Responsible Team Role:** Backend + Frontend
@@ -160,10 +145,9 @@ Tasks are prioritized by impact on functionality and 42 `ft_transcendence` evalu
 
 | # | Blocker | Missing Endpoint(s) | Impacted Frontend Feature |
 |---|---------|---------------------|---------------------------|
-| B1 | Admin module not implemented | `GET /api/v1/admin/dashboard`, `GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/:id/status` | Admin Dashboard metrics, Users Management (activate/deactivate) |
-| B2 | Preparation / AI Interview module not implemented | `GET /api/v1/interview/topics`, `GET /api/v1/interview/topics/:id/training`, `POST /api/v1/interview/topics/:id/training/messages`, `PATCH /api/v1/interview/topics/:id/status` | AI Mentor, Interview Preparation, topic review sync, Dashboard AI session counts |
-| B3 | General notifications not implemented | `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read` | Notifications dropdown bell menu |
-| B4 | Local Prisma client stale | `prisma generate` needed on host | Backend `tsc --noEmit` fails locally (`emailChangeRequest` missing) |
+| B1 | Preparation / AI Interview module not implemented | `GET /api/v1/interview/topics`, `GET /api/v1/interview/topics/:id/training`, `POST /api/v1/interview/topics/:id/training/messages`, `PATCH /api/v1/interview/topics/:id/status` | AI Mentor, Interview Preparation, topic review sync, Dashboard AI session counts |
+| B2 | General notifications not implemented | `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read` | Notifications dropdown bell menu |
+| B3 | Local Prisma client stale | `prisma generate` needed on host | Backend `tsc --noEmit` fails locally (`emailChangeRequest` missing) |
 
 ### AI Blockers
 

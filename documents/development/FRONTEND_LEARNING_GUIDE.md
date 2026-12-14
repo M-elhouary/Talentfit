@@ -17,8 +17,8 @@ Kollchi hna relative l `apps/frontend`.
 | Path | 3lach kayn |
 | --- | --- |
 | `index.html`, `src/main.tsx`, `src/App.tsx` | Browser entry, montage dyal React, theme w selection dyal page. |
-| `src/layouts/` | `PublicLayout`, `TalentLayout`, `AdminLayout`, `Navbar`, `adminNavigation.ts` w `talentNavigation.ts`. Navigation helpers kayjme3o route paths, parsing dyal UUID public profile, admin routes, w ID training. |
-| `src/pages/` | Folder per page. Screens kbar kay9smo UI b sections li 3ndhom responsibility wa7da, b7al `ProfileEditor.tsx`, `MessageThread.tsx`, w `AdminDashboard/AdminUsers.tsx`. |
+| `src/layouts/` | `PublicLayout`, `TalentLayout`, `Navbar` w `talentNavigation.ts`. Navigation helpers kayjme3o route paths w kay9raw UUID dyal public profile w ID dyal training. |
+| `src/pages/` | Folder per page. Screens kbar kay9smo UI b sections li 3ndhom responsibility wa7da, b7al `ProfileEditor.tsx` w `MessageThread.tsx`. |
 | `src/assets/` | Images dyal logo, favicon w photos dyal team. |
 | `src/assets/components/` | Shared UI b7al `AuthCard`, `TalentAvatar`, `InlineNotice` w style constants f `ui.ts`. |
 | `src/services/` | `api.ts` fih types, request helpers w operations. `useChatConnection.ts` fih WebSocket, unread w presence. Types locaux kayb9aw 7da feature. |
@@ -139,15 +139,6 @@ Prefix dyal endpoints HTTP f had section howa `/api/v1`. `GET /auth/session` kay
 
 - `Settings/Settings.tsx` kay7fed email change (`requestEmailChange` -> `POST /auth/email/change`, confirmation f `VerifyEmail.tsx` via `confirmEmailChange`), password reset (`POST /auth/forgot-password`), toast, selected account action w error. Effect kay7ell native dialog mlli kaytselecta action.
 - Sign out kaydouz men layout -> `POST /auth/logout`. Deactivate w Delete kaytalbo confirmation -> `PATCH /auth/account/deactivate` w `DELETE /auth/account`. Themes kay3ayto callback dyal `App` bach tsetti preference.
-
-### Pages protected b AdminLayout
-
-#### Admin Dashboard `/admin/dashboard` w Users Management `/admin/users`
-
-- `App.tsx` daba kaymatchi `/admin/*` via `isAdminPage(pathname)` w kaymounti `AdminLayout.tsx`. `SignIn.tsx` w `PublicLayout.tsx` kayst3mlo `signedInHome(user.role)` bach `ADMIN` ymchi nichan l `/admin/dashboard`.
-- `AdminLayout.tsx` kaychecki `GET /auth/session` w kaybloqui ay user li ma chich `ADMIN` b page `Administrator access required` (`403`), w guests kayredirectiw l `/sign-in`. Fih sidebar f desktop w mobile `<details>` menu li kaytsedd b Escape, navigation, w click barra.
-- `AdminDashboard.tsx` kayjib live system health mn `GET /api/health` (`API`, `PostgreSQL`, `Redis`) w kayjarrab `GET /api/v1/admin/dashboard`. Ila backend rj3 `404`, kaybeyyen honestly bli administrative metrics API mazal ma wajdach bla ma ykhtare3 arqam kaddaba.
-- `AdminUsers.tsx` wajed b search, role/status filters, sort, pagination, user details, w activate/deactivate controls (`GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/:id/status`), w kaybeyyen state wad7a ila backend rj3 `404`.
 
 ## D. React b des analogies mn C
 
