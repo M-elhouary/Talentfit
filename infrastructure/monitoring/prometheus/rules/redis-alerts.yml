@@ -45,21 +45,14 @@ groups:
           summary: "Redis is evicting keys on {{ $labels.instance }}"
           description: "Redis evicted {{ $value | printf \"%.0f\" }} keys in the last 5 minutes. Memory limit is under pressure and data may be lost."
 
-      # 4. Low hit ratio — most lookups miss the cache
-      # Counters are cumulative since Redis started, so give it a generous window.
       - alert: RedisLowHitRatio
         expr: |
-          (
-            sum(redis_keyspace_hits_total) /
-            (
-              sum(redis_keyspace_hits_total) +
-              sum(redis_keyspace_misses_total)
-            )
-          ) * 100 < 80
-        for: 30m
+          100 * increase(redis_keyspace_hits_total[15m]) /
+          (increase(redis_keyspace_hits_total[15m]) + increase(redis_keyspace_misses_total[15m])) < 80
+          and (increase(redis_keyspace_hits_total[15m]) + increase(redis_keyspace_misses_total[15m])) >= 100
+        for: 10m
         labels:
           severity: warning
           layer: cache
         annotations:
-          summary: "Redis hit ratio is low on {{ $labels.instance }}"
-          description: "Key lookup hit ratio is {{ $value | printf \"%.1f\" }}%. The cache may be too small or data is not being reused."
+          summary: "Redis hit ratio below 80% on {{ $labels.instance }}"

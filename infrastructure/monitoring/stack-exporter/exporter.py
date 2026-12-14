@@ -38,6 +38,7 @@ PROBES = [
     # 503 here means Postgres or Redis is failing
     {"name": "backend_ready", "url": "http://backend:3000/health/ready"},
     {"name": "ai", "url": "http://ai-service:8000/health"},
+    {"name": "ai_gateway", "url": "http://ai-gateway:8003/health"},
 ]
 STUB_STATUS_URL = f"http://{NGINX_HOST}:8081/stub_status"
 

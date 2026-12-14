@@ -6,14 +6,14 @@ groups:
       # 1. Container stopped reporting — dead or unreachable
       - alert: ContainerDown
         expr: |
-          time() - container_last_seen{job="cadvisor", name!=""} > 60
+          time() - max by (name) (max_over_time(container_last_seen{job="cadvisor", name!=""}[10m])) > 60
         for: 60s
         labels:
           severity: critical
           layer: containers
         annotations:
           summary: "Container {{ $labels.name }} is down"
-          description: "cAdvisor has not seen a heartbeat from {{ $labels.name }} (image={{ $labels.image }}) for over 60 seconds."
+          description: "cAdvisor has not seen a heartbeat from {{ $labels.name }} for over 60 seconds."
 
       # 2. Container was killed by the OOM killer
       - alert: ContainerOOMKilled
@@ -30,7 +30,7 @@ groups:
       # 3. Container restart loop — possible crash or misconfiguration
       - alert: ContainerCrashLoop
         expr: |
-          increase(container_start_time_seconds{job="cadvisor", name!=""}[15m]) > 5
+          changes(container_start_time_seconds{job="cadvisor", name!=""}[15m]) > 5
         for: 5m
         labels:
           severity: warning
@@ -64,9 +64,9 @@ groups:
       - alert: ContainerCPUUsageHigh
         expr: |
           (
-            rate(container_cpu_usage_seconds_total{name!=""}[5m])
+            sum by (name) (rate(container_cpu_usage_seconds_total{name!=""}[5m]))
             /
-            container_spec_cpu_quota{name!=""}
+            (max by (name) (container_spec_cpu_quota{name!=""} > 0) / max by (name) (container_spec_cpu_period{name!=""}))
           ) * 100 > 85
         for: 5m
         labels:
