@@ -178,7 +178,12 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
         )}
         {session.status === "ready" && (
           <>
-            {pathname === talentRoutes.dashboard && <TalentDashboard understoodTopics={dashboardReviews ?? localReviews} />}
+            {pathname === talentRoutes.dashboard && (
+              <TalentDashboard
+                understoodTopics={dashboardReviews ?? localReviews}
+                reviewsSavedLocally={dashboardReviews === null}
+              />
+            )}
             {pathname === talentRoutes.directory && <TalentDirectory />}
             {pathname === talentRoutes.interview && (legacyQuiz ? <TalentInterview key={legacyQuiz} topicId={legacyQuiz} /> : (
               <InterviewPreparation key={location.search} initialRole={role} localReviews={localReviews} onLocalReview={saveLocalReview} />
