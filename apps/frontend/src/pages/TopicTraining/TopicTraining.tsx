@@ -190,18 +190,15 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
         <ArrowLeft size={14} aria-hidden="true" /> Back to Interview Preparation
       </Link>
       <div className={`${styles.header} flex flex-wrap items-center justify-between gap-4`}>
-        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-          <span className={styles.mentorIcon}><Sparkles size={20} aria-hidden="true" /></span>
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={styles.roleBadge}>{topic?.roleName ?? "AI Mentor training"}</span>
-              {understood && <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden="true" /> Understood</span>}
-            </div>
-            <div>
-              <p className="mb-1 text-xs font-semibold tracking-wide text-primary uppercase dark:text-blue-300">Focused practice session</p>
-              <h1 className="text-subhead sm:text-headline">{topic?.topic.name ?? "Topic Training"}</h1>
-              {topic && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted sm:text-base">{topic.topic.description}</p>}
-            </div>
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={styles.roleBadge}>{topic?.roleName ?? "AI Mentor training"}</span>
+            {understood && <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden="true" /> Understood</span>}
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-semibold tracking-wide text-primary uppercase dark:text-blue-300">Focused practice session</p>
+            <h1 className="text-subhead sm:text-headline">{topic?.topic.name ?? "Topic Training"}</h1>
+            {topic && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted sm:text-base">{topic.topic.description}</p>}
           </div>
         </div>
         {topic && <button type="button" disabled={saving} aria-pressed={understood} onClick={() => void toggleUnderstood()} className={`${secondaryButton} ${styles.understandButton}`}>
