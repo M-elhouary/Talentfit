@@ -1,12 +1,18 @@
 route:
   receiver: discord-notifications
+  routes:
+    - matchers: [alertname="DiscordDeliveryFailed"]
+      receiver: local-only
   group_by: ['alertname', 'layer']
   group_wait: 10s
   group_interval: 1m
   repeat_interval: 30m
 
 receivers:
+  - name: local-only
   - name: discord-notifications
     discord_configs:
       - webhook_url_file: /run/secrets/discord_webhook_url
         send_resolved: true
+        http_config:
+          proxy_from_environment: true
