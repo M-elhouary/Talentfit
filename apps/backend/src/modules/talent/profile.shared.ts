@@ -1,4 +1,5 @@
 export const profileFields = {
+  userId: true,
   firstName: true,
   lastName: true,
   careerPath: true,
@@ -11,7 +12,13 @@ export const profileFields = {
   githubUrl: true,
   linkedinUrl: true,
   portfolioUrl: true,
+  availability: true,
+  avatarPath: true,
 } as const;
+
+export function talentAvatarUrl(userId: string): string {
+  return `/api/v1/talent/profiles/${userId}/avatar`;
+}
 
 export function missingProfileFields(profile: {
   firstName: string;

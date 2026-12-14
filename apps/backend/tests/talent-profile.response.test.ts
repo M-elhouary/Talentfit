@@ -19,6 +19,8 @@ test("profile response contains only frontend fields and normalizes empty values
     githubUrl: " https://github.com/ada ",
     linkedinUrl: null,
     portfolioUrl: "  ",
+    availability: "open",
+    avatarPath: null,
   };
 
   assert.deepEqual(toTalentProfileResponse(record), {
@@ -34,5 +36,7 @@ test("profile response contains only frontend fields and normalizes empty values
     github: "https://github.com/ada",
     linkedin: null,
     portfolio: null,
+    availability: "open",
+    avatarUrl: null,
   });
 });

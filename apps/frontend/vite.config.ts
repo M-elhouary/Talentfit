@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
       // allow this domain  without redirect t
       allowedHosts: ["localhost", "talentfit.tech"],
       proxy: {
+        "/api/chat/ws": { target: apiProxyTarget, ws: true },
         "/api": apiProxyTarget,
       },
     },

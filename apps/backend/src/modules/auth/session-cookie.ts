@@ -6,7 +6,7 @@ const sessionCookieBaseOptions: CookieOptions = {
   httpOnly: true,
   sameSite: "lax",
   secure: process.env.NODE_ENV === "production",
-  path: "/api/v1",
+  path: "/",
 };
 
 export function setSessionCookie(res: Response, token: string): void {

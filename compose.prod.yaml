@@ -100,6 +100,10 @@ services:
       talentfit_service: backend
     env_file:
       - ./apps/backend/.env
+    environment:
+      MEDIA_STORAGE_DIR: /app/uploads
+    volumes:
+      - backend_uploads:/app/uploads
     init: true
     logging:
       driver: syslog
@@ -273,6 +277,7 @@ networks:
     driver: bridge
 
 volumes:
+  backend_uploads:
   postgres_data:
   redis_data:
   postgres_logs:

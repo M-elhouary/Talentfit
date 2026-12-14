@@ -12,6 +12,7 @@ export async function findPublicTalentProfile(userId: string) {
       },
     },
     select: {
+      userId: true,
       firstName: true,
       lastName: true,
       professionalTitle: true,
@@ -23,6 +24,7 @@ export async function findPublicTalentProfile(userId: string) {
       education: true,
       githubUrl: true,
       linkedinUrl: true,
+      avatarPath: true,
     },
   });
 }
