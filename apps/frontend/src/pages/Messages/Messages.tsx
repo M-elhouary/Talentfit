@@ -213,9 +213,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
         <div className="flex min-w-0 items-center gap-3">
           <span className={styles.heroIcon}><MessageSquare size={19} aria-hidden="true" /></span>
           <div className="min-w-0 space-y-0.5">
-            <p className={styles.eyebrow}>TalentFit community</p>
             <h1 className="text-title sm:text-subhead">Messages</h1>
-            <p className={`${styles.muted} hidden sm:block`}>Stay in touch with your Talent connections.</p>
           </div>
         </div>
         <span className={styles.connection}>
