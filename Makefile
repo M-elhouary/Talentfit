@@ -170,7 +170,7 @@ prod-mon-v:
 prod-mon-re: prod-mon-clean prod-mon-up
 
 # elk only
-prod-elk-up:
+prod-elk-up: elk-prepare
 	$(call init-elk,$(PROD_ELK))
 	@$(PROD_ELK) up -d --wait
 
