@@ -24,6 +24,13 @@ PROD_APP      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(COMPOS
 PROD_MON      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
 PROD_ELK      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(ELK_COMPOSE)
 
+define init-elk
+@$(1) up -d --wait --wait-timeout 180 elasticsearch
+@$(1) --profile init run --rm --no-deps elasticsearch-setup
+@$(1) up -d --wait --wait-timeout 120 kibana logstash
+@$(1) --profile init run --rm --no-deps kibana-setup
+endef
+
 
 # ============================== HELP ==============================
 help: ## Show this help message
@@ -74,10 +81,7 @@ prod-up: elk-prepare
 	@echo "═════════════════════════════════════════════ "
 	@echo "production + monitoring + elk is starting..."
 	@echo "═════════════════════════════════════════════ "
-	@$(PROD_COMPOSE) up --build -d --wait elasticsearch
-	@$(PROD_COMPOSE) run --rm --no-deps elasticsearch-setup
-	@$(PROD_COMPOSE) up -d --wait logstash kibana
-	@$(PROD_COMPOSE) run --rm --no-deps kibana-setup
+	$(call init-elk,$(PROD_COMPOSE))
 	@$(PROD_COMPOSE) up --build -d --wait
 
 prod-down:
@@ -167,10 +171,8 @@ prod-mon-re: prod-mon-clean prod-mon-up
 
 # elk only
 prod-elk-up: elk-prepare
-	@$(PROD_ELK) up --build -d --wait elasticsearch
-	@$(PROD_ELK) run --rm --no-deps elasticsearch-setup
-	@$(PROD_ELK) up -d --wait logstash kibana
-	@$(PROD_ELK) run --rm --no-deps kibana-setup
+	$(call init-elk,$(PROD_ELK))
+	@$(PROD_ELK) up -d --wait
 
 prod-elk-down:
 	@$(PROD_ELK) down

@@ -1,25 +1,11 @@
 services:
-  # Prepare named volumes before writers start. Node and Logstash use UID/GID 1000.
-  log-init:
-    image: redis:7-alpine
-    network_mode: none
-    entrypoint: ["/bin/sh", "-ec"]
-    command:
-      - |
-        chown 1000:1000 /logs/backend
-        chgrp 1000 /logs/ai-service /logs/ai-gateway
-        chmod 2750 /logs/backend /logs/ai-service /logs/ai-gateway
-        # Redis defaults to owner-only files. Preserve any existing log contents.
-        touch /logs/redis/redis.log
-        chown redis:1000 /logs/redis/redis.log
-        chmod 0640 /logs/redis/redis.log
-    volumes:
-      - backend_logs:/logs/backend
-      - ai_service_logs:/logs/ai-service
-      - ai_gateway_logs:/logs/ai-gateway
-      - redis_logs:/logs/redis
-
   frontend:
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     build:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile
@@ -27,27 +13,9 @@ services:
     labels:
       talentfit_service: frontend
     restart: unless-stopped
-    logging:
-      driver: syslog
-      options:
-        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
-        syslog-format: rfc5424micro
-        tag: "tf-prod-frontend"
-        cache-max-size: "10m"
-        cache-max-file: "3"
     ports:
       - "127.0.0.1:${HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
       - "127.0.0.1:${HTTPS_HOST_PORT}:${RV_PRX_HTTPS_PORT}"
-    healthcheck:
-      test:
-        - CMD
-        - wget
-        - -qO-
-        - http://127.0.0.1/health/live
-      interval: 5s
-      timeout: 3s
-      retries: 5
-      start_period: 10s
     depends_on:
       backend:
         condition: service_healthy    
@@ -77,6 +45,12 @@ services:
       - talentfit-prometheus-net
 
   ai-service:
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     build:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
@@ -85,19 +59,7 @@ services:
       talentfit_service: ai-service
     env_file:
       - ./apps/ai-service/.env
-    environment:
-      LOG_FILE: /var/log/talentfit/ai-service/ai-service.log
-    volumes:
-      - ai_service_logs:/var/log/talentfit/ai-service
     init: true
-    logging:
-      driver: syslog
-      options:
-        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
-        syslog-format: rfc5424micro
-        tag: "tf-prod-ai-service"
-        cache-max-size: "10m"
-        cache-max-file: "3"
     healthcheck:
       test:
         - CMD
@@ -110,8 +72,6 @@ services:
       start_period: 10s
     restart: unless-stopped
     depends_on:
-      log-init:
-        condition: service_completed_successfully
       ollama:
         condition: service_healthy
     networks:
@@ -119,6 +79,12 @@ services:
       - talentfit-prometheus-net
 
   backend:
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     build:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile
@@ -127,24 +93,8 @@ services:
       talentfit_service: backend
     env_file:
       - ./apps/backend/.env
-    environment:
-      MEDIA_STORAGE_DIR: /app/uploads
-      LOG_FILE: /var/log/talentfit/backend/backend.log
-    volumes:
-      - backend_uploads:/app/uploads
-      - backend_logs:/var/log/talentfit/backend
     init: true
-    logging:
-      driver: syslog
-      options:
-        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
-        syslog-format: rfc5424micro
-        tag: "tf-prod-backend"
-        cache-max-size: "10m"
-        cache-max-file: "3"
     depends_on:
-      log-init:
-        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -169,6 +119,9 @@ services:
     networks:
       - talentfit-app-net
       - talentfit-prometheus-net
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_logs:/var/log/talentfit
 
   db:
     image: postgres:18-alpine
@@ -231,15 +184,22 @@ services:
       - talentfit-front-net
 
   redis:
+    environment:
+      TALENTFIT_LOG_DIR: /var/log/talentfit/streams
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     image: redis:7-alpine
     container_name: redis
-    command: ["redis-server", "--appendonly", "yes", "--logfile", "/data/logs/redis.log"]
+    labels:
+      talentfit_service: redis
+    command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
-      - redis_logs:/data/logs
-    depends_on:
-      log-init:
-        condition: service_completed_successfully
+      - redis_logs:/var/log/talentfit
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -251,9 +211,13 @@ services:
       - talentfit-app-net 
       - talentfit-shared-net
 
-
-
   ai-gateway:
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     build:
       context: .
       dockerfile: infrastructure/docker/ai-gateway/dockerfile
@@ -263,24 +227,13 @@ services:
     env_file:
       - ./apps/ai-gateway/.env
     environment:
+      TALENTFIT_LOG_DIR: /var/log/talentfit/streams
       LOG_FILE: /var/log/talentfit/ai-gateway/ai-gateway.log
     volumes:
       - ai_gateway_logs:/var/log/talentfit/ai-gateway
     init: true
-    logging:
-      driver: syslog
-      options:
-        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
-        syslog-format: rfc5424micro
-        tag: "tf-prod-ai-gateway"
-        cache-max-size: "10m"
-        cache-max-file: "3"
     restart: unless-stopped
-    mem_limit: 512m
-    cpus: "0.5"
     depends_on:
-      log-init:
-        condition: service_completed_successfully
       ai-service:
         condition: service_healthy
       redis:
@@ -322,11 +275,12 @@ volumes:
   backend_uploads:
   backend_logs:
   postgres_data:
+  frontend_logs:
   redis_data:
-  postgres_logs:
   redis_logs:
   ai_service_logs:
   ai_gateway_logs:
+  postgres_logs:
   nginx_certs:
   logstash_nginx_logs:
   ollama_data:

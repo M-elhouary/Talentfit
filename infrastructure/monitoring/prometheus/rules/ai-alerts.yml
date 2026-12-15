@@ -29,7 +29,7 @@ groups:
       # 3. Ollama unreachable — local model inference is down
       - alert: OllamaDown
         expr: |
-          up{job="ollama"} == 0
+          app_service_up{service="ollama"} == 0
         for: 1m
         labels:
           severity: critical
