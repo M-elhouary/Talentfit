@@ -1,94 +1,19 @@
-import { ArrowUpRight, BriefcaseBusiness, Download, Eye, FileText, MapPin, Pencil, UserRound } from "lucide-react";
+import { Download, Eye, FileText, Pencil, UserRound } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { InlineNotice } from "../../assets/components/InlineNotice";
-import { TalentAvatar } from "../../assets/components/TalentAvatar";
 import { formAction } from "../../assets/components/ui";
-import {
-  ApiRequestError, authErrorMessage, deleteTalentProfileMedia, getTalentProfile, hasTalentResume,
-  saveTalentProfile, talentResumeUrl, uploadTalentProfileMedia, type ProfileMediaKind, type TalentProfileData,
-} from "../../services/api";
-import { availabilityOptions, parseAvailability } from "./availability";
-import { careerPaths, mediaFormats, profileLinks, validateMedia, type PendingMedia, type ResumeStatus } from "./profileFields";
+import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
+import { deleteTalentProfileMedia, getTalentProfile, hasTalentResume, saveTalentProfile, talentResumeUrl, uploadTalentProfileMedia, type ProfileMediaKind, type TalentProfileData } from "../../services/profileApi";
+import { mediaFormats, readProfileForm, validateMedia, type PendingMedia, type ResumeStatus } from "./profileFields";
 import ProfileEditor from "./ProfileEditor";
+import ProfileOverview from "./ProfileOverview";
 import ResumePreview from "./ResumePreview";
 import { profileStyles as styles } from "./profileStyles";
 
 type MediaAction = { kind: ProfileMediaKind } & (
   { status: "uploading"; percent: number | null } | { status: "confirming" | "deleting" }
 );
-
-function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo?: string | null }) {
-  const availability = parseAvailability(profile.availability);
-  const careerPath = careerPaths.find(([value]) => value === profile.careerPath)?.[1] ?? profile.careerPath;
-  const details = [["Career path", careerPath], ["Experience", profile.experience], ["Education", profile.education]]
-    .filter(([, value]) => value);
-  const links = profileLinks.filter(([name]) => /^https?:\/\//i.test(profile[name] ?? ""));
-
-  return (
-    <div className={styles.overviewGrid}>
-      <section aria-labelledby="profile-name" className={styles.section}>
-        <div className="flex items-start gap-4 sm:items-center">
-          <TalentAvatar name={`${profile.firstName} ${profile.lastName}`} avatarUrl={photo} size="large" />
-          <div className="min-w-0 space-y-1 wrap-anywhere">
-            <h2 id="profile-name" className="text-subhead">{profile.firstName} {profile.lastName}</h2>
-            {profile.title && <p className="text-sm font-medium text-ink">{profile.title}</p>}
-            {profile.location && (
-              <p className={styles.muted + " flex items-start gap-1.5"}>
-                <MapPin size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
-                <span>{profile.location}</span>
-              </p>
-            )}
-            {availability && <p className={styles.availability + " mt-2"}>{availabilityOptions[availability]}</p>}
-          </div>
-        </div>
-        {profile.bio && (
-          <div className="space-y-2 border-t border-line pt-5">
-            <h3 className="text-sm font-semibold">About</h3>
-            <p className={styles.muted + " max-w-prose whitespace-pre-wrap wrap-anywhere"}>{profile.bio}</p>
-          </div>
-        )}
-      </section>
-
-      <section aria-labelledby="professional-information" className={styles.section}>
-        <div className={styles.sectionHeading}>
-          <span className={styles.sectionIcon}><BriefcaseBusiness size={18} aria-hidden="true" /></span>
-          <h2 id="professional-information" className={styles.title}>Professional Information</h2>
-        </div>
-        {details.length > 0 && (
-          <dl className="divide-y divide-line">
-            {details.map(([label, value]) => (
-              <div key={label} className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 py-2.5 first:pt-0 last:pb-0">
-                <dt className="text-sm text-muted">{label}</dt>
-                <dd className="min-w-0 text-sm font-medium wrap-anywhere">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {profile.skills.length > 0 && (
-          <div>
-            <h3 className="mb-2 text-sm font-medium">Technical skills</h3>
-            <ul className="flex flex-wrap gap-2">
-              {profile.skills.map((skill, index) => <li key={`${skill}-${index}`} className={styles.skill}>{skill}</li>)}
-            </ul>
-          </div>
-        )}
-        {links.length > 0 && (
-          <ul aria-label="Profile links" className="flex flex-wrap gap-2 border-t border-line pt-4">
-            {links.map(([name, label]) => (
-              <li key={name}>
-                <a className={styles.profileLink} href={profile[name] ?? undefined} target="_blank" rel="noopener noreferrer">
-                  {label.replace(" URL", "")}<ArrowUpRight size={14} aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!details.length && !profile.skills.length && !links.length && <p className={styles.muted}>No professional information added yet.</p>}
-      </section>
-    </div>
-  );
-}
 
 export default function TalentProfile({ userId, initialProfile, display, onAvatarChange }: {
   userId: string;
@@ -127,7 +52,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return;
       if (error instanceof ApiRequestError && error.status === 401) navigate("/sign-in", { replace: true });
-      else setLoadError(authErrorMessage(error));
+      else setLoadError(requestErrorMessage(error));
     });
     return () => controller.abort();
   }, [attempt, initialProfile, navigate]);
@@ -152,10 +77,8 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile || !editing || saveRequest.current) return;
-    const fields = new FormData(event.currentTarget);
-    const text = (name: string) => String(fields.get(name) ?? "").trim();
-    const skills = text("skills").split(",").map((skill) => skill.trim()).filter(Boolean);
-    if (skills.length > 20 || skills.some((skill) => skill.length > 60)) {
+    const details = readProfileForm(event.currentTarget);
+    if (details.skills.length > 20 || details.skills.some((skill) => skill.length > 60)) {
       setSaveError("Enter up to 20 skills, with at most 60 characters per skill.");
       return;
     }
@@ -166,17 +89,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     setSaving(true);
     setSaveError("");
     try {
-      const savedProfile = await saveTalentProfile({
-        firstName: text("firstName"), lastName: text("lastName"), careerPath: text("careerPath") || null,
-        skills, education: text("education"), bio: text("bio"),
-        title: text("title") || null,
-        location: text("location") || null,
-        experience: text("experience") || null,
-        github: text("github") || null,
-        linkedin: text("linkedin") || null,
-        portfolio: text("portfolio") || null,
-        availability: parseAvailability(text("availability")) || null,
-      }, signal);
+      const savedProfile = await saveTalentProfile(details, signal);
       if (signal.aborted) return;
       setProfile(savedProfile);
       detailsSaved = true;
@@ -203,7 +116,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
       if (saveRequest.current !== controller) return;
       if (error instanceof ApiRequestError && error.status === 401) navigate("/sign-in", { replace: true });
       else {
-        const message = signal.aborted ? "Upload canceled." : authErrorMessage(error);
+        const message = signal.aborted ? "Upload canceled." : requestErrorMessage(error);
         const status = detailsSaved ? "Profile details were saved. Remaining file changes are still pending." : "Your unsaved edits have been preserved.";
         setSaveError(`${message} ${status}`);
       }
