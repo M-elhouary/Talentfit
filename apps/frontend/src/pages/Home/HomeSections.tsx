@@ -6,6 +6,7 @@ import dryouchPhoto from "../../assets/Dryouch.png";
 import elHouaryPhoto from "../../assets/Mohamed.png";
 import salahPhoto from "../../assets/Salah.png";
 import { secondaryButton } from "../../assets/components/ui";
+import DashboardPreview from "./DashboardPreview";
 import { homeStyles as styles } from "./homeStyles";
 
 const features = [
@@ -67,72 +68,6 @@ function WorkflowSteps({ steps, start }: { steps: { title: string; description: 
         <li key={title}><strong className="font-medium text-ink">{title}.</strong> {description}</li>
       ))}
     </ol>
-  );
-}
-
-const previewTopics = [
-  { name: "JavaScript", progress: 100 },
-  { name: "SQL", progress: 65 },
-  { name: "React", progress: 40 },
-  { name: "Data Structures", progress: 0 },
-];
-
-function PreviewProgress({ value, success = false }: { value: number; success?: boolean }) {
-  return (
-    <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-track">
-      <div className={`h-full rounded-full ${success ? "bg-success" : "bg-primary"}`} style={{ width: `${value}%` }} />
-    </div>
-  );
-}
-
-function DashboardPreview() {
-  return (
-    <figure className={`${styles.outlinedPanel} min-w-0 overflow-hidden motion-safe:animate-home-reveal motion-safe:[animation-delay:620ms]`}>
-      <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-inset px-4 py-3 sm:px-5">
-        <span className="flex items-center gap-2 font-mono text-xs font-medium">
-          <span className="size-2 rounded-full bg-success" aria-hidden="true" />
-          Talent Dashboard
-        <span className={styles.previewMeta}>(Illustrative preview)</span>
-        </span>
-      </figcaption>
-
-      <div className="grid gap-4 p-4 sm:p-5">
-        <div className="grid gap-3.5 sm:grid-cols-2">
-          <div className={`${styles.previewPanel} grid gap-2.5 p-4`}>
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <p className="text-xs font-semibold">Your Next Step</p>
-              <span className="font-mono text-xs text-blue-700 dark:text-blue-300">In progress</span>
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm font-medium">React</p>
-              <span className={styles.previewMeta}>40%</span>
-            </div>
-            <PreviewProgress value={40} />
-          </div>
-          <div className={`${styles.previewPanel} grid gap-2.5 p-4`}>
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <p className="text-xs font-semibold">Preparation Overview</p>
-              <span className="font-mono text-xs text-emerald-700 dark:text-emerald-300">41% overall</span>
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm font-medium">6 sessions</p>
-              <span className={styles.previewMeta}>Avg 82%</span>
-            </div>
-            <PreviewProgress value={41} success />
-          </div>
-        </div>
-
-        <ul aria-label="Sample topic progress" className={`${styles.previewPanel} divide-y divide-line`}>
-          {previewTopics.map(({ name, progress }) => (
-            <li key={name} className="grid grid-cols-[minmax(0,1fr)_clamp(2.5rem,16vw,7rem)_2.75rem] items-center gap-2 px-4 py-3 text-xs sm:gap-3">
-              <span className="font-medium">{name}</span>
-              <PreviewProgress value={progress} success={progress === 100} />
-              <span className={`${styles.previewMeta} text-right`}>{progress}%</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </figure>
   );
 }
 

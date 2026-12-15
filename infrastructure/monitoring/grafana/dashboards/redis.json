@@ -2,7 +2,8 @@
   "uid": "e008bc3f-81a2-40f9-baf2-a33fd8dec7ec",
   "title": "Redis",
   "tags": [
-    "TalentFit"
+    "TalentFit",
+    "Redis"
   ],
   "schemaVersion": 39,
   "version": 1,
@@ -13,8 +14,21 @@
   },
   "panels": [
     {
+      "id": 400,
+      "type": "row",
+      "title": "Status \u2014 up, clients, keys",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 1,
-      "title": "Redis",
+      "title": "Redis \u2014 UP/DOWN",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -22,9 +36,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 1,
         "w": 8,
-        "h": 5
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -88,11 +102,12 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Redis exporter reachability (redis_up). 1 = UP (green), 0 = DOWN (red). DOWN fires RedisDown (critical) and backend readiness fails."
     },
     {
       "id": 2,
-      "title": "Clients",
+      "title": "Connected clients (now)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -100,9 +115,9 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 0,
+        "y": 1,
         "w": 8,
-        "h": 5
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -138,11 +153,12 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Currently connected Redis clients (redis_connected_clients). A sudden jump can mean a client-side connection leak; the backend pool should keep this roughly stable."
     },
     {
       "id": 3,
-      "title": "Keys",
+      "title": "Total keys stored (now)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -150,9 +166,9 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 0,
+        "y": 1,
         "w": 8,
-        "h": 5
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -188,11 +204,25 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Sum of keys across all Redis databases (redis_db_keys). Steady growth with no evictions shows memory use rising \u2014 watch the memory chart below."
+    },
+    {
+      "id": 401,
+      "type": "row",
+      "title": "Traffic & memory",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "id": 4,
-      "title": "Commands / sec",
+      "title": "Commands processed / sec",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -200,9 +230,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 6,
         "w": 12,
-        "h": 11
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -227,7 +257,7 @@
           "displayMode": "list"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
       },
       "targets": [
@@ -242,11 +272,12 @@
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "Commands the Redis server executes per second (5m rate). Drops to 0 while Redis is UP usually mean the backend stopped calling it."
     },
     {
       "id": 5,
-      "title": "Memory used",
+      "title": "Memory used (bytes)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -254,9 +285,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 6,
         "w": 12,
-        "h": 11
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -281,7 +312,7 @@
           "displayMode": "list"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
       },
       "targets": [
@@ -296,7 +327,140 @@
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "Memory currently used by Redis (redis_memory_used_bytes). Note: no maxmemory limit is configured here (redis_memory_max_bytes = 0), so there is no '% of limit' \u2014 judge growth against host/container RAM instead."
+    },
+    {
+      "id": 402,
+      "type": "row",
+      "title": "Cache efficiency",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 6,
+      "title": "Cache hit ratio \u00b7 15m (%)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "drawStyle": "line"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "placement": "bottom",
+          "displayMode": "list"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * increase(redis_keyspace_hits_total[15m]) / (increase(redis_keyspace_hits_total[15m]) + increase(redis_keyspace_misses_total[15m]))",
+          "legendFormat": "Hit ratio %",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "description": "Share of key lookups found in cache over 15m. Below 80% (with enough lookups) fires RedisLowHitRatio \u2014 the cache is not effective for the workload. Gaps mean almost no lookups happened in that window."
+    },
+    {
+      "id": 7,
+      "title": "Evicted keys / sec",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "drawStyle": "line"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "placement": "bottom",
+          "displayMode": "list"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "rate(redis_evicted_keys_total[5m])",
+          "legendFormat": "Evicted keys / sec",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "description": "Keys dropped per second to free memory (5m rate). Any sustained eviction fires RedisHighEviction \u2014 important data is being thrown away under memory pressure."
+    }
+  ],
+  "description": "Redis availability, connected clients, key count, command throughput, memory use, cache hit ratio, and evictions. Check here when Backend readiness is DOWN (Redis is a readiness dependency).",
+  "editable": true,
+  "links": [
+    {
+      "title": "\u2190 TalentFit Overview",
+      "type": "link",
+      "url": "/d/talentfit-overview"
     }
   ]
 }

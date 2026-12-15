@@ -4,7 +4,9 @@ import type { ChangeEvent, FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import { authFieldLabel, authPageFrame, field, primaryButton, textLink } from "../../assets/components/ui";
-import { authErrorMessage, signUp } from "../../services/api";
+import { requestErrorMessage } from "../../services/apiClient";
+import { signUp } from "../../services/authApi";
+import SignUpTerms from "./SignUpTerms";
 
 const minimumPasswordLength = 8;
 const passwordPattern = "(?=.*[A-Z])(?=.*[0-9]).*";
@@ -58,7 +60,7 @@ export default function SignUp() {
       }
       setRegisteredEmail(result.user.email);
     } catch (requestError) {
-      setError(authErrorMessage(requestError));
+      setError(requestErrorMessage(requestError));
     } finally {
       setSubmitting(false);
     }
@@ -116,30 +118,8 @@ export default function SignUp() {
               </label>
               <p id="sign-up-password-help" className="-mt-2 text-xs text-muted">{passwordRequirements}</p>
               {error && <InlineNotice>{error}</InlineNotice>}
-              <div>
-                <div className="flex items-start gap-2">
-                  <input
-                    id="sign-up-terms"
-                    type="checkbox"
-                    checked={acceptedTerms}
-                    required
-                    onChange={handleTermsChange}
-                    onInvalid={() => setShowTermsError(true)}
-                    aria-invalid={showTermsError || undefined}
-                    aria-describedby={showTermsError ? "sign-up-terms-error" : undefined}
-                    className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                  />
-                  <label htmlFor="sign-up-terms" className="text-xs leading-5 text-muted">
-                    I agree to the{" "}
-                    <Link to="/terms" target="_blank" rel="noopener noreferrer" className={textLink + " underline"}>Terms of Service</Link>
-                    {" "}and acknowledge the{" "}
-                    <Link to="/privacy" target="_blank" rel="noopener noreferrer" className={textLink + " underline"}>Privacy Policy</Link>.
-                  </label>
-                </div>
-                {showTermsError && <p id="sign-up-terms-error" role="alert" className="mt-1 text-xs text-error">
-                  Agree to the Terms of Service and acknowledge the Privacy Policy to create your account.
-                </p>}
-              </div>
+              <SignUpTerms accepted={acceptedTerms} showError={showTermsError}
+                onAcceptChange={handleTermsChange} onInvalid={() => setShowTermsError(true)} />
               <button type="submit" className={primaryButton + " min-h-11"} disabled={submitting || !acceptedTerms || !formValid}>
                 {submitting ? "Creating account…" : "Create account"}
               </button>

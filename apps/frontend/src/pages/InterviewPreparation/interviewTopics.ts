@@ -1,4 +1,4 @@
-import type { InterviewRole, InterviewTopic } from "../../services/api";
+import type { InterviewRole, InterviewTopic } from "../../services/interviewApi";
 
 const devOps: InterviewTopic[] = [
   { id: "linux", name: "Linux fundamentals", description: "Files, permissions, processes, and services.", hasQuiz: false },

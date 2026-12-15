@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import { secondaryButton } from "../../assets/components/ui";
-import { authErrorMessage, getTalentResume, talentResumeUrl } from "../../services/api";
+import { requestErrorMessage } from "../../services/apiClient";
+import { getTalentResume, talentResumeUrl } from "../../services/profileApi";
 
 export default function ResumePreview({ userId, accessWarning, onClose }: {
   userId: string;
@@ -27,7 +28,7 @@ export default function ResumePreview({ userId, accessWarning, onClose }: {
       objectUrl = URL.createObjectURL(pdf);
       setUrl(objectUrl);
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setError(authErrorMessage(error));
+      if (!controller.signal.aborted) setError(requestErrorMessage(error));
     });
 
     return () => {

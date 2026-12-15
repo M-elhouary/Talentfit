@@ -2,7 +2,7 @@ import { BriefcaseBusiness, FileText, Upload, UserRound } from "lucide-react";
 import { useRef, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
 import { compactFormLabel, textLink } from "../../assets/components/ui";
-import type { ProfileMediaKind, TalentProfileData } from "../../services/api";
+import type { ProfileMediaKind, TalentProfileData } from "../../services/profileApi";
 import { availabilityOptions } from "./availability";
 import { careerPaths, mediaAccept, profileLinks, type PendingMedia, type ResumeStatus } from "./profileFields";
 import { profileStyles as styles } from "./profileStyles";

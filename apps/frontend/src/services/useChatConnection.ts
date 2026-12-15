@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getTalentFriends, talentMessaging, type ChatMessage } from "./api";
-
-type ChatEvent =
-  | { type: "message"; conversationId: string; message: ChatMessage }
-  | { type: "read"; conversationId: string; lastReadAt: string };
+import { getTalentFriends } from "./friendsApi";
+import { talentMessaging } from "./messagesApi";
+import { parseSocketUpdate, type ChatEvent } from "./chatEvents";
 
 export function useChatConnection(userId: string | null, friendshipVersion: number) {
   const [events] = useState(() => new EventTarget());
@@ -84,6 +82,7 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
     setConnected(false);
     setOnlineUsers(null);
     if (!userId) return;
+    const currentUserId = userId;
     let socket: WebSocket;
     let retry: number | undefined;
     let disposed = false;
@@ -99,41 +98,27 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
       };
       socket.onmessage = (event) => {
         if (disposed || typeof event.data !== "string") return;
-        try {
-          const payload = JSON.parse(event.data);
-          if (payload?.type === "presence.snapshot" && Array.isArray(payload.onlineUserIds)) {
-            setOnlineUsers(new Set(payload.onlineUserIds.filter((id: unknown): id is string => typeof id === "string")));
-          } else if (payload?.type === "presence.changed" && typeof payload.userId === "string" &&
-            (payload.status === "online" || payload.status === "offline")) {
-            const { userId, status } = payload;
-            setOnlineUsers((current) => {
-              if (!current) return current;
-              const next = new Set(current);
-              if (status === "online") next.add(userId);
-              else next.delete(userId);
-              return next;
-            });
-          } else if (payload?.type === "message.created") {
-            const message = payload.message;
-            if (typeof message?.conversationId !== "string" || typeof message.id !== "string" ||
-              typeof message.body !== "string" || typeof message.createdAt !== "string" || typeof message.senderId !== "string") return;
-            const sent = message.senderId === userId;
-            if (!sent) updateUnread(message.conversationId, true);
-            events.dispatchEvent(new CustomEvent<ChatEvent>("chat", {
-              detail: {
-                type: "message",
-                conversationId: message.conversationId,
-                message: { id: message.id, text: message.body, time: message.createdAt, sent },
-              },
-            }));
-          } else if (payload?.type === "conversation.read" && typeof payload.conversationId === "string" && typeof payload.lastReadAt === "string") {
-            events.dispatchEvent(new CustomEvent<ChatEvent>("chat", {
-              detail: { type: "read", conversationId: payload.conversationId, lastReadAt: payload.lastReadAt },
-            }));
-          }
-        } catch {
-          // Ignore malformed events and keep the connection open.
+        const update = parseSocketUpdate(event.data, currentUserId);
+        if (!update) return;
+
+        if (update.type === "presence.snapshot") {
+          setOnlineUsers(new Set(update.onlineUserIds));
+          return;
         }
+
+        if (update.type === "presence.changed") {
+          setOnlineUsers((current) => {
+            if (!current) return current;
+            const next = new Set(current);
+            if (update.status === "online") next.add(update.userId);
+            else next.delete(update.userId);
+            return next;
+          });
+          return;
+        }
+
+        if (update.type === "message" && !update.message.sent) updateUnread(update.conversationId, true);
+        events.dispatchEvent(new CustomEvent<ChatEvent>("chat", { detail: update }));
       };
       socket.onclose = () => {
         if (disposed) return;

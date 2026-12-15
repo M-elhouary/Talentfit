@@ -2,7 +2,8 @@ import { MessageSquare, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { secondaryButton } from "../../assets/components/ui";
 import { TalentContactLink } from "../../assets/components/TalentContactLink";
-import { authErrorMessage, getTalentFriends, type TalentFriend } from "../../services/api";
+import { requestErrorMessage } from "../../services/apiClient";
+import { getTalentFriends, type TalentFriend } from "../../services/friendsApi";
 import { messageStyles as styles } from "./messageStyles";
 
 export default function FriendsPanel({ onMessage, messageDisabled, friendshipVersion, onlineUsers }: {
@@ -22,7 +23,7 @@ export default function FriendsPanel({ onMessage, messageDisabled, friendshipVer
       setFriends(friends);
       setError("");
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setError(authErrorMessage(error));
+      if (!controller.signal.aborted) setError(requestErrorMessage(error));
     });
     return () => controller.abort();
   }, [attempt, friendshipVersion]);
