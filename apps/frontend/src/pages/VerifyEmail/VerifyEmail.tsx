@@ -4,7 +4,15 @@ import AuthCard from "../../assets/components/AuthCard";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import { authPageFrame, primaryButton, textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { authErrorMessage, confirmEmailChange, verifyEmail } from "../../services/api";
+import { requestErrorMessage } from "../../services/apiClient";
+import { confirmEmailChange, verifyEmail } from "../../services/authApi";
+
+function clearVerificationLink(changingEmail: boolean) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("token");
+  if (changingEmail) url.searchParams.delete("purpose");
+  window.history.replaceState(window.history.state, "", url);
+}
 
 export default function VerifyEmail() {
   const [params] = useState(() => new URLSearchParams(window.location.search));
@@ -23,12 +31,9 @@ export default function VerifyEmail() {
       if (changingEmail) await confirmEmailChange(token);
       else await verifyEmail(token);
       setVerified(true);
-      const url = new URL(window.location.href);
-      url.searchParams.delete("token");
-      if (changingEmail) url.searchParams.delete("purpose");
-      window.history.replaceState(window.history.state, "", url);
+      clearVerificationLink(changingEmail);
     } catch (requestError) {
-      setError(authErrorMessage(requestError));
+      setError(requestErrorMessage(requestError));
     } finally {
       setSubmitting(false);
     }
