@@ -1,4 +1,6 @@
-import { Sparkles, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
+import lightLogo from "../../assets/talentfit-favicon-light.png";
+import darkLogo from "../../assets/talentfit-favicon-dark.png";
 import type { TrainingMessage } from "../../services/interviewApi";
 import { trainingStyles as styles } from "./trainingStyles";
 
@@ -10,7 +12,18 @@ export default function TrainingMessageBubble({ message, avatar }: { message: Tr
   const fromTalent = message.author === "talent";
   return (
     <div className={`flex items-start gap-2 ${fromTalent ? "justify-end" : ""}`}>
-      {!fromTalent && <span className={`${avatarStyle} bg-accent-tint text-on-accent-tint`}><Sparkles size={16} aria-hidden="true" /></span>}
+      {!fromTalent &&(<span className={avatarStyle}>
+                          <img
+                            src={lightLogo}
+                            alt="AI Mentor"
+                            className="size-7 object-contain dark:hidden"
+                          />
+                          <img
+                            src={darkLogo}
+                            alt="AI Mentor"
+                            className="hidden size-7 object-contain dark:block"
+                          />
+                      </span>)}
       <div className={`${bubble} ${fromTalent ? styles.talentBubble : styles.mentorBubble}`}>
         <div className="flex items-center justify-between gap-4 text-xs">
           <span className="font-medium">{fromTalent ? "You" : "AI Mentor"}</span>
