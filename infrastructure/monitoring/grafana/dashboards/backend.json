@@ -2,7 +2,8 @@
   "uid": "talentfit-backend",
   "title": "Backend",
   "tags": [
-    "TalentFit"
+    "TalentFit",
+    "Backend"
   ],
   "schemaVersion": 39,
   "version": 1,
@@ -13,8 +14,21 @@
   },
   "panels": [
     {
+      "id": 100,
+      "type": "row",
+      "title": "Status \u2014 is the backend up, ready, and error-free?",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 1,
-      "title": "Health",
+      "title": "Backend liveness \u2014 UP/DOWN (/health/live)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -22,9 +36,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        "y": 1,
+        "w": 6,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -88,21 +102,22 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Stack-exporter probe of the backend's /health/live endpoint (app_service_up{service=\"backend\"}). 1 = UP (green), 0 = DOWN (red). DOWN for 1m fires BackendDown (critical): the process is unreachable or crashing."
     },
     {
       "id": 2,
-      "title": "Ready",
+      "title": "Backend readiness \u2014 UP/DOWN (/health/ready)",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 8,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -166,28 +181,46 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Probe of /health/ready, which also checks PostgreSQL and Redis. 1 = UP (green), 0 = DOWN (red). Liveness UP but readiness DOWN = process alive, a dependency is down (BackendNotReady)."
     },
     {
       "id": 3,
-      "title": "Server errors / sec",
+      "title": "Backend server errors (5xx) / sec",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
           "unit": "reqps",
           "decimals": 2,
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.1
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
           }
         },
         "overrides": []
@@ -216,11 +249,93 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Rate of HTTP 5xx responses from the backend layer over 5m, in requests/sec. The firing alert (BackendHighErrorRate) uses the 5xx share instead: >10% of requests for 5m. Any sustained value above 0 needs investigation \u2014 find the failing route on the Overview dashboard."
+    },
+    {
+      "id": 6,
+      "title": "Backend client errors (4xx) / sec",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 2,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.1
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(app_http_requests_total{layer=\"backend\",status=~\"4..\"}[5m])) or (0 * sum(up{job=\"app-stack\"} == 1))",
+          "legendFormat": "Backend client errors (4xx) / sec",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Rate of HTTP 4xx responses from the backend over 5m (req/s). Alert fires when 4xx exceeds 20% of requests. Spikes usually mean a bad frontend build, wrong API calls, or auth failures \u2014 not a backend outage."
+    },
+    {
+      "id": 101,
+      "type": "row",
+      "title": "Traffic & latency",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "id": 4,
-      "title": "Requests / sec",
+      "title": "Backend requests / sec (all routes)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -228,9 +343,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 6,
         "w": 12,
-        "h": 11
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -255,7 +370,7 @@
           "displayMode": "list"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
       },
       "targets": [
@@ -270,11 +385,12 @@
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "Total backend request rate (all status codes, 5m rate) in req/s. A sudden drop to 0 with liveness DOWN confirms an outage; a drop with liveness UP usually means no traffic."
     },
     {
       "id": 5,
-      "title": "Response time \u00b7 p95",
+      "title": "Backend response time \u00b7 p95 (upstream)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -282,9 +398,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 6,
         "w": 12,
-        "h": 11
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -309,7 +425,7 @@
           "displayMode": "list"
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
       },
       "targets": [
@@ -319,12 +435,22 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(app_http_request_duration_seconds_bucket{layer=\"backend\"}[5m])))",
-          "legendFormat": "Response time \u00b7 p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(app_http_upstream_duration_seconds_bucket{layer=\"backend\"}[5m])))",
+          "legendFormat": "Backend response time p95 (upstream)",
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "95% of backend requests took less than this long waiting for the backend itself (upstream duration, excluding Nginx overhead), in seconds. Alert BackendHighLatency fires above 1.0s for 5m \u2014 check PostgreSQL/Redis latency first. Empty = no completed backend requests in the last 5m yet."
+    }
+  ],
+  "description": "Backend (Node.js/Express) health, readiness, request and error rates, and p95 upstream latency. Start here for API problems: if readiness is DOWN check PostgreSQL and Redis; if 5xx is rising, use Top routes on the Overview.",
+  "editable": true,
+  "links": [
+    {
+      "title": "\u2190 TalentFit Overview",
+      "type": "link",
+      "url": "/d/talentfit-overview"
     }
   ]
 }

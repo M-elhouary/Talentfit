@@ -2,7 +2,8 @@
   "uid": "pMEd7m0Mz",
   "title": "Containers \u00b7 cAdvisor",
   "tags": [
-    "TalentFit"
+    "TalentFit",
+    "Containers"
   ],
   "schemaVersion": 39,
   "version": 1,
@@ -13,8 +14,21 @@
   },
   "panels": [
     {
+      "id": 500,
+      "type": "row",
+      "title": "Status \u2014 is cAdvisor seeing every container?",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 1,
-      "title": "cAdvisor",
+      "title": "cAdvisor exporter \u2014 UP/DOWN",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -22,9 +36,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
-        "w": 12,
-        "h": 5
+        "y": 1,
+        "w": 8,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -88,21 +102,22 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "Prometheus scrape of cAdvisor (up{job=\"cadvisor\"}). 1 = UP (green), 0 = DOWN (red). If DOWN, every panel on this dashboard goes blind \u2014 fix cAdvisor first, not the containers."
     },
     {
       "id": 2,
-      "title": "Containers seen recently",
+      "title": "Containers reporting in the last 60s",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 12,
-        "h": 5
+        "x": 8,
+        "y": 1,
+        "w": 8,
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -138,11 +153,76 @@
           "instant": true,
           "range": false
         }
-      ]
+      ],
+      "description": "How many containers cAdvisor has seen recently. Compare with `docker ps` count: a drop means containers stopped or cAdvisor lost them."
+    },
+    {
+      "id": 5,
+      "title": "Total CPU used \u2014 all containers (cores)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cores",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value",
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(container_cpu_usage_seconds_total{name!=\"\"}[5m]))",
+          "legendFormat": "Total CPU (cores)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Sum of CPU usage across all containers, in cores (1.0 = one full core). Compare with Host CPU% on the Host dashboard: containers should account for most of it."
+    },
+    {
+      "id": 501,
+      "type": "row",
+      "title": "Per-container resources",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
     },
     {
       "id": 3,
-      "title": "CPU \u00b7 cores",
+      "title": "CPU used per container (cores)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -150,9 +230,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 5,
-        "w": 12,
-        "h": 11
+        "y": 6,
+        "w": 8,
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -192,21 +272,22 @@
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "CPU usage per container in cores (5m rate), one line per container (legend = container name). A flat-topped line at its limit usually means the cgroup quota is throttling it."
     },
     {
       "id": 4,
-      "title": "Working memory",
+      "title": "Working memory per container (bytes)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
-        "y": 5,
-        "w": 12,
-        "h": 11
+        "x": 8,
+        "y": 6,
+        "w": 8,
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -246,7 +327,72 @@
           "instant": false,
           "range": true
         }
-      ]
+      ],
+      "description": "Working-set memory per container (bytes, humanised by Grafana). Absolute size only \u2014 use the next panel to see how close each container is to its own limit."
+    },
+    {
+      "id": 6,
+      "title": "Memory used per container (% of limit)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 8,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "drawStyle": "line"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "placement": "bottom",
+          "displayMode": "list"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * container_memory_working_set_bytes{name!=\"\"} / (container_spec_memory_limit_bytes{name!=\"\"} > 0 and container_spec_memory_limit_bytes{name!=\"\"} < 1e15)",
+          "legendFormat": "{{name}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "description": "Working-set memory as a percentage of each container's memory limit. Alert ContainerHighMemoryUsage fires above 85%, ContainerMemoryCritical above 95% \u2014 past 100% the kernel OOM-kills the container. Containers with no limit set are excluded."
+    }
+  ],
+  "description": "Per-container CPU and memory from cAdvisor: exporter health, containers seen, total/per-container CPU cores, working-set memory, and memory as % of each container's limit. This is the per-container view; the Host dashboard shows whole-machine totals.",
+  "editable": true,
+  "links": [
+    {
+      "title": "\u2190 TalentFit Overview",
+      "type": "link",
+      "url": "/d/talentfit-overview"
     }
   ]
 }
