@@ -1,45 +1,11 @@
-import { ArrowRight, BarChart3, BookOpen, Compass, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, BarChart3, Compass, Sparkles, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import type { TalentDashboardData } from "../../services/api";
-import { localInterviewRoles } from "../InterviewPreparation/interviewTopics";
+import type { TalentDashboardData } from "../../services/talentApi";
 import { styles } from "./dashboardStyles";
-
-type Topic = TalentDashboardData["topics"][number];
-type MeaningfulTopicState = "not-started" | "in-progress" | "practiced" | "reviewed";
-
-const topicStates: Record<MeaningfulTopicState, { label: string; action: string; color: string }> = {
-  "not-started": { label: "Not Started", action: "Open AI Mentor", color: "bg-inset text-muted" },
-  "in-progress": { label: "In Progress", action: "Continue AI Mentor", color: styles.active },
-  practiced: { label: "Practiced", action: "Practice Again", color: styles.active },
-  reviewed: { label: "Reviewed", action: "Revisit Topic", color: styles.success },
-};
-
-function getTopicState(topic: Topic, reviewed: boolean): MeaningfulTopicState {
-  if (reviewed) return "reviewed";
-  if (topic.status === "in-progress") return "in-progress";
-  if (topic.status === "completed") return "practiced";
-  return "not-started";
-}
-
-function getNextTopic(topics: Topic[], understoodTopics: string[]) {
-  const inProgress = topics.find((topic) => getTopicState(topic, understoodTopics.includes(topic.id)) === "in-progress");
-  if (inProgress) return inProgress;
-
-  const notStarted = topics.find((topic) => getTopicState(topic, understoodTopics.includes(topic.id)) === "not-started");
-  if (notStarted) return notStarted;
-
-  const practiced = topics.find((topic) => getTopicState(topic, understoodTopics.includes(topic.id)) === "practiced");
-  if (practiced) return practiced;
-
-  return topics[0];
-}
-
-function mentorPath(topic: Topic) {
-  return talentRoutes.training(topic.id);
-}
+import { getNextTopic, getTopicState, topicStates, type Topic } from "./dashboardTopics";
 
 function CardHeading({ icon: Icon, title, description, featured = false }: {
   icon: LucideIcon;
@@ -155,7 +121,7 @@ export function NextStep({ topics, understoodTopics, aiMentor }: {
       </div>
       <footer className={`${styles.cardFooter} flex flex-wrap items-center justify-between gap-3`}>
         {topic && state ? (
-          <Link to={mentorPath(topic)} className={styles.primaryAction}>
+          <Link to={talentRoutes.training(topic.id)} className={styles.primaryAction}>
             <Sparkles size={14} aria-hidden="true" /> {topicStates[state].action} <ArrowRight size={14} aria-hidden="true" />
           </Link>
         ) : null}
@@ -220,90 +186,5 @@ export function PreparationOverview({ preparation, reviewedCount, reviewsSavedLo
         </Link>
       </footer>
     </section>
-  );
-}
-
-export function TopicProgress({ topics, understoodTopics, reviewsSavedLocally }: {
-  topics: Topic[];
-  understoodTopics: string[];
-  reviewsSavedLocally: boolean;
-}) {
-  const practicedOrReviewed = topics.filter((topic) => getTopicState(topic, understoodTopics.includes(topic.id)) !== "not-started").length;
-  const extraReviewed = understoodTopics
-    .filter((id) => !topics.some((topic) => topic.id === id))
-    .map((id) => {
-      for (const role of localInterviewRoles) {
-        const found = role.topics.find((topic) => topic.id === id);
-        if (found) return { id, name: found.name, roleId: role.id };
-      }
-      return { id, name: id, roleId: undefined };
-    });
-
-  return (
-    <section className="space-y-3" aria-labelledby="topic-progress">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 id="topic-progress" className="text-title">Tracked Topics</h2>
-          <p className={styles.muted}>Open any topic in AI Mentor to study concepts, practice questions, and review feedback.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {topics.length > 0 && <p className="text-xs text-muted">{practicedOrReviewed} of {topics.length} started or reviewed</p>}
-          <Link to={talentRoutes.interview} className={`text-sm ${textLink}`}>All role checklists</Link>
-        </div>
-      </div>
-      <div className={`${styles.surface} overflow-hidden`}>
-        {topics.length === 0 ? <p className="p-5 text-sm text-muted">No tracked topics are available yet.</p> : (
-          <>
-            <div aria-hidden="true" className={`${styles.topicRow} ${styles.topicTableHeader} hidden text-xs font-medium md:grid`}>
-              <span>Topic</span><span>Practice check record</span><span>Status</span><span className="text-right">Action</span>
-            </div>
-            <ul className="divide-y divide-line">
-              {topics.map((topic) => (
-                <TopicRow key={topic.id} topic={topic} reviewed={understoodTopics.includes(topic.id)} />
-              ))}
-            </ul>
-          </>
-        )}
-      </div>
-      {extraReviewed.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span>{reviewsSavedLocally ? "Role topics reviewed on this device:" : "Other reviewed role topics:"}</span>
-          {extraReviewed.map((item) => (
-            <Link key={item.id} to={talentRoutes.training(item.id, item.roleId)}
-              className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-medium text-ink hover:border-primary">
-              {item.name}
-            </Link>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function TopicRow({ topic, reviewed }: { topic: Topic; reviewed: boolean }) {
-  const state = getTopicState(topic, reviewed);
-  const status = topicStates[state];
-
-  return (
-    <li className={`${styles.topicRow} grid hover:bg-inset/70 focus-within:bg-inset/70`}>
-      <div className="col-span-2 flex min-w-0 items-center gap-3 md:col-span-1">
-        <span className={styles.topicIcon}><BookOpen size={14} aria-hidden="true" /></span>
-        <div className="min-w-0 wrap-anywhere">
-          <h3 className="text-sm font-semibold"><Link to={mentorPath(topic)} className={`${styles.focusRing} rounded-sm hover:underline`}>{topic.name}</Link></h3>
-          <p className="text-xs leading-relaxed text-muted">{topic.description}</p>
-        </div>
-      </div>
-      <div className="min-w-0 text-xs text-muted tabular-nums">
-        {topic.status === "available" ? "No check recorded" : `Best check: ${topic.progress}%`}
-      </div>
-      <span className={`${styles.badge} ${status.color}`}>{status.label}</span>
-      <Link
-        to={mentorPath(topic)}
-        aria-label={`${status.action} for ${topic.name}`}
-        className={`col-span-2 inline-flex items-center gap-1 justify-self-end rounded-sm py-1 text-sm md:col-span-1 ${textLink} ${styles.focusRing}`}
-      >
-        {status.action} <ArrowRight size={13} aria-hidden="true" />
-      </Link>
-    </li>
   );
 }
