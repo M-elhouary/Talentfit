@@ -3,10 +3,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import {
-  acceptTalentFriendRequest, authErrorMessage, dismissTalentFriendRequest, getTalentFriendRequests,
-  getTalentFriends, removeTalentFriend, sendTalentFriendRequest,
-} from "../../services/api";
+import { acceptTalentFriendRequest, dismissTalentFriendRequest, getTalentFriendRequests, getTalentFriends, removeTalentFriend, sendTalentFriendRequest } from "../../services/friendsApi";
+import { requestErrorMessage } from "../../services/apiClient";
 
 type FriendState =
   | { status: "loading" | "available" | "friends" }
@@ -41,7 +39,7 @@ export default function ProfileFriendAction({ talentId, friendshipVersion, onFri
       else if (incomingRequest) setConnection({ status: "incoming", requestId: incomingRequest.id });
       else setConnection({ status: "available" });
     }).catch((error: unknown) => {
-      if (!signal.aborted) setConnection({ status: "error", message: authErrorMessage(error) });
+      if (!signal.aborted) setConnection({ status: "error", message: requestErrorMessage(error) });
     });
     return () => controller.abort();
   }, [talentId, attempt, friendshipVersion, submitting]);
@@ -75,7 +73,7 @@ export default function ProfileFriendAction({ talentId, friendshipVersion, onFri
         setConnection({ status: "outgoing", requestId: id });
       }
     } catch (error) {
-      setActionError(authErrorMessage(error));
+      setActionError(requestErrorMessage(error));
       reload();
     } finally {
       setSubmitting(false);
