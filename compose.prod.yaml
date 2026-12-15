@@ -1,36 +1,11 @@
-x-service-logging: &service-logging
-  environment:
-    TALENTFIT_LOG_DIR: /var/log/talentfit/streams
-  logging:
-    driver: local
-    options:
-      mode: non-blocking
-      max-size: "10m"
-      max-file: "3"
-
 services:
-  # Prepare named volumes before writers start. Node and Logstash use UID/GID 1000.
-  log-init:
-    image: redis:7-alpine
-    network_mode: none
-    entrypoint: ["/bin/sh", "-ec"]
-    command:
-      - |
-        chown 1000:1000 /logs/backend
-        chgrp 1000 /logs/ai-service /logs/ai-gateway
-        chmod 2750 /logs/backend /logs/ai-service /logs/ai-gateway
-        # Redis defaults to owner-only files. Preserve any existing log contents.
-        touch /logs/redis/redis.log
-        chown redis:1000 /logs/redis/redis.log
-        chmod 0640 /logs/redis/redis.log
-    volumes:
-      - backend_logs:/logs/backend
-      - ai_service_logs:/logs/ai-service
-      - ai_gateway_logs:/logs/ai-gateway
-      - redis_logs:/logs/redis
-
   frontend:
-    <<: *service-logging
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     build:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile
@@ -62,7 +37,6 @@ services:
     volumes:
       - logstash_nginx_logs:/var/log/nginx
       - nginx_certs:/etc/nginx/certs
-      - frontend_logs:/var/log/talentfit
 
   ollama:
     image: ollama/ollama:latest
@@ -81,7 +55,12 @@ services:
       - talentfit-prometheus-net
 
   ai-service:
-    <<: *service-logging
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     build:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
@@ -90,10 +69,6 @@ services:
       talentfit_service: ai-service
     env_file:
       - ./apps/ai-service/.env
-    environment:
-      LOG_FILE: /var/log/talentfit/ai-service/ai-service.log
-    volumes:
-      - ai_service_logs:/var/log/talentfit/ai-service
     init: true
     healthcheck:
       test:
@@ -107,8 +82,6 @@ services:
       start_period: 10s
     restart: unless-stopped
     depends_on:
-      log-init:
-        condition: service_completed_successfully
       ollama:
         condition: service_healthy
     networks:
@@ -116,7 +89,12 @@ services:
       - talentfit-prometheus-net
 
   backend:
-    <<: *service-logging
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     build:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile
@@ -127,8 +105,6 @@ services:
       - ./apps/backend/.env
     init: true
     depends_on:
-      log-init:
-        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
@@ -155,7 +131,6 @@ services:
       - talentfit-prometheus-net
     volumes:
       - backend_uploads:/app/uploads
-      - backend_logs:/var/log/talentfit
 
   db:
     image: postgres:18-alpine
@@ -218,7 +193,12 @@ services:
       - talentfit-front-net
 
   redis:
-    <<: *service-logging
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     image: redis:7-alpine
     container_name: redis
     labels:
@@ -226,7 +206,6 @@ services:
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
-      - redis_logs:/var/log/talentfit
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -238,10 +217,13 @@ services:
       - talentfit-app-net 
       - talentfit-shared-net
 
-
-
   ai-gateway:
-    <<: *service-logging
+    logging:
+      driver: local
+      options:
+        mode: non-blocking
+        max-size: "10m"
+        max-file: "3"
     build:
       context: .
       dockerfile: infrastructure/docker/ai-gateway/dockerfile
@@ -250,17 +232,11 @@ services:
       talentfit_service: ai-gateway
     env_file:
       - ./apps/ai-gateway/.env
-    environment:
-      LOG_FILE: /var/log/talentfit/ai-gateway/ai-gateway.log
-    volumes:
-      - ai_gateway_logs:/var/log/talentfit/ai-gateway
     init: true
     restart: unless-stopped
     mem_limit: 512m
     cpus: "0.5"
     depends_on:
-      log-init:
-        condition: service_completed_successfully
       ai-service:
         condition: service_healthy
       redis:
@@ -279,19 +255,13 @@ services:
       - talentfit-app-net
 
 networks:
-  talentfit-app-net :
-    name: talentfit-app-net
-    driver: bridge
+  talentfit-app-net:
     external: true
 
   talentfit-shared-net:
-    name: talentfit-shared-net
-    driver: bridge
     external: true
 
   talentfit-prometheus-net:
-    name: talentfit-prometheus-net
-    driver: bridge
     external: true
 
   talentfit-front-net:
@@ -300,13 +270,8 @@ networks:
 
 volumes:
   backend_uploads:
-  backend_logs:
   postgres_data:
-  frontend_logs:
   redis_data:
-  redis_logs:
-  ai_service_logs:
-  ai_gateway_logs:
   postgres_logs:
   nginx_certs:
   logstash_nginx_logs:

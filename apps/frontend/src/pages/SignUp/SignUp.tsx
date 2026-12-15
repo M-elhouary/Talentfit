@@ -6,6 +6,11 @@ import { InlineNotice } from "../../assets/components/InlineNotice";
 import { authFieldLabel, authPageFrame, field, primaryButton, textLink } from "../../assets/components/ui";
 import { authErrorMessage, signUp } from "../../services/api";
 
+const minimumPasswordLength = 8;
+const passwordPattern = "(?=.*[A-Z])(?=.*[0-9]).*";
+const passwordRequirements = "Use at least 8 characters, including an uppercase letter and a number.";
+const validPasswordPattern = new RegExp(`^${passwordPattern}$`);
+
 export default function SignUp() {
   const [submitting, setSubmitting] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -32,6 +37,12 @@ export default function SignUp() {
     }
 
     const values = new FormData(event.currentTarget);
+    const password = String(values.get("password") ?? "");
+    if (password.length < minimumPasswordLength || !validPasswordPattern.test(password)) {
+      setError(passwordRequirements);
+      return;
+    }
+
     setError("");
     setSubmitting(true);
 
@@ -40,7 +51,7 @@ export default function SignUp() {
         firstName: String(values.get("firstName")).trim(),
         lastName: String(values.get("lastName")).trim(),
         email: String(values.get("email")).trim(),
-        password: String(values.get("password")),
+        password,
       });
       if (result.emailVerificationRequired !== true || !result.user?.email) {
         throw new Error("TalentFit returned an unexpected registration response. Try again in a moment.");
@@ -97,13 +108,13 @@ export default function SignUp() {
                   name="password"
                   type="password"
                   autoComplete="new-password"
-                  minLength={8}
-                  pattern="(?=.*[A-Za-z])(?=.*[0-9]).*"
+                  minLength={minimumPasswordLength}
+                  pattern={passwordPattern}
                   required
                   aria-describedby="sign-up-password-help"
                 />
               </label>
-              <p id="sign-up-password-help" className="-mt-2 text-xs text-muted">Use at least 8 characters, including a letter and a number.</p>
+              <p id="sign-up-password-help" className="-mt-2 text-xs text-muted">{passwordRequirements}</p>
               {error && <InlineNotice>{error}</InlineNotice>}
               <div>
                 <div className="flex items-start gap-2">

@@ -36,7 +36,7 @@ const idleLink = `border-transparent ${idleControl}`;
 const idleIcon = `border-line ${idleControl}`;
 const accountLink = "flex items-center gap-2 px-4 py-2 text-sm hover:bg-inset aria-[current=page]:bg-primary-tint aria-[current=page]:text-on-primary-tint dark:hover:bg-track dark:aria-[current=page]:bg-blue-400/15 dark:aria-[current=page]:text-blue-200";
 
-export default function StitchNavbar({ email, avatarUrl, pathname, onSignOut, signingOut, signOutError, unreadMessages, notifications, friendshipVersion, onFriendshipChange }: Props) {
+export default function Navbar({ email, avatarUrl, pathname, onSignOut, signingOut, signOutError, unreadMessages, notifications, friendshipVersion, onFriendshipChange }: Props) {
   const account = useRef<HTMLDetailsElement>(null);
   const notificationMenu = useRef<HTMLDetailsElement>(null);
   const activeMessages = pathname === talentRoutes.messages;

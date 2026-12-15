@@ -16,7 +16,7 @@ export const interviewStyles = {
   badge: "inline-flex w-fit shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium",
   reviewed: "bg-success-tint text-on-success-tint dark:bg-success/15 dark:text-emerald-300",
   pending: "bg-inset text-muted",
-  startTraining: `inline-flex items-center justify-center gap-2 rounded-md bg-primary-tint text-sm font-medium text-on-primary-tint hover:bg-blue-100 dark:bg-blue-400/15 dark:text-blue-200 dark:hover:bg-blue-400/25 ${topicAction}`,
+  startTraining: `inline-flex items-center justify-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-white hover:bg-blue-700 ${topicAction}`,
   practiceQuiz: `${secondaryButton} ${topicAction}`,
   reviewAction: `inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-muted hover:bg-inset hover:text-ink aria-pressed:text-on-success-tint dark:aria-pressed:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`,
 };
