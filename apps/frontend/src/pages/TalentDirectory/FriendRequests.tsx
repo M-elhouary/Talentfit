@@ -1,13 +1,8 @@
 import { useEffect, useState } from "react";
 import { TalentContactLink } from "../../assets/components/TalentContactLink";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
-import {
-  acceptTalentFriendRequest,
-  authErrorMessage,
-  dismissTalentFriendRequest,
-  getTalentFriendRequests,
-  type TalentFriendRequest,
-} from "../../services/api";
+import { acceptTalentFriendRequest, dismissTalentFriendRequest, getTalentFriendRequests, type TalentFriendRequest } from "../../services/friendsApi";
+import { requestErrorMessage } from "../../services/apiClient";
 
 export default function FriendRequests({ onFriendshipChange }: { onFriendshipChange?: () => void }) {
   const [requests, setRequests] = useState<{ incoming: TalentFriendRequest[]; outgoing: TalentFriendRequest[] } | null>(null);
@@ -24,7 +19,7 @@ export default function FriendRequests({ onFriendshipChange }: { onFriendshipCha
       .then(([incoming, outgoing]) => {
         if (!signal.aborted) setRequests({ incoming, outgoing });
       }).catch((error: unknown) => {
-        if (!signal.aborted) setLoadError(authErrorMessage(error));
+        if (!signal.aborted) setLoadError(requestErrorMessage(error));
       }).finally(() => {
         if (!signal.aborted) setPending(false);
       });
@@ -46,7 +41,7 @@ export default function FriendRequests({ onFriendshipChange }: { onFriendshipCha
       setNotice({ accept: "Friend request accepted.", decline: "Friend request declined.", cancel: "Friend request canceled." }[action]);
       onFriendshipChange?.();
     } catch (error) {
-      setActionError(authErrorMessage(error));
+      setActionError(requestErrorMessage(error));
     } finally {
       refresh();
     }

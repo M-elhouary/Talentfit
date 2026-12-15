@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { getPublicTalentProfile, type PublicTalentProfileData, type TalentFriend } from "../../services/api";
+import { getPublicTalentProfile, type PublicTalentProfileData } from "../../services/profileApi";
+import type { TalentFriend } from "../../services/friendsApi";
 import { TalentAvatar } from "./TalentAvatar";
 
 export function TalentContactLink({ userId, profile, showTitle, className, online }: {

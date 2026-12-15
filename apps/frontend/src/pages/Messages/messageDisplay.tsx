@@ -1,5 +1,6 @@
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
-import { talentAvatarUrl, type Conversation, type talentMessaging, type ChatMessage } from "../../services/api";
+import { talentAvatarUrl } from "../../services/profileApi";
+import type { Conversation, talentMessaging, ChatMessage } from "../../services/messagesApi";
 
 export type Participant = Conversation["participant"];
 export type Messaging = typeof talentMessaging & {

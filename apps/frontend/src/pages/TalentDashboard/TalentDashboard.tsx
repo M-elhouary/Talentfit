@@ -2,9 +2,10 @@ import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { talentFrame } from "../../layouts/talentNavigation";
-import { ApiRequestError, authErrorMessage, getTalentDashboard } from "../../services/api";
-import type { TalentDashboardData } from "../../services/api";
-import { NextStep, PreparationOverview, ProfileStatus, TopicProgress } from "./DashboardSections";
+import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
+import { getTalentDashboard, type TalentDashboardData } from "../../services/talentApi";
+import { NextStep, PreparationOverview, ProfileStatus } from "./DashboardSections";
+import TopicProgress from "./TopicProgress";
 import { styles } from "./dashboardStyles";
 
 type DashboardState =
@@ -87,7 +88,7 @@ export default function TalentDashboard({ understoodTopics = [], reviewsSavedLoc
         } else if (error instanceof ApiRequestError && error.status === 403) {
           setState({ status: "forbidden" });
         } else {
-          setState({ status: "error", message: authErrorMessage(error) });
+          setState({ status: "error", message: requestErrorMessage(error) });
         }
       });
 
