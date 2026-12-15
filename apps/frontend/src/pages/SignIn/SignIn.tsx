@@ -5,7 +5,8 @@ import AuthCard from "../../assets/components/AuthCard";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import { authFieldLabel, authPageFrame, field, primaryButton, textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { authErrorMessage, signIn } from "../../services/api";
+import { requestErrorMessage } from "../../services/apiClient";
+import { signIn } from "../../services/authApi";
 
 export default function SignIn() {
   const navigate = useNavigate();
@@ -25,7 +26,7 @@ export default function SignIn() {
       });
       navigate(user.role === "TALENT" ? talentRoutes.dashboard : "/", { replace: true });
     } catch (requestError) {
-      setError(authErrorMessage(requestError));
+      setError(requestErrorMessage(requestError));
     } finally {
       setSubmitting(false);
     }
