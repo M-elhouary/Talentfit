@@ -13,12 +13,12 @@ import PublicTalentProfile from "../pages/PublicTalentProfile/PublicTalentProfil
 import Settings from "../pages/Settings/Settings";
 import TalentProfile from "../pages/TalentProfile/TalentProfile";
 import TopicTraining from "../pages/TopicTraining/TopicTraining";
-import { authErrorMessage, getInterviewTopics, getSession, getTalentProfile, signOut } from "../services/api";
+import { getInterviewTopics } from "../services/interviewApi";
+import { getTalentProfile } from "../services/profileApi";
 import { useChatConnection } from "../services/useChatConnection";
 import { publicTalentId, talentFrame, talentPath, talentRoutes, trainingTopicId } from "./talentNavigation";
 import Navbar from "./Navbar";
-
-type SessionState = { status: "loading" | "signed-out" } | { status: "ready"; email: string; id: string } | { status: "forbidden" } | { status: "error"; message: string };
+import { useTalentSession } from "./useTalentSession";
 
 function getUnderstoodTopics(userId: string): string[] {
   try {
@@ -33,66 +33,21 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const location = useLocation();
   const navigate = useNavigate();
   const search = new URLSearchParams(location.search);
-  const [session, setSession] = useState<SessionState>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>();
   const [localReviews, setLocalReviews] = useState<string[]>([]);
   const [dashboardReviews, setDashboardReviews] = useState<string[] | null>(null);
   const [friendshipVersion, setFriendshipVersion] = useState(0);
   const refreshFriendships = useCallback(() => setFriendshipVersion((version) => version + 1), []);
   const pathname = talentPath(location.pathname);
+  const loadLocalReviews = useCallback((id: string) => setLocalReviews(getUnderstoodTopics(id)), []);
+  const { session, userId, handleSignOut, signingOut, signOutError, closeSession, retrySession } =
+    useTalentSession(pathname === talentRoutes.settings, loadLocalReviews);
   const chatLayout = pathname === talentRoutes.messages && session.status === "ready";
   const publicId = publicTalentId(pathname);
   const topicId = trainingTopicId(pathname);
   const legacyQuiz = search.get("topic");
   const role = search.get("role");
-  const userId = session.status === "ready" ? session.id : null;
   const chat = useChatConnection(userId, friendshipVersion);
-  useEffect(() => {
-    const controller = new AbortController();
-    getSession(controller.signal).then((user) => {
-      if (controller.signal.aborted) return;
-      if (!user) setSession({ status: "signed-out" });
-      else if (user.role === "TALENT") {
-        setLocalReviews(getUnderstoodTopics(user.id));
-        setSession({ status: "ready", email: user.email, id: user.id });
-      }
-      else setSession({ status: "forbidden" });
-    }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setSession({ status: "error", message: authErrorMessage(error) });
-    });
-    return () => controller.abort();
-  }, [attempt]);
-
-  useEffect(() => {
-    if (!userId || pathname !== talentRoutes.settings) return;
-    let request: AbortController | undefined;
-
-    function refreshAccountEmail() {
-      request?.abort();
-      const controller = new AbortController();
-      request = controller;
-
-      void getSession(controller.signal).then((user) => {
-        if (!user || user.id !== userId || controller.signal.aborted) return;
-        setSession((current) => current.status === "ready" && current.id === user.id && current.email !== user.email
-          ? { ...current, email: user.email }
-          : current);
-      }).catch(() => {
-        // Keep the last known address available if the session refresh fails.
-      });
-    }
-
-    refreshAccountEmail();
-    window.addEventListener("focus", refreshAccountEmail);
-    return () => {
-      request?.abort();
-      window.removeEventListener("focus", refreshAccountEmail);
-    };
-  }, [pathname, userId]);
-
   useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();
@@ -103,18 +58,6 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     });
     return () => controller.abort();
   }, [userId]);
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    setSignOutError("");
-    try {
-      await signOut();
-      setSession({ status: "signed-out" });
-    } catch (error) {
-      setSignOutError(authErrorMessage(error));
-      setSigningOut(false);
-    }
-  }
 
   useEffect(() => {
     if (!userId || pathname !== talentRoutes.dashboard) return;
@@ -133,11 +76,6 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     if (understood) reviewed.push(id);
     localStorage.setItem(`talentfit-understood-${userId}`, JSON.stringify(reviewed));
     setLocalReviews(reviewed);
-  }
-
-  function retrySession() {
-    setSession({ status: "loading" });
-    setAttempt((value) => value + 1);
   }
 
   function returnFromPublicProfile() {
@@ -196,7 +134,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
                 onSignOut={handleSignOut}
                 signingOut={signingOut}
                 signOutError={signOutError}
-                onAccountClosed={() => setSession({ status: "signed-out" })}
+                onAccountClosed={closeSession}
               />
             )}
             {publicId && (
