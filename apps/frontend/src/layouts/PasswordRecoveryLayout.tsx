@@ -1,5 +1,4 @@
 import { BrandLink } from "../assets/components/BrandLink";
-import { LegalFooter } from "../assets/components/LegalLinks";
 import ThemeButton from "../assets/components/ThemeButton";
 import { navbarFrame, stickyNavbar } from "../assets/components/ui";
 import ForgotPassword from "../pages/Home/ForgotPassword/ForgotPassword";
@@ -26,7 +25,6 @@ export default function PasswordRecoveryLayout({ isResetPage, search, onToggleTh
           ? <ForgotPassword requestLink={requestPasswordReset} />
           : <ResetPassword key={search} reset={resetPassword} />}
       </div>
-      <LegalFooter />
     </div>
   );
 }

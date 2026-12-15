@@ -1,6 +1,6 @@
 import { Link, Navigate, useLocation } from "react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LegalFooter, LegalLinks } from "../assets/components/LegalLinks";
+import { LegalLinks } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
 import { navbarCurrent, navbarFrame, primaryButton, secondaryButton, stickyNavbar } from "../assets/components/ui";
@@ -153,9 +153,9 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
 
       {content}
 
-      {isHome ? (
+      {isHome && (
         <HomeFooter />
-      ) : <LegalFooter />}
+      )}
     </div>
   );
 }
