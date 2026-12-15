@@ -95,8 +95,6 @@ services:
       - ./apps/backend/.env
     init: true
     depends_on:
-      log-init:
-        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
