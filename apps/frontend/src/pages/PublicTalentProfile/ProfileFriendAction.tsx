@@ -5,11 +5,15 @@ import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { acceptTalentFriendRequest, dismissTalentFriendRequest, getTalentFriendRequests, getTalentFriends, removeTalentFriend, sendTalentFriendRequest } from "../../services/friendsApi";
 import { requestErrorMessage } from "../../services/apiClient";
+import { useNavigate } from "react-router";
+import { talentMessaging } from "../../services/messagesApi";
 
 type FriendState =
   | { status: "loading" | "available" | "friends" }
   | { status: "error"; message: string }
   | { status: "incoming" | "outgoing"; requestId: string };
+
+
 
 export default function ProfileFriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
   talentId: string;
@@ -93,6 +97,25 @@ export default function ProfileFriendAction({ talentId, friendshipVersion, onFri
   const Icon = connection.status === "outgoing" || connection.status === "friends" ? UserRoundX : UserRoundPlus;
   const error = connection.status === "error" ? connection.message : actionError;
 
+  const navigate = useNavigate();
+  const [openingChat, setOpeningChat] = useState(false);
+
+  async function openConversation() {
+    if(openingChat) return;
+
+    setOpeningChat(true);
+    setActionError("");
+
+    try{
+      const conversation = await talentMessaging.start(talentId);
+
+      navigate(`${talentRoutes.messages}?conversation=${conversation.id}&focus=1`);
+    }
+    catch (error){
+      setActionError(requestErrorMessage(error));
+    }
+  }
+
   return (
     <div className="space-y-1" aria-busy={submitting || connection.status === "loading"}>
       {connection.status === "incoming" ? (
@@ -109,9 +132,13 @@ export default function ProfileFriendAction({ talentId, friendshipVersion, onFri
             {label}
           </button>
           {connection.status === "friends" && !submitting && (
-            <Link to={`${talentRoutes.messages}?${new URLSearchParams({ participant: talentId })}`} className={primaryButton}>
-              <MessageSquare size={16} aria-hidden="true" /> Message
-            </Link>
+            <button 
+              type="button" 
+              className={primaryButton} 
+              onClick={openConversation} 
+              disabled={openingChat}>
+                {openingChat ? "Opening..." : "Message"}
+            </button>
           )}
         </div>
       )}
