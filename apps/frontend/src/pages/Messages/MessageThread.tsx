@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { canvasField, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { ApiRequestError, authErrorMessage, type ChatMessage as Message, type Conversation } from "../../services/api";
+import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
+import type { ChatMessage as Message, Conversation } from "../../services/messagesApi";
 import { displayTime, ParticipantAvatar, type Messaging } from "./messageDisplay";
 import { messageStyles as styles } from "./messageStyles";
 import PresenceStatus from "./PresenceStatus";
@@ -71,7 +72,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
         setLoadingOlder(false);
         setAccessLost(true);
       }
-      setError(authErrorMessage(err));
+      setError(requestErrorMessage(err));
     });
     return () => controller.abort();
   }, [conversation.id, messaging, attempt, update, onPeerRead]);
@@ -117,7 +118,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
       onPeerRead(conversation.id, result.peerReadAt);
       setNextCursor(result.nextCursor);
     } catch (err) {
-      if (!controller.signal.aborted) setError(authErrorMessage(err));
+      if (!controller.signal.aborted) setError(requestErrorMessage(err));
     } finally {
       olderRequest.current = null;
       if (!controller.signal.aborted) setLoadingOlder(false);
@@ -136,7 +137,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
       onSent(conversation.id, message);
       setDraft("");
     } catch (err) {
-      setError(authErrorMessage(err));
+      setError(requestErrorMessage(err));
     } finally {
       setSending(false);
     }
@@ -151,7 +152,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
       setMessages((previous) => mergeMessages(previous ?? [], [message]));
       onSent(conversation.id, message);
     } catch (err) {
-      setError(authErrorMessage(err));
+      setError(requestErrorMessage(err));
     } finally {
       setSending(false);
     }
