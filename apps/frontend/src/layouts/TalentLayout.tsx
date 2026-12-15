@@ -6,7 +6,7 @@ import type { Theme } from "../assets/components/ThemeButton";
 import { navbarFrame, secondaryButton, stickyNavbar } from "../assets/components/ui";
 import TalentDashboard from "../pages/TalentDashboard/TalentDashboard";
 import TalentDirectory from "../pages/TalentDirectory/TalentDirectory";
-import { TalentInterview } from "../pages/TalentDashboard/TalentWorkPages";
+import LegacyPracticeQuiz from "../pages/InterviewPreparation/LegacyPracticeQuiz";
 import InterviewPreparation from "../pages/InterviewPreparation/InterviewPreparation";
 import Messages from "../pages/Messages/Messages";
 import PublicTalentProfile from "../pages/PublicTalentProfile/PublicTalentProfile";
@@ -123,7 +123,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
               />
             )}
             {pathname === talentRoutes.directory && <TalentDirectory />}
-            {pathname === talentRoutes.interview && (legacyQuiz ? <TalentInterview key={legacyQuiz} topicId={legacyQuiz} /> : (
+            {pathname === talentRoutes.interview && (legacyQuiz ? <LegacyPracticeQuiz key={legacyQuiz} topicId={legacyQuiz} /> : (
               <InterviewPreparation key={location.search} initialRole={role} localReviews={localReviews} onLocalReview={saveLocalReview} />
             ))}
             {pathname === talentRoutes.settings && (

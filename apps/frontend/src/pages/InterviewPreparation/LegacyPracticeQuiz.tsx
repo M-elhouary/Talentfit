@@ -1,50 +1,50 @@
 import { Link, useNavigate, type NavigateFunction } from "react-router";
-import { ArrowRight, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import { Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { card, primaryButton, secondaryButton, textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { ApiRequestError, authErrorMessage, getPracticeQuestions, getTalentDashboard, submitPractice } from "../../services/api";
-import type { PracticeQuestions, PracticeResult } from "../../services/api";
+import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
+import { getPracticeQuestions, submitPractice, type PracticeQuestions, type PracticeResult } from "../../services/interviewApi";
 
 const formPanel = `${card} space-y-5 p-5 sm:p-6`;
 
 function errorMessage(error: unknown, navigate: NavigateFunction) {
   if (error instanceof ApiRequestError && error.status === 401) navigate("/sign-in", { replace: true });
-  return authErrorMessage(error);
+  return requestErrorMessage(error);
 }
 
-function TalentResource<T>({ load, title, children }: {
-  load: (signal: AbortSignal) => Promise<T>;
-  title: string;
-  children: (data: T) => ReactNode;
-}) {
+export default function LegacyPracticeQuiz({ topicId }: { topicId: string }) {
   const navigate = useNavigate();
-  const [state, setState] = useState<{ data: T } | { error: string } | null>(null);
+  const [state, setState] = useState<{ data: PracticeQuestions } | { error: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    load(controller.signal).then((data) => {
+    getPracticeQuestions(topicId, controller.signal).then((data) => {
       if (!controller.signal.aborted) setState({ data });
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setState({ error: errorMessage(error, navigate) });
     });
     return () => controller.abort();
-  }, [load, attempt]);
+  }, [topicId, attempt, navigate]);
+
+  function retryQuestions() {
+    setState(null);
+    setAttempt((value) => value + 1);
+  }
 
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-8 sm:py-8" tabIndex={-1}>
-      <h1 className="text-headline">{title}</h1>
-      {state === null ? <p role="status" className="text-muted">Loading…</p> : "error" in state ? (
+      <h1 className="text-headline">Interview preparation</h1>
+      {state === null && <p role="status" className="text-muted">Loading…</p>}
+      {state && "error" in state && (
         <div className={formPanel}>
           <p role="alert">{state.error}</p>
-          <button type="button" className={secondaryButton} onClick={() => {
-            setState(null);
-            setAttempt((value) => value + 1);
-          }}>Try again</button>
+          <button type="button" className={secondaryButton} onClick={retryQuestions}>Try again</button>
         </div>
-      ) : children(state.data)}
+      )}
+      {state && "data" in state && <PracticeForm topicId={topicId} practice={state.data} />}
     </main>
   );
 }
@@ -121,31 +121,5 @@ function PracticeForm({ topicId, practice }: { topicId: string; practice: Practi
         </form>
       )}
     </div>
-  );
-}
-
-function PracticeTopic({ topicId }: { topicId: string }) {
-  const load = useCallback((signal: AbortSignal) => getPracticeQuestions(topicId, signal), [topicId]);
-  return <TalentResource title="Interview preparation" load={load}>{(practice) => <PracticeForm topicId={topicId} practice={practice} />}</TalentResource>;
-}
-
-export function TalentInterview({ topicId }: { topicId: string | null }) {
-  if (topicId) return <PracticeTopic topicId={topicId} />;
-
-  return (
-    <TalentResource title="Interview preparation" load={getTalentDashboard}>
-      {({ topics }) => (
-        <ul className={`${card} divide-y divide-line`}>
-          {topics.map(({ id, name, description, progress }) => (
-            <li key={id}>
-              <Link to={`${talentRoutes.interview}?topic=${encodeURIComponent(id)}`} className="flex min-w-0 items-center justify-between gap-3 p-4 hover:bg-inset sm:px-6">
-                <div><h2 className="font-semibold">{name}</h2><p className="mt-1 text-sm text-muted">{description}</p></div>
-                <span className="flex shrink-0 items-center gap-3 font-mono text-xs">{progress}% <ArrowRight size={16} aria-hidden="true" /></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </TalentResource>
   );
 }
