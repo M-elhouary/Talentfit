@@ -2,7 +2,7 @@ import { ArrowLeft, Check, CircleCheck, LoaderCircle, Lock, TriangleAlert } from
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { compactFormLabel, primaryFormAction } from "../../assets/components/ui";
-import { recoveryStyles } from "../ForgotPassword/recoveryStyles";
+import { recoveryStyles } from "../../layouts/recoveryStyles";
 
 export default function ResetPassword({ reset }: { reset: (token: string, password: string) => Promise<"updated" | "invalid"> }) {
   const [params] = useSearchParams();
@@ -63,7 +63,7 @@ export default function ResetPassword({ reset }: { reset: (token: string, passwo
   return (
     <main tabIndex={-1} className={recoveryStyles.card + " relative"}>
       <div className={recoveryStyles.heading}>
-        <span className={`mb-1 grid size-9 place-items-center ${iconStyle}`}><Icon size={20} /></span>
+        <span className={`${recoveryStyles.statusIcon} ${iconStyle}`}><Icon size={20} /></span>
         <h1 className="text-subhead">{heading}</h1>
         <p className="text-sm text-muted">{description}</p>
       </div>
@@ -71,7 +71,7 @@ export default function ResetPassword({ reset }: { reset: (token: string, passwo
       {!invalid && !updated && (
         <>
           {error && <p role="alert" className={recoveryStyles.error}>{error}</p>}
-          <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+          <form noValidate onSubmit={submit} className={recoveryStyles.form}>
             <label className={compactFormLabel}>New password
               <input type="password" autoComplete="new-password" required className={recoveryStyles.field} placeholder="Enter new password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={status === "saving"} />
             </label>
