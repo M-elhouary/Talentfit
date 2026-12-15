@@ -1,5 +1,3 @@
-"""Pydantic request/response models for the AI Gateway. """
-
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class AskRequest(BaseModel):

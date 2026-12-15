@@ -1,8 +1,3 @@
-"""FastAPI entry point for the AI Gateway.
-
-TODO: implement app factory, routes, middleware, and exception handlers.
-"""
-
 from fastapi import FastAPI
 
 app = FastAPI(title="talentfit-ai-gateway")
