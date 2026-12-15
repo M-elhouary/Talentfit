@@ -4,8 +4,8 @@ import { LegalFooter, LegalLinks } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
 import { navbarCurrent, navbarFrame, primaryButton, secondaryButton, stickyNavbar } from "../assets/components/ui";
-import { authErrorMessage, getSession, signOut } from "../services/api";
-import type { AuthUser } from "../services/api";
+import { requestErrorMessage } from "../services/apiClient";
+import { getSession, signOut, type AuthUser } from "../services/authApi";
 import { talentRoutes } from "./talentNavigation";
 import { homeStyles } from "../pages/Home/homeStyles";
 
@@ -18,6 +18,24 @@ const homeSectionLinks = [
   { href: "#how-it-works", label: "How It Works" },
 ];
 const footerHomeLinks = [{ href: "#top", label: "Home" }, ...homeSectionLinks];
+
+function HomeFooter() {
+  return (
+    <footer className={`${homeStyles.frame} ${homeStyles.theme} ${homeStyles.fadeFromAccent} ${homeStyles.shortFade} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 text-xs text-muted`}>
+      <div data-home-reveal="pending" className={`${homeStyles.scrollReveal} flex flex-wrap items-center gap-x-4 gap-y-1`}>
+        <BrandLink onClick={() => window.scrollTo(0, 0)} />
+        <p>Technical interview preparation for developers.</p>
+      </div>
+      <div data-home-reveal="pending" className={`${homeStyles.scrollReveal} flex flex-wrap items-center gap-4 text-muted`} style={{ animationDelay: "90ms" }}>
+        <nav aria-label="On this page" className="flex flex-wrap gap-4">
+          {footerHomeLinks.map(({ href, label }) => <a key={href} href={href} className={navigationLink}>{label}</a>)}
+        </nav>
+        <LegalLinks />
+        <p>© {new Date().getFullYear()} TalentFit</p>
+      </div>
+    </footer>
+  );
+}
 
 type PublicLayoutProps = {
   children: ReactNode;
@@ -74,7 +92,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
       await signOut();
       setUser(null);
     } catch (error) {
-      setSignOutError(authErrorMessage(error));
+      setSignOutError(requestErrorMessage(error));
     } finally {
       setSigningOut(false);
     }
@@ -136,19 +154,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
       {content}
 
       {isHome ? (
-        <footer className={`${homeStyles.frame} ${homeStyles.theme} ${homeStyles.fadeFromAccent} ${homeStyles.shortFade} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 text-xs text-muted`}>
-          <div data-home-reveal="pending" className={`${homeStyles.scrollReveal} flex flex-wrap items-center gap-x-4 gap-y-1`}>
-            <BrandLink onClick={() => window.scrollTo(0, 0)} />
-            <p>Technical interview preparation for developers.</p>
-          </div>
-          <div data-home-reveal="pending" className={`${homeStyles.scrollReveal} flex flex-wrap items-center gap-4 text-muted`} style={{ animationDelay: "90ms" }}>
-            <nav aria-label="On this page" className="flex flex-wrap gap-4">
-              {footerHomeLinks.map(({ href, label }) => <a key={href} href={href} className={navigationLink}>{label}</a>)}
-            </nav>
-            <LegalLinks />
-            <p>© {new Date().getFullYear()} TalentFit</p>
-          </div>
-        </footer>
+        <HomeFooter />
       ) : <LegalFooter />}
     </div>
   );

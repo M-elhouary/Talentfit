@@ -1,4 +1,6 @@
-import type { ProfileMediaKind } from "../../services/api";
+import type { ProfileMediaKind } from "../../services/profileApi";
+
+import { parseAvailability } from "./availability";
 
 export const careerPaths = [
   ["FULLSTACK", "Full stack"], ["BACKEND", "Backend"], ["FRONTEND", "Frontend"],
@@ -36,3 +38,25 @@ export function validateMedia(kind: ProfileMediaKind, file: File) {
 
 export type PendingMedia = Partial<Record<ProfileMediaKind, File | null>>;
 export type ResumeStatus = "loading" | "present" | "missing" | "error";
+
+export function readProfileForm(form: HTMLFormElement) {
+  const fields = new FormData(form);
+  const text = (name: string) => String(fields.get(name) ?? "").trim();
+  const skills = text("skills").split(",").map((skill) => skill.trim()).filter(Boolean);
+
+  return {
+    firstName: text("firstName"),
+    lastName: text("lastName"),
+    careerPath: text("careerPath") || null,
+    skills,
+    education: text("education"),
+    bio: text("bio"),
+    title: text("title") || null,
+    location: text("location") || null,
+    experience: text("experience") || null,
+    github: text("github") || null,
+    linkedin: text("linkedin") || null,
+    portfolio: text("portfolio") || null,
+    availability: parseAvailability(text("availability")) || null,
+  };
+}

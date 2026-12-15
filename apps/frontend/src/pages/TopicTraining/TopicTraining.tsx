@@ -1,12 +1,13 @@
 import { Link, useNavigate } from "react-router";
-import { ArrowLeft, Check, MessageCircle, Send, Sparkles, UserRound } from "lucide-react";
+import { ArrowLeft, Check, MessageCircle, Send, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { ApiRequestError, authErrorMessage, getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../../services/api";
-import type { TrainingMessage } from "../../services/api";
+import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
+import { getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../../services/interviewApi";
 import { interviewRoleId, localInterviewRoles } from "../InterviewPreparation/interviewTopics";
+import TrainingMessageBubble from "./TrainingMessageBubble";
 import { trainingStyles as styles } from "./trainingStyles";
 
 type Props = {
@@ -17,55 +18,12 @@ type Props = {
   onLocalReview: (id: string, understood: boolean) => void;
 };
 type Training = Awaited<ReturnType<typeof getTopicTraining>>;
-const bubble = styles.bubble;
-const avatarStyle = "grid size-8 shrink-0 place-items-center rounded-full";
 const prompts = [
   "Explain the key concepts",
   "Give me a practical example",
   "Ask me an interview question",
   "Review and give feedback on my answer",
 ];
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-
-function MessageBubble({ message, avatar }: { message: TrainingMessage; avatar?: string | null }) {
-  const fromTalent = message.author === "talent";
-  return (
-    <div className={`flex items-start gap-2 ${fromTalent ? "justify-end" : ""}`}>
-      {!fromTalent && <span className={`${avatarStyle} bg-accent-tint text-on-accent-tint`}><Sparkles size={16} aria-hidden="true" /></span>}
-      <div className={`${bubble} ${fromTalent ? styles.talentBubble : styles.mentorBubble}`}>
-        <div className="flex items-center justify-between gap-4 text-xs">
-          <span className="font-medium">{fromTalent ? "You" : "AI Mentor"}</span>
-          <time dateTime={message.time} className="tabular-nums">{timeFormat.format(new Date(message.time))}</time>
-        </div>
-        {message.grounded === false && <span className="text-xs font-medium text-muted">Unsupported by the knowledge base</span>}
-        {message.text.split("```").map((part, index) => {
-          const isCode = index % 2 === 1;
-          if (isCode) {
-            return (
-              <pre key={index} className="overflow-x-auto rounded-md border border-line bg-canvas p-2 font-mono text-xs text-ink">
-                <code>{part.replace(/^\w*\r?\n/, "").trimEnd()}</code>
-              </pre>
-            );
-          }
-          const paragraph = part.trim();
-          if (!paragraph) return null;
-          return <p key={index} className="text-sm whitespace-pre-wrap wrap-break-word">{paragraph}</p>;
-        })}
-        {Boolean(message.sources?.length) && (
-          <div className="space-y-1 border-t border-line pt-2 text-xs text-muted">
-            <p className="font-semibold">Sources</p>
-            <ul className="list-inside list-disc">
-              {message.sources?.map(({ title, section }) => <li key={JSON.stringify([title, section])}>{title}{section && ` · ${section}`}</li>)}
-            </ul>
-          </div>
-        )}
-      </div>
-      {fromTalent && (avatar
-        ? <img src={avatar} alt="" className={`${avatarStyle} border border-outline object-cover`} />
-        : <span className={`${avatarStyle} border border-outline text-muted`}><UserRound size={16} aria-hidden="true" /></span>)}
-    </div>
-  );
-}
 
 function messageId() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -114,7 +72,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
         return;
       }
       if (err instanceof ApiRequestError && err.status === 401) navigate("/sign-in", { replace: true });
-      else setLoadError(authErrorMessage(err));
+      else setLoadError(requestErrorMessage(err));
     });
     return () => controller.abort();
   }, [topicId, role, retry, navigate]);
@@ -142,7 +100,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
       setDraft((current) => current.trim() === question ? "" : current);
       pending.current = null;
     } catch (err) {
-      setSendError(authErrorMessage(err));
+      setSendError(requestErrorMessage(err));
     } finally {
       sendingNow.current = false;
       setSending(false);
@@ -162,7 +120,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
       const { understood } = await setTopicUnderstood(topicId, !training.understood);
       setTraining((current) => current && { ...current, understood });
     } catch (err) {
-      setStatusError(authErrorMessage(err));
+      setStatusError(requestErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -258,7 +216,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
                 <p className="mt-1 text-sm leading-relaxed text-muted">Ask a question about {training.topic.name}, request a practical example, or use one of the suggestions above to begin.</p>
               </div>
             )}
-            {training.messages.map((message) => <MessageBubble key={message.id} message={message} avatar={avatar} />)}
+            {training.messages.map((message) => <TrainingMessageBubble key={message.id} message={message} avatar={avatar} />)}
             {sending && <p role="status" className="text-sm text-muted">AI Mentor is responding…</p>}
             {sendError && <div className="space-y-2">
               <p role="alert" className="text-sm text-error">{sendError}</p>

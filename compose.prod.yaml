@@ -94,7 +94,7 @@ services:
     env_file:
       - ./apps/backend/.env
     init: true
-    depends_on: 
+    depends_on:
       db:
         condition: service_healthy
       redis:

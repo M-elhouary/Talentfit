@@ -1,14 +1,15 @@
 import { Mail, MessageSquare, Search, UserPlus, Users } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
-import { authErrorMessage, talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/api";
+import { useSearchParams } from "react-router";
+import { requestErrorMessage } from "../../services/apiClient";
+import { talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/messagesApi";
 import { primaryFormAction, secondaryButton, secondaryFormAction } from "../../assets/components/ui";
-import { talentRoutes } from "../../layouts/talentNavigation";
 import type { ChatConnection, ChatEvent } from "../../services/useChatConnection";
 import FriendsPanel from "./FriendsPanel";
 import FriendRequests from "../TalentDirectory/FriendRequests";
 import MessageThread from "./MessageThread";
-import { displayTime, ParticipantAvatar, type Messaging, type Participant } from "./messageDisplay";
+import ConversationRow from "./ConversationRow";
+import { ParticipantAvatar, type Messaging, type Participant } from "./messageDisplay";
 import { messageStyles as styles } from "./messageStyles";
 
 export type { Messaging } from "./messageDisplay";
@@ -95,7 +96,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
         setLoadedPages(pages);
         setListError("");
       } catch (err) {
-        if (!controller.signal.aborted) setListError(authErrorMessage(err));
+        if (!controller.signal.aborted) setListError(requestErrorMessage(err));
       } finally {
         if (!controller.signal.aborted) setLoadingList(false);
       }
@@ -152,10 +153,20 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
       setSidebar("conversations");
       selectConversation(conversation.id);
     } catch (err) {
-      setStartError(authErrorMessage(err));
+      setStartError(requestErrorMessage(err));
     } finally {
       setStarting(false);
     }
+  }
+
+  function returnToInbox() {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("conversation");
+      next.delete("participant");
+      return next;
+    });
+    setSidebar("conversations");
   }
 
   function renderConversations() {
@@ -185,21 +196,8 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     return (
       <div className={styles.list}>
         {filtered.map((item) => (
-          <div key={item.id} className={`${styles.listRow} ${active?.id === item.id ? styles.listRowActive : ""}`}>
-            <button type="button" aria-label={`Open conversation with ${item.participant.name}`} aria-pressed={active?.id === item.id}
-              onClick={() => selectConversation(item.id)} className="absolute inset-0 z-10 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" />
-            <ParticipantAvatar person={item.participant} online={onlineUsers?.has(item.participant.id)} />
-            <div className="min-w-0 grow">
-              <div className="flex items-center justify-between gap-1">
-                <Link to={talentRoutes.publicProfile(item.participant.id)} state={{ fromTalent: true }}
-                  className={`relative z-20 rounded-sm focus-visible:outline-2 focus-visible:outline-primary ${styles.conversationName}`}>
-                  {item.participant.name}
-                </Link>
-                <span className={styles.conversationTime}>{displayTime(item.time)}</span>
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-2"><p className={styles.preview}>{item.preview}</p>{item.unread && <span aria-label="Unread message" className="size-2 shrink-0 rounded-full bg-primary" />}</div>
-            </div>
-          </div>
+          <ConversationRow key={item.id} item={item} active={active?.id === item.id}
+            online={onlineUsers?.has(item.participant.id)} onSelect={selectConversation} />
         ))}
         {nextCursor && <div className="p-3">
           <button type="button" className={secondaryButton} disabled={loadingList}
@@ -294,15 +292,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
             onRead={markConversationRead}
             onPeerRead={updateReadTime}
             onSent={updatePreview}
-            onBack={() => {
-              setParams((current) => {
-                const next = new URLSearchParams(current);
-                next.delete("conversation");
-                next.delete("participant");
-                return next;
-              });
-              setSidebar("conversations");
-            }} /> : (
+            onBack={returnToInbox} /> : (
             <div className={styles.blankState}>
               <span className={styles.blankIcon}><MessageSquare size={20} aria-hidden="true" /></span>
               <h2 className="text-title">{requestedId && !loadingList && !listError ? "Conversation unavailable" : "Your next conversation starts here"}</h2>

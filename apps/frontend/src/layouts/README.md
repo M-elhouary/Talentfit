@@ -4,4 +4,4 @@
 
 `BrowserRouter` in `main.tsx` enables client-side links. `App.tsx` selects the public or Talent layout from the current location. Talent routes share one authenticated layout and navbar. Search Talent opens `/talent/directory`, which loads matching profiles from `GET /api/v1/talent/directory`.
 
-`App.tsx` owns Light, Dark, and System settings. The same setter is passed to Settings, and the `talentfit-theme` key preserves the choice across routes and refreshes.
+`App.tsx` runs `useTheme` and passes its setter to Settings. The hook handles Light, Dark, and System settings and saves the choice under `talentfit-theme` across routes and refreshes.

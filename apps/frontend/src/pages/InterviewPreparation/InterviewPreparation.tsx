@@ -1,10 +1,12 @@
 import { secondaryFormAction } from "../../assets/components/ui";
 import { Link, useNavigate } from "react-router";
-import { CheckCircle2, Circle, Database, Layers, PanelsTopLeft, Server, Sparkles } from "lucide-react";
+import { CheckCircle2, Database, Layers, PanelsTopLeft, Server, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { talentFrame, talentRoutes } from "../../layouts/talentNavigation";
-import { ApiRequestError, authErrorMessage, getInterviewTopics, getTalentDashboard, setTopicUnderstood } from "../../services/api";
-import type { InterviewRole, InterviewTopic, TalentDashboardData } from "../../services/api";
+import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
+import { getInterviewTopics, setTopicUnderstood, type InterviewRole } from "../../services/interviewApi";
+import { getTalentDashboard, type TalentDashboardData } from "../../services/talentApi";
+import InterviewTopicRow from "./InterviewTopicRow";
 import { interviewStyles as styles } from "./interviewStyles";
 import { interviewRoleId, localInterviewRoles } from "./interviewTopics";
 
@@ -43,55 +45,6 @@ function RoleSelector({ roles, selectedRole, loading, isReviewed, onSelect }: {
   );
 }
 
-function TopicRow({ topic, role, reviewed, practiceScore, updatingReview, onToggle }: {
-  topic: InterviewTopic;
-  role: string;
-  reviewed: boolean;
-  practiceScore: number | null;
-  updatingReview: boolean;
-  onToggle: (topicId: string) => void;
-}) {
-  const ReviewIcon = reviewed ? CheckCircle2 : Circle;
-  const statusLabel = reviewed
-    ? "Reviewed"
-    : practiceScore === null
-      ? "Not Started"
-      : practiceScore === 100
-        ? "Practiced"
-        : "In Progress";
-
-  return (
-    <article className={styles.topicRow}>
-      <div className="min-w-0 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="min-w-0 text-base font-semibold tracking-tight wrap-anywhere">{topic.name}</h3>
-          <span className={`${styles.badge} ${reviewed ? styles.reviewed : styles.pending}`}>
-            {statusLabel}
-          </span>
-          {practiceScore !== null && (
-            <span className="font-mono text-xs text-muted">Legacy check: {practiceScore}%</span>
-          )}
-        </div>
-        <p className={styles.description}>{topic.description}</p>
-        <button type="button" aria-pressed={reviewed} disabled={updatingReview} onClick={() => onToggle(topic.id)} className={styles.reviewAction}>
-          <ReviewIcon size={16} aria-hidden="true" className="shrink-0" />
-          {reviewed ? "Reviewed (click to clear)" : "Mark as reviewed"}
-        </button>
-      </div>
-      <div className="flex min-w-0 flex-wrap gap-2">
-        <Link to={talentRoutes.training(topic.id, role)} aria-label={`Open AI Mentor for ${topic.name}`} className={styles.startTraining}>
-          <Sparkles size={14} aria-hidden="true" /> Open AI Mentor
-        </Link>
-        {topic.hasQuiz && (
-          <Link to={`${talentRoutes.interview}?topic=${encodeURIComponent(topic.id)}`} className={styles.practiceQuiz}>
-            Legacy Quiz
-          </Link>
-        )}
-      </div>
-    </article>
-  );
-}
-
 type Props = {
   initialRole: string | null;
   localReviews: string[];
@@ -126,7 +79,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
         return;
       }
       if (err instanceof ApiRequestError && err.status === 401) navigate("/sign-in", { replace: true });
-      else setLoadError(authErrorMessage(err));
+      else setLoadError(requestErrorMessage(err));
     });
     getTalentDashboard(controller.signal).then((dashboard) => {
       if (!controller.signal.aborted) setData(dashboard);
@@ -158,7 +111,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
       const { understood } = await setTopicUnderstood(id, next);
       setServerReviews((current) => understood ? [...(current ?? []), id] : current?.filter((topic) => topic !== id) ?? []);
     } catch (err) {
-      setStatusError(authErrorMessage(err));
+      setStatusError(requestErrorMessage(err));
     } finally {
       setSavingTopic("");
     }
@@ -237,7 +190,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
             role && topics.length > 0 ? (
               <div className="divide-y divide-line">
                 {topics.map((topic) => (
-                  <TopicRow
+                  <InterviewTopicRow
                     key={topic.id}
                     topic={topic}
                     role={role}
