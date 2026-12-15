@@ -290,7 +290,8 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
             onRead={markConversationRead}
             onPeerRead={updateReadTime}
             onSent={updatePreview}
-            onBack={returnToInbox} /> : (
+            onBack={returnToInbox} 
+            autoFocusComposer={params.get("focus") === "1"} /> : (
             <div className={styles.blankState}>
               <span className={styles.blankIcon}><MessageSquare size={20} aria-hidden="true" /></span>
               <h2 className="text-title">{requestedId && !loadingList && !listError ? "Conversation unavailable" : "Your next conversation starts here"}</h2>
