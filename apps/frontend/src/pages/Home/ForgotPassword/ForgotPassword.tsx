@@ -1,8 +1,8 @@
 import { ArrowLeft, KeyRound, LoaderCircle, MailCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { compactFormLabel, primaryFormAction } from "../../assets/components/ui";
-import { recoveryStyles } from "./recoveryStyles";
+import { compactFormLabel, primaryFormAction } from "../../../assets/components/ui";
+import { recoveryStyles } from "../../../layouts/recoveryStyles";
 
 export default function ForgotPassword({ requestLink }: { requestLink: (email: string) => Promise<void> }) {
   const [email, setEmail] = useState("");
@@ -38,7 +38,7 @@ export default function ForgotPassword({ requestLink }: { requestLink: (email: s
   return (
     <main tabIndex={-1} className={recoveryStyles.card}>
       <div className={recoveryStyles.heading}>
-        <span className={`mb-1 grid size-9 place-items-center ${sent ? "rounded-full bg-success-tint text-on-success-tint" : "rounded-md bg-primary-tint text-on-primary-tint"}`}>
+        <span className={`${recoveryStyles.statusIcon} ${sent ? "rounded-full bg-success-tint text-on-success-tint" : "rounded-md bg-primary-tint text-on-primary-tint"}`}>
           {sent ? <MailCheck size={20} /> : <KeyRound size={20} />}
         </span>
         <h1 className="text-subhead">{sent ? "Check your inbox" : "Forgot password?"}</h1>
@@ -51,7 +51,7 @@ export default function ForgotPassword({ requestLink }: { requestLink: (email: s
       ) : (
         <>
           {error && <p role="alert" className={recoveryStyles.error}>{error}</p>}
-          <form noValidate className="flex flex-col gap-4" onSubmit={submit}>
+          <form noValidate className={recoveryStyles.form} onSubmit={submit}>
             <label className={compactFormLabel}>Email address
               <input type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={recoveryStyles.field} placeholder="alex@example.dev" disabled={sending} />
             </label>

@@ -2,7 +2,7 @@ import { BrandLink } from "../assets/components/BrandLink";
 import { LegalFooter } from "../assets/components/LegalLinks";
 import ThemeButton from "../assets/components/ThemeButton";
 import { navbarFrame, stickyNavbar } from "../assets/components/ui";
-import ForgotPassword from "../pages/ForgotPassword/ForgotPassword";
+import ForgotPassword from "../pages/Home/ForgotPassword/ForgotPassword";
 import ResetPassword from "../pages/ResetPassword/ResetPassword";
 import { requestPasswordReset, resetPassword } from "../services/authApi";
 
