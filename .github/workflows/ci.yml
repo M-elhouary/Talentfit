@@ -45,7 +45,7 @@ jobs:
           echo "$RUNNER_TEMP/alertmanager-${VERSION}.linux-amd64" >> "$GITHUB_PATH"
 
 
-      - name: Install dependencies
+      - name: Install dependencie
         run: npm ci --include=dev
 
       - name: Generate Prisma client
