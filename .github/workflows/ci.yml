@@ -9,6 +9,70 @@ permissions:
   contents: read
 
 jobs:
+  code-checks:
+    name: Code checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+
+      - name: install promtool
+        run: |
+          VERSION=3.16.0
+          ARCHIVE="prometheus-${VERSION}.linux-amd64.tar.gz"
+          curl -fsSL "https://github.com/prometheus/prometheus/releases/download/v${VERSION}/${ARCHIVE}" \
+            -o "$RUNNER_TEMP/$ARCHIVE"
+          tar -xzf "$RUNNER_TEMP/$ARCHIVE" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/prometheus-${VERSION}.linux-amd64" >> "$GITHUB_PATH"
+
+
+      - name: Install amtool
+        run: |
+          VERSION=0.35.1
+          ARCHIVE="alertmanager-${VERSION}.linux-amd64.tar.gz"
+          curl -fsSL \
+            "https://github.com/prometheus/alertmanager/releases/download/v${VERSION}/${ARCHIVE}" \
+            -o "$RUNNER_TEMP/$ARCHIVE"
+          tar -xzf "$RUNNER_TEMP/$ARCHIVE" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/alertmanager-${VERSION}.linux-amd64" >> "$GITHUB_PATH"
+
+
+      - name: Install dependencie
+        run: npm ci --include=dev
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate --workspace=apps/backend
+
+      - name: Check API types
+        run: npm run typecheck --workspace=apps/backend
+
+      - name: Check frontend types
+        run: npm run typecheck --workspace=apps/frontend
+
+      - name: Build API
+        run: npm run build --workspace=apps/backend
+
+      - name: Build frontend
+        run: npm run build --workspace=apps/frontend
+
+
+      - name: check Prometheus conf
+        run : promtool  check config infrastructure/monitoring/prometheus/prometheus-conf.yml
+
+      - name: check Prometheus  rules
+        run : promtool  check rules infrastructure/monitoring/prometheus/rules/*.yml
+      - name: Check Alertmanager config
+        run: amtool check-config infrastructure/monitoring/prometheus/alertmanager.yml
+
+        
   ai-tests:
     name: AI tests
     runs-on: ubuntu-latest

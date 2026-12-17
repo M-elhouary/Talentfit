@@ -213,9 +213,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
         <div className="flex min-w-0 items-center gap-3">
           <span className={styles.heroIcon}><MessageSquare size={19} aria-hidden="true" /></span>
           <div className="min-w-0 space-y-0.5">
-            <p className={styles.eyebrow}>TalentFit community</p>
             <h1 className="text-title sm:text-subhead">Messages</h1>
-            <p className={`${styles.muted} hidden sm:block`}>Stay in touch with your Talent connections.</p>
           </div>
         </div>
         <span className={styles.connection}>
@@ -292,7 +290,8 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
             onRead={markConversationRead}
             onPeerRead={updateReadTime}
             onSent={updatePreview}
-            onBack={returnToInbox} /> : (
+            onBack={returnToInbox} 
+            autoFocusComposer={params.get("focus") === "1"} /> : (
             <div className={styles.blankState}>
               <span className={styles.blankIcon}><MessageSquare size={20} aria-hidden="true" /></span>
               <h2 className="text-title">{requestedId && !loadingList && !listError ? "Conversation unavailable" : "Your next conversation starts here"}</h2>

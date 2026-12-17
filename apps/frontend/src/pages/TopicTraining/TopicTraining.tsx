@@ -9,6 +9,8 @@ import { getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../..
 import { interviewRoleId, localInterviewRoles } from "../InterviewPreparation/interviewTopics";
 import TrainingMessageBubble from "./TrainingMessageBubble";
 import { trainingStyles as styles } from "./trainingStyles";
+import lightLogo from "../../assets/talentfit-favicon-light.png";
+import darkLogo from "../../assets/talentfit-favicon-dark.png";
 
 type Props = {
   topicId: string;
@@ -194,7 +196,18 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
           <div className={styles.mentorBar}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className={styles.mentorIdentity}>
-                <span className={styles.mentorIcon}><Sparkles size={17} aria-hidden="true" /></span>
+                <span className="grid size-10 shrink-0 place-items-center">
+                  <img
+                    src={lightLogo}
+                    alt="AI Mentor"
+                    className="size-9 object-contain dark:hidden"
+                  />
+                  <img
+                    src={darkLogo}
+                    alt="AI Mentor"
+                    className="hidden size-9 object-contain dark:block"
+                  />
+                </span>
                 <span><span className="block">AI Mentor</span><span className="mt-0.5 block text-xs font-normal text-muted">Your study partner for {training.topic.name}</span></span>
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-success/20 bg-success-tint px-3 py-1.5 text-xs font-medium text-on-success-tint">
