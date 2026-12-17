@@ -164,7 +164,7 @@ services:
       - talentfit-prometheus-net
 
   db:
-    image: postgres:18-alpine
+    image: pgvector/pgvector:pg18
     container_name: data_base
     command:
       - postgres
