@@ -1,5 +1,12 @@
-
 #!/bin/sh
+# 00-init.sh — application role creation on FIRST initialization only.
+# Owner: Database / Security
+#
+# Executed directly by the official entrypoint against its temporary server
+# when PGDATA is empty (this file must start with the shebang and stay
+# executable for that). On subsequent starts the official entrypoint skips
+# /docker-entrypoint-initdb.d and ../update-app-role.sh applies the same
+# password/grant updates instead — keep the statements in sync.
 
 set -e
 

@@ -173,7 +173,7 @@ The gateway must **never** leak API keys, database credentials, provider interna
 
 - **Health check:** `GET /health` → `{ status: "ok", service: "ai-gateway", ai_service_reachable: bool, redis_reachable: bool }`
 - **Logging:** Structured JSON logs with `request_id`, `user_id`, `route`, `status_code`, `latency_ms`. No secrets.
-- **ELK:** Gateway logs are labeled `talentfit_service=ai-gateway` in Docker Compose so Logstash routes them to `logstash-ai-gateway-*` indices.
+- **ELK:** Docker sends gateway logs with the syslog tag `tf-prod-ai-gateway` so Logstash routes them to `logstash-ai-gateway-*` indices.
 
 ---
 

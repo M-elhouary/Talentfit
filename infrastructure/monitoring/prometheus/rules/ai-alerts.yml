@@ -14,7 +14,7 @@ groups:
           summary: "AI service is down"
           description: "The /health probe on ai-service no longer returns 2xx. AI chat/assistant features are unavailable."
 
-      # 2. AI gateway liveness probe failing
+      # 2. AI gateway or dependency unavailable
       - alert: AiGatewayDown
         expr: |
           app_service_up{service="ai_gateway"} == 0
@@ -23,8 +23,8 @@ groups:
           severity: critical
           layer: ai
         annotations:
-          summary: "AI gateway is down"
-          description: "The /health probe on ai-gateway no longer returns 2xx. AI requests routed through the gateway are failing."
+          summary: "AI gateway is unavailable"
+          description: "Check the gateway /health response and its connections to Redis and ai-service."
 
       # 3. Ollama unreachable — local model inference is down
       - alert: OllamaDown
@@ -38,26 +38,24 @@ groups:
           summary: "Ollama is down"
           description: "Ollama metrics endpoint is unreachable. Local model inference is unavailable."
 
-      # 4. AI requests failing — any 5xx on the AI listener
+      # 4. AI requests failing — 5xx on the public AI route
       # AI traffic is low volume, so any failure in the window is significant.
       - alert: AiHighErrorRate
         expr: |
-          sum(rate(app_http_requests_total{layer="ai", status=~"5.."}[5m])) > 0
+          sum(rate(app_http_requests_total{layer="ai", endpoint="/api/ai/ask", status=~"5.."}[5m])) > 0
         for: 5m
         labels:
           severity: warning
           layer: ai
         annotations:
           summary: "AI requests are failing"
-          description: "The AI service returned 5xx responses in the last 5 minutes. Check ai-service logs and OpenRouter provider status."
+          description: "Requests to /api/ai/ask returned 5xx responses. Check the backend, gateway and AI service logs."
 
       # 5. Slow AI responses — p95 upstream time is high
-      # nginx allows up to 120s per AI call (proxy_read_timeout), so a sustained
-      # p95 above 15s means the model or its provider is degraded.
       - alert: AiHighLatency
         expr: |
           histogram_quantile(0.95,
-            sum(rate(app_http_upstream_duration_seconds_bucket{layer="ai"}[10m])) by (le)
+            sum(rate(app_http_upstream_duration_seconds_bucket{layer="ai", endpoint="/api/ai/ask"}[10m])) by (le)
           ) > 15
         for: 10m
         labels:
@@ -66,15 +64,3 @@ groups:
         annotations:
           summary: "AI responses are slow"
           description: "p95 AI response time is {{ $value | printf \"%.1f\" }}s (threshold 15s). The model provider may be degraded."
-
-      # 6. AI gateway returning 5xx — proxy or routing failure
-      - alert: AiGatewayHighErrorRate
-        expr: |
-          sum(rate(app_http_requests_total{layer="ai", endpoint=~"/v1/.*", status=~"5.."}[5m])) > 0
-        for: 5m
-        labels:
-          severity: warning
-          layer: ai
-        annotations:
-          summary: "AI gateway is returning errors"
-          description: "The AI gateway returned 5xx responses on /v1/* routes in the last 5 minutes. Check ai-gateway logs and upstream connectivity."

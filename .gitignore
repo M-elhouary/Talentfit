@@ -79,3 +79,6 @@ grafana-data/
 /apps/ai-gateway/*.log
 /infrastructure/elk-stack/.runtime/
 /.elk-snapshots/
+.agents
+.aws
+.codex

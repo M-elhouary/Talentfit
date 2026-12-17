@@ -1,11 +1,11 @@
 services:
   frontend:
     logging:
-      driver: local
+      driver: syslog
       options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: tf-prod-frontend
     build:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile
@@ -19,11 +19,8 @@ services:
     depends_on:
       backend:
         condition: service_healthy    
-      ai-gateway:
-        condition: service_healthy
     networks:
       - talentfit-app-net 
-      - talentfit-front-net
     volumes:
       - logstash_nginx_logs:/var/log/nginx
       - nginx_certs:/etc/nginx/certs
@@ -42,15 +39,14 @@ services:
       start_period: 10s
     networks:
       - talentfit-app-net
-      - talentfit-prometheus-net
 
   ai-service:
     logging:
-      driver: local
+      driver: syslog
       options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: tf-prod-ai-service
     build:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
@@ -76,15 +72,14 @@ services:
         condition: service_healthy
     networks:
       - talentfit-app-net 
-      - talentfit-prometheus-net
 
   backend:
     logging:
-      driver: local
+      driver: syslog
       options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: tf-prod-backend
     build:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile
@@ -118,7 +113,6 @@ services:
       - npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma && exec node apps/backend/dist/server.js
     networks:
       - talentfit-app-net
-      - talentfit-prometheus-net
     volumes:
       - backend_uploads:/app/uploads
       - backend_logs:/var/log/talentfit
@@ -131,7 +125,7 @@ services:
       - -c
       - logging_collector=on
       - -c
-      - log_destination=jsonlog
+      - log_destination=stderr
       - -c
       - log_directory=/var/log/postgresql
       - -c
@@ -181,22 +175,22 @@ services:
       - "127.0.0.1:8025:8025"
     networks:
       - talentfit-app-net
-      - talentfit-front-net
 
   redis:
     environment:
       TALENTFIT_LOG_DIR: /var/log/talentfit/streams
-    logging:
-      driver: local
-      options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
+    # No Docker logging driver: Redis writes redis.log to the redis_logs
+    # volume, which Logstash reads as a file (see compose.elk.yml).
     image: redis:7-alpine
     container_name: redis
     labels:
       talentfit_service: redis
-    command: ["redis-server", "--appendonly", "yes"]
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --logfile
+      - /var/log/talentfit/redis.log
     volumes:
       - redis_data:/data
       - redis_logs:/var/log/talentfit
@@ -213,11 +207,11 @@ services:
 
   ai-gateway:
     logging:
-      driver: local
+      driver: syslog
       options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: tf-prod-ai-gateway
     build:
       context: .
       dockerfile: infrastructure/docker/ai-gateway/dockerfile
@@ -252,30 +246,18 @@ services:
       - talentfit-app-net
 
 networks:
-  talentfit-app-net :
+  talentfit-app-net:
     name: talentfit-app-net
-    driver: bridge
     external: true
 
   talentfit-shared-net:
     name: talentfit-shared-net
-    driver: bridge
     external: true
-
-  talentfit-prometheus-net:
-    name: talentfit-prometheus-net
-    driver: bridge
-    external: true
-
-  talentfit-front-net:
-    name: talentfit-front-net
-    driver: bridge
 
 volumes:
   backend_uploads:
   backend_logs:
   postgres_data:
-  frontend_logs:
   redis_data:
   redis_logs:
   ai_service_logs:

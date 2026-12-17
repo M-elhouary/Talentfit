@@ -1,23 +1,35 @@
 # AI Gateway
 
-TalentFit AI Gateway — a thin Python/FastAPI service that sits between the
-Express backend and the existing Python AI service (`ai-service:8000`).
+Express sends questions to the gateway on port 8003. The gateway checks the
+token, limits requests with Redis, and forwards questions to the AI service.
 
-It adds auth validation, per-user rate limiting, request-ID tracing, and
-clean error translation without modifying any existing service.
+## Run locally
 
-## Structure
+From `apps/ai-gateway`, use Python 3.11+ and set these values in `.env`:
 
-- `app/main.py` — FastAPI app, routes, middleware
-- `app/config.py` — Pydantic settings from env vars
-- `app/auth.py` — X-Internal-Token validation
-- `app/rate_limit.py` — Redis-backed rate limiting
-- `app/proxy.py` — httpx client to ai-service:8000/v1/ask
-- `app/errors.py` — Custom exceptions and HTTP mapping
-- `app/logging.py` — Structured JSON logger (no secrets)
-- `app/models.py` — Pydantic request/response models
+- `INTERNAL_TOKEN` must match the secret used by Express. Replace the example value.
+- `REDIS_URL` and `AI_SERVICE_URL` must point to running services.
+  The defaults use Docker hostnames.
 
-## Deployment
+```sh
+python -m pip install -r requirements.txt
+python -m app.main
+```
 
-Added as `ai-gateway` service in `compose.prod.yaml`.
-Nginx routes `/api/ai/` to `http://ai-gateway:8003`.
+## Routes
+
+- `GET /health` reports whether Redis and the AI service are reachable.
+- `POST /v1/ask` requires `X-Internal-Token`, `X-User-Id` and a JSON body.
+
+```json
+{"role":"junior-devops","topic":"linux","question":"How do I check disk usage?"}
+```
+
+Express must get the user ID from the session and keep the token on the server.
+
+## Tests
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```

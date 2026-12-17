@@ -6,7 +6,9 @@ For a team walkthrough, see [How TalentFit logs reach Kibana](../infrastructure/
 
 ## Start
 
-Set STACK_VERSION, ELASTIC_PASSWORD and KIBANA_PASSWORD in the root `.env`. Run `make prod-up` for the complete stack or `make prod-elk-up` for ELK alone.
+Configure the ELK section of the root `.env` using [.env.example](../.env.example). For a new deployment, generate each password and encryption key separately with `openssl rand -hex 32`. Keep these values across restarts and restrict access with `chmod 600 .env`.
+
+When upgrading, copy the existing assignments from `infrastructure/elk-stack/.runtime/writer.env` and `kibana.env` into the matching fields in `.env`. Keep the original Kibana keys so encrypted saved objects remain readable. Run `make prod-up` for the complete stack or `make prod-elk-up` for ELK alone.
 
 Use the full start command when application containers still use the old logging driver. ELK-only commands leave them unchanged.
 
@@ -14,7 +16,6 @@ Open [Kibana](http://localhost:5601) and sign in with your Elasticsearch account
 
 ## Startup scripts
 
-- `prepare.sh` validates the template and creates missing local credentials.
 - `setup.py` prepares empty database log volumes, installs the shared index template and configures the Logstash and Kibana accounts.
 - `kibana-setup.sh` imports the log overview if missing.
 

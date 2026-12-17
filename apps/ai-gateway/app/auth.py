@@ -10,9 +10,8 @@ def authenticate(
     user_id: str | None,
     request_id: str,
 ) -> str:
-    """Validate the internal token and return the trusted user ID."""
 
-    if not internal_token or not settings.internal_token.strip():
+    if not internal_token or settings.internal_token.strip() in ("", "replace-with-strong-secret"):
         raise UnauthorizedError(request_id=request_id)
 
     if not compare_digest(
