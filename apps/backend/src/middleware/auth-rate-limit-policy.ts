@@ -6,7 +6,7 @@ const windowMs = 15 * 60 * 1000;
 export function createAuthRateLimit(store?: Store) {
   return rateLimit({
     windowMs,
-    limit: 1000,
+    limit: 10,
     standardHeaders: true,
     legacyHeaders: false,
     ...(store ? { store } : {}),
