@@ -2,7 +2,6 @@
   "index_patterns": [
     "logstash-nginx-*",
     "logstash-ai-service-*",
-    "logstash-ai-gateway-*",
     "logstash-backend-*",
     "logstash-frontend-*",
     "logstash-postgres-*",

@@ -207,11 +207,7 @@ services:
 
   ai-gateway:
     logging:
-      driver: syslog
-      options:
-        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
-        syslog-format: rfc5424micro
-        tag: tf-prod-ai-gateway
+      driver: local
     build:
       context: .
       dockerfile: infrastructure/docker/ai-gateway/dockerfile
@@ -220,11 +216,6 @@ services:
       talentfit_service: ai-gateway
     env_file:
       - ./apps/ai-gateway/.env
-    environment:
-      TALENTFIT_LOG_DIR: /var/log/talentfit/streams
-      LOG_FILE: /var/log/talentfit/ai-gateway/ai-gateway.log
-    volumes:
-      - ai_gateway_logs:/var/log/talentfit/ai-gateway
     init: true
     restart: unless-stopped
     depends_on:
@@ -261,7 +252,6 @@ volumes:
   redis_data:
   redis_logs:
   ai_service_logs:
-  ai_gateway_logs:
   postgres_logs:
   nginx_certs:
   logstash_nginx_logs:
