@@ -15,7 +15,7 @@ function mergeMessages(previous: Message[], incoming: Message[]) {
   return [...messages.values()].sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
 }
 
-export default function MessageThread({ conversation, messaging, update, liveMessages, lastReadAt, online, onSent, onRead, onPeerRead, onBack }: {
+export default function MessageThread({ conversation, messaging, update, liveMessages, lastReadAt, online, onSent, onRead, onPeerRead, onBack, autoFocusComposer }: {
   conversation: Conversation;
   messaging: Messaging;
   update: number;
@@ -26,6 +26,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
   onRead: (id: string) => void;
   onPeerRead: (id: string, readAt: string | null) => void;
   onBack: () => void;
+  autoFocusComposer?: boolean;
 }) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [draft, setDraft] = useState("");
@@ -39,6 +40,15 @@ export default function MessageThread({ conversation, messaging, update, liveMes
   const olderRequest = useRef<AbortController | null>(null);
   const history = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLInputElement>(null);
+  const isReady = messages !== null;
+  useEffect(() => {
+    if(autoFocusComposer && isReady)
+    {
+      composer.current?.focus({
+        preventScroll: true
+      });
+    }
+  }, [autoFocusComposer, isReady]);
   const latestIncomingId = messages?.filter((message) => !message.sent).at(-1)?.id;
   const latestSentId = messages?.filter((message) => message.sent).at(-1)?.id;
   const latestMessageId = messages?.at(-1)?.id;

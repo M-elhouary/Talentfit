@@ -55,6 +55,11 @@ echo "Granting permissions..."
 psql -v ON_ERROR_STOP=1 \
     --username "$POSTGRES_USER" \
     --dbname "$POSTGRES_DB" <<EOF
+-- pgvector for the RAG tables. Prisma migrations run as the non-superuser
+-- application role, which cannot create extensions, so the superuser
+-- installs it up front (no-op when already present).
+CREATE EXTENSION IF NOT EXISTS vector;
+
 GRANT CONNECT, CREATE, TEMPORARY ON DATABASE "${POSTGRES_DB}" TO "${APP_DB_USER}";
 GRANT USAGE, CREATE ON SCHEMA public TO "${APP_DB_USER}";
 
