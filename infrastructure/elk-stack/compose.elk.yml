@@ -107,6 +107,6 @@ volumes:
   es_snapshots:
   logstash_data:
   kibana_data:
-  logstash_nginx_logs:`
+  logstash_nginx_logs:
   postgres_logs:
   redis_logs:
