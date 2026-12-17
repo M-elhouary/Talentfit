@@ -1,6 +1,7 @@
 import type { CookieOptions, Response } from "express";
 
 const sessionMaxAgeMs = 7 * 24 * 60 * 60 * 1000;
+const legacySessionCookiePath = "/api/v1";
 
 const sessionCookieBaseOptions: CookieOptions = {
   httpOnly: true,
@@ -10,6 +11,7 @@ const sessionCookieBaseOptions: CookieOptions = {
 };
 
 export function setSessionCookie(res: Response, token: string): void {
+  res.clearCookie("sid", { ...sessionCookieBaseOptions, path: legacySessionCookiePath });
   res.cookie("sid", token, { ...sessionCookieBaseOptions, maxAge: sessionMaxAgeMs });
 }
 
@@ -41,4 +43,5 @@ export function getSessionToken(cookieHeader: string | undefined): string | unde
 
 export function clearSessionCookie(res: Response): void {
   res.clearCookie("sid", sessionCookieBaseOptions);
+  res.clearCookie("sid", { ...sessionCookieBaseOptions, path: legacySessionCookiePath });
 }
