@@ -16,7 +16,7 @@ Open [Kibana](http://localhost:5601) and sign in with your Elasticsearch account
 
 The AI gateway uses local Docker logging. Run `docker logs ai_gateway` to inspect it. Logstash drops gateway events. The bundled Kibana dashboards and data view exclude historical gateway indices without deleting them.
 
-Startup preserves existing dashboards. To update an existing installation, export any customizations first. In Kibana under **Stack Management → Saved Objects**, import `infrastructure/elk-stack/kibana/talentfit-log-overview.ndjson` followed by `talentfit-debug.ndjson` with overwrite enabled.
+Startup preserves existing dashboards. To update an existing installation, export any customizations first. In Kibana under **Stack Management → Saved Objects**, import `infrastructure/elk-stack/kibana/talentfit-log-overview.ndjson` with overwrite enabled.
 
 ## Startup scripts
 

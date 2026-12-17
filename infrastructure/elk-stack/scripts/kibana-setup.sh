@@ -14,7 +14,7 @@ if ! error=$(curl --fail --silent --max-time 10 \
   exit 1
 fi
 
-for dashboard in talentfit-log-overview talentfit-debug; do
+for dashboard in talentfit-log-overview; do
   dashboard_export=/exports/$dashboard.ndjson
   # Preserve dashboard edits on subsequent starts.
   status=$(curl -sS --max-time 10 --user "elastic:$ELASTIC_PASSWORD" \

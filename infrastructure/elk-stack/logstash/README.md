@@ -4,7 +4,7 @@
 
 ## Debug a website request
 
-Open [TalentFit · Log debugging](http://127.0.0.1:5601/app/dashboards#/view/talentfit-debug).
+Open [TalentFit Log Overview](http://127.0.0.1:5601/app/dashboards#/view/talentfit-log-overview).
 The dashboard starts with the last hour. Narrow the time range around the
 problem, then use the KQL search bar.
 
