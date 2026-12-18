@@ -79,13 +79,13 @@ function PracticeForm({ topicId, practice }: { topicId: string; practice: Practi
         <h2 className="text-title">{practice.name} · Legacy Practice Check</h2>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={talentRoutes.training(topicId)} className={`${textLink} inline-flex items-center gap-1 text-sm`}>
-            <Sparkles size={14} aria-hidden="true" /> Open AI Mentor
+            <Sparkles size={14} aria-hidden="true" /> Open Atlas
           </Link>
           <Link to={talentRoutes.interview} className={`${textLink} text-sm`}>All topics</Link>
         </div>
       </div>
       <p className="rounded-md border border-line bg-inset/60 px-3 py-2 text-xs text-muted">
-        This legacy quiz uses a fixed set of multiple-choice questions and is kept for existing topic records. For guided study and interactive interview Q&amp;A, use AI Mentor.
+        This legacy quiz uses a fixed set of multiple-choice questions and is kept for existing topic records. For guided study and interactive interview Q&amp;A, use Atlas.
       </p>
       {result ? (
         <div className="space-y-4">

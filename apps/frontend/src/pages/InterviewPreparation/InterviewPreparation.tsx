@@ -11,7 +11,7 @@ import { interviewStyles as styles } from "./interviewStyles";
 import { interviewRoleId, localInterviewRoles } from "./interviewTopics";
 
 const roleIcons = { "junior-devops": Server, backend: Database, frontend: PanelsTopLeft, "full-stack": Layers };
-const workflowSteps = ["1. Choose Topic", "2. Learn with AI Mentor", "3. Practice & Feedback", "4. Track Progress"];
+const workflowSteps = ["1. Choose Topic", "2. Learn with Atlas", "3. Practice & Feedback", "4. Track Progress"];
 
 function RoleSelector({ roles, selectedRole, loading, isReviewed, onSelect }: {
   roles: InterviewRole[];
@@ -145,7 +145,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
         <div className="min-w-0 space-y-2">
           <h1 className="text-headline">Interview Preparation</h1>
           <p className={styles.description}>
-            Choose a role and open a topic in AI Mentor to learn concepts, practice interview questions, and review feedback.
+            Choose a role and open a topic in Atlas to learn concepts, practice interview questions, and review feedback.
           </p>
           <ol aria-label="Preparation flow" className="flex flex-wrap gap-2 pt-1">
             {workflowSteps.map((step) => (
@@ -177,7 +177,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
               <h2 id="interview-topics-title" className={styles.sectionTitle}>Topics</h2>
               {selectedRole && <span className={`${styles.badge} ${styles.pending}`}>{selectedRole.name}</span>}
             </div>
-            <span className="text-xs text-muted">AI Mentor primary · Legacy quizzes secondary</span>
+            <span className="text-xs text-muted">Atlas primary · Legacy quizzes secondary</span>
           </header>
           {loadError && (
             <div role="alert" className="flex flex-wrap items-center gap-3 p-4 text-sm text-error">

@@ -157,11 +157,10 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
       <div className={`${styles.header} flex items-center justify-between gap-2 sm:flex-wrap sm:gap-4`}>
         <div className="min-w-0 flex-1 space-y-1 sm:flex-auto sm:space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={styles.roleBadge}>{topic?.roleName ?? "AI Mentor training"}</span>
+            <span className={styles.roleBadge}>{topic?.roleName ?? "Atlas training"}</span>
             {understood && <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden="true" /> Reviewed</span>}
           </div>
           <div>
-            <p className="mb-1 hidden text-xs font-semibold tracking-wide text-primary uppercase sm:block dark:text-blue-300">AI Mentor study &amp; practice</p>
             <h1 className="text-base font-semibold sm:text-headline">{topic?.topic.name ?? "Topic Training"}</h1>
             {topic && <p className="mt-1 hidden max-w-3xl text-base leading-relaxed text-muted sm:block">{topic.topic.description}</p>}
           </div>
@@ -172,10 +171,10 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
       </div>
       {statusError && <p role="alert" className="text-sm text-error">{statusError}</p>}
       {mentorUnavailable && topic ? (
-        <section aria-label="AI Mentor unavailable" className="grid min-h-72 place-items-center rounded-xl border border-line bg-panel p-6 text-center">
+        <section aria-label="Atlas unavailable" className="grid min-h-72 place-items-center rounded-xl border border-line bg-panel p-6 text-center">
           <div className="max-w-lg space-y-3">
             <span className={styles.emptyIcon}><Sparkles size={20} aria-hidden="true" /></span>
-            <h2 className="text-lg font-semibold">AI Mentor backend endpoint unavailable</h2>
+            <h2 className="text-lg font-semibold">Atlas backend endpoint unavailable</h2>
             <p className="text-sm leading-relaxed text-muted">
               This session requires <code className="font-mono text-xs">GET/POST /api/v1/interview/topics/{topicId}/training</code> on the backend to load grounded explanations, interview practice prompts, and AI feedback.
               You can still mark this topic as reviewed on this device.
@@ -192,23 +191,23 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
           <button type="button" className={secondaryButton} onClick={retryTraining}>Try again</button>
         </div>
       ) : !training ? <div role="status" className="grid min-h-72 place-items-center rounded-xl border border-line bg-panel text-sm text-muted">Loading topic and chat history…</div> : (
-        <section aria-label="AI Mentor" className={styles.chat}>
+        <section aria-label="Atlas" className={styles.chat}>
           <div className={styles.mentorBar}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className={styles.mentorIdentity}>
                 <span className="grid size-10 shrink-0 place-items-center">
                   <img
                     src={lightLogo}
-                    alt="AI Mentor"
+                    alt="Atlas"
                     className="size-9 object-contain dark:hidden"
                   />
                   <img
                     src={darkLogo}
-                    alt="AI Mentor"
+                    alt="Atlas"
                     className="hidden size-9 object-contain dark:block"
                   />
                 </span>
-                <span><span className="block">AI Mentor</span><span className="mt-0.5 block text-xs font-normal text-muted">Your study partner for {training.topic.name}</span></span>
+                <span><span className="block">Atlas</span><span className="mt-0.5 block text-xs font-normal text-muted">Your study partner for {training.topic.name}</span></span>
               </span>
               <span className="hidden items-center gap-2 rounded-full border border-success/20 bg-success-tint px-3 py-1.5 text-xs font-medium text-on-success-tint sm:inline-flex">
                 <span className="size-1.5 rounded-full bg-success" aria-hidden="true" /> Ready to help
@@ -230,7 +229,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
               </div>
             )}
             {training.messages.map((message) => <TrainingMessageBubble key={message.id} message={message} avatar={avatar} />)}
-            {sending && <p role="status" className="text-sm text-muted">AI Mentor is responding…</p>}
+            {sending && <p role="status" className="text-sm text-muted">Atlas is responding…</p>}
             {sendError && <div className="space-y-2">
               <p role="alert" className="text-sm text-error">{sendError}</p>
               {pending.current && pending.current.question !== draft.trim() &&
@@ -239,7 +238,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
           </div>
           <form onSubmit={submit} className={styles.composer}>
             <label className="min-w-0 flex-1 space-y-1">
-              <span className="sr-only">Message AI Mentor</span>
+              <span className="sr-only">Message Atlas</span>
               <textarea rows={2} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={`Ask about ${training.topic.name}…`}
                 className={styles.textarea}
                 onKeyDown={handleComposerKey} />

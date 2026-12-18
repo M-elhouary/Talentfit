@@ -43,7 +43,7 @@ function DashboardContent({ data, understoodTopics, reviewsSavedLocally }: {
       <header className={`${styles.welcome} flex flex-wrap items-end justify-between gap-3`}>
         <div className="min-w-0 space-y-1">
           <h1 className="text-headline">Dashboard</h1>
-          <p className={styles.muted}>Track your progress and continue learning with your AI Mentor.</p>
+          <p className={styles.muted}>Track your progress and continue learning with Atlas.</p>
         </div>
         {profileComplete && (
           <span className={`${styles.badge} ${styles.success}`}>

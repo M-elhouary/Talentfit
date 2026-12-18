@@ -17,7 +17,7 @@ const features = [
   },
   {
     title: "AI-Assisted Learning",
-    description: "Ask technical questions and get explanations grounded in learning materials when AI Mentor becomes available.",
+    description: "Ask technical questions and get explanations grounded in learning materials when Atlas becomes available.",
     icon: MessageSquare,
     planned: true,
   },

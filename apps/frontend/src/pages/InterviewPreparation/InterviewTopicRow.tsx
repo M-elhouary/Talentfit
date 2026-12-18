@@ -41,8 +41,8 @@ export default function InterviewTopicRow({ topic, role, reviewed, practiceScore
         </button>
       </div>
       <div className="flex min-w-0 flex-wrap gap-2">
-        <Link to={talentRoutes.training(topic.id, role)} aria-label={`Open AI Mentor for ${topic.name}`} className={styles.startTraining}>
-          <Sparkles size={14} aria-hidden="true" /> Open AI Mentor
+        <Link to={talentRoutes.training(topic.id, role)} aria-label={`Open Atlas for ${topic.name}`} className={styles.startTraining}>
+          <Sparkles size={14} aria-hidden="true" /> Open Atlas
         </Link>
         {topic.hasQuiz && (
           <Link to={`${talentRoutes.interview}?topic=${encodeURIComponent(topic.id)}`} className={styles.practiceQuiz}>

@@ -90,7 +90,7 @@ export function NextStep({ topics, understoodTopics, aiMentor }: {
 
   return (
     <section className={styles.featuredCard}>
-      <CardHeading icon={Compass} title="Your Next Step" description="Recommended AI Mentor study focus based on your activity." featured />
+      <CardHeading icon={Compass} title="Your Next Step" description="Recommended Atlas study focus based on your activity." featured />
       <div className={styles.cardBody}>
         {topic && state ? (
           <>
@@ -113,8 +113,8 @@ export function NextStep({ topics, understoodTopics, aiMentor }: {
             ) : null}
             <p className="mt-auto text-xs leading-relaxed text-muted">
               {topic.status === "available"
-                ? "Start by studying core concepts and practicing interview questions with the AI Mentor."
-                : `Recorded legacy check best score: ${topic.progress}%. Continue with AI Mentor for deeper interview practice.`}
+                ? "Start by studying core concepts and practicing interview questions with Atlas."
+                : `Recorded legacy check best score: ${topic.progress}%. Continue with Atlas for deeper interview practice.`}
             </p>
           </>
         ) : <p className={styles.muted}>No topics are available yet. Open Interview Preparation to choose a role and topic.</p>}
@@ -154,7 +154,7 @@ export function PreparationOverview({ preparation, reviewedCount, reviewsSavedLo
             <dd className="text-2xl leading-tight font-semibold tabular-nums">{score}</dd>
           </div>
           <div className={`${styles.stat} col-span-2 sm:col-span-1`}>
-            <dt className={styles.muted}>{aiMentor ? "AI Mentor sessions" : "Reviewed topics"}</dt>
+            <dt className={styles.muted}>{aiMentor ? "Atlas sessions" : "Reviewed topics"}</dt>
             <dd className="text-2xl leading-tight font-semibold tabular-nums">
               {aiMentor ? aiMentor.sessionsCompleted : reviewedCount}
             </dd>
@@ -167,7 +167,7 @@ export function PreparationOverview({ preparation, reviewedCount, reviewsSavedLo
           </div>
         ) : (
           <p className="mt-auto rounded-lg border border-line bg-inset/60 px-3 py-2 text-xs text-muted">
-            AI Mentor session counts, feedback summaries, and weak-concept tracking will appear here once the backend preparation API is connected.
+            Atlas session counts, feedback summaries, and weak-concept tracking will appear here once the backend preparation API is connected.
           </p>
         )}
         <p className="text-xs leading-relaxed text-muted">

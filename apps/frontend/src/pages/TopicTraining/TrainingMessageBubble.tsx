@@ -15,18 +15,18 @@ export default function TrainingMessageBubble({ message, avatar }: { message: Tr
       {!fromTalent &&(<span className={avatarStyle}>
                           <img
                             src={lightLogo}
-                            alt="AI Mentor"
+                            alt="Atlas"
                             className="size-7 object-contain dark:hidden"
                           />
                           <img
                             src={darkLogo}
-                            alt="AI Mentor"
+                            alt="Atlas"
                             className="hidden size-7 object-contain dark:block"
                           />
                       </span>)}
       <div className={`${bubble} ${fromTalent ? styles.talentBubble : styles.mentorBubble}`}>
         <div className="flex items-center justify-between gap-4 text-xs">
-          <span className="font-medium">{fromTalent ? "You" : "AI Mentor"}</span>
+          <span className="font-medium">{fromTalent ? "You" : "Atlas"}</span>
           <time dateTime={message.time} className="tabular-nums">{timeFormat.format(new Date(message.time))}</time>
         </div>
         {message.grounded === false && <span className="text-xs font-medium text-muted">Unsupported by the knowledge base</span>}
