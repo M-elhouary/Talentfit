@@ -1,12 +1,16 @@
 import { Link, useNavigate } from "react-router";
-import { ArrowLeft, Check, Send, Sparkles, UserRound } from "lucide-react";
+import { ArrowLeft, Check, MessageCircle, Send, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { ApiRequestError, authErrorMessage, getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../../services/api";
-import type { TrainingMessage } from "../../services/api";
+import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
+import { getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../../services/interviewApi";
 import { interviewRoleId, localInterviewRoles } from "../InterviewPreparation/interviewTopics";
+import TrainingMessageBubble from "./TrainingMessageBubble";
+import { trainingStyles as styles } from "./trainingStyles";
+import lightLogo from "../../assets/talentfit-favicon-light.png";
+import darkLogo from "../../assets/talentfit-favicon-dark.png";
 
 type Props = {
   topicId: string;
@@ -16,40 +20,12 @@ type Props = {
   onLocalReview: (id: string, understood: boolean) => void;
 };
 type Training = Awaited<ReturnType<typeof getTopicTraining>>;
-const bubble = "flex min-w-0 max-w-xl flex-col gap-2 rounded-md p-4";
-const avatarStyle = "grid size-8 shrink-0 place-items-center rounded-full";
-const prompts = ["Explain the key concepts", "Give me a practical example", "Quiz me on this topic"];
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-
-function MessageBubble({ message, avatar }: { message: TrainingMessage; avatar?: string | null }) {
-  const fromTalent = message.author === "talent";
-  return (
-    <div className={`flex items-start gap-2 ${fromTalent ? "justify-end" : ""}`}>
-      {!fromTalent && <span className={`${avatarStyle} bg-accent-tint text-on-accent-tint`}><Sparkles size={16} aria-hidden="true" /></span>}
-      <div className={`${bubble} ${fromTalent ? "bg-primary text-white" : "border border-line bg-inset dark:bg-track"}`}>
-        <div className="flex items-center justify-between gap-4 text-xs">
-          <span className="font-medium">{fromTalent ? "You" : "AI Mentor"}</span>
-          <time dateTime={message.time} className="tabular-nums">{timeFormat.format(new Date(message.time))}</time>
-        </div>
-        {message.grounded === false && <span className="text-xs font-medium text-muted">Unsupported by the knowledge base</span>}
-        {message.text.split("\x60\x60\x60").map((part, index) => index % 2 === 1 ? (
-          <pre key={index} className="overflow-x-auto rounded-md border border-line bg-canvas p-2 font-mono text-xs text-ink"><code>{part.replace(/^\w*\r?\n/, "").trimEnd()}</code></pre>
-        ) : part.trim() && <p key={index} className="text-sm whitespace-pre-wrap wrap-break-word">{part.trim()}</p>)}
-        {Boolean(message.sources?.length) && (
-          <div className="space-y-1 border-t border-line pt-2 text-xs text-muted">
-            <p className="font-semibold">Sources</p>
-            <ul className="list-inside list-disc">
-              {message.sources?.map(({ title, section }) => <li key={JSON.stringify([title, section])}>{title}{section && ` · ${section}`}</li>)}
-            </ul>
-          </div>
-        )}
-      </div>
-      {fromTalent && (avatar
-        ? <img src={avatar} alt="" className={`${avatarStyle} border border-outline object-cover`} />
-        : <span className={`${avatarStyle} border border-outline text-muted`}><UserRound size={16} aria-hidden="true" /></span>)}
-    </div>
-  );
-}
+const prompts = [
+  "Explain the key concepts",
+  "Give me a practical example",
+  "Ask me an interview question",
+  "Review and give feedback on my answer",
+];
 
 function messageId() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -98,7 +74,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
         return;
       }
       if (err instanceof ApiRequestError && err.status === 401) navigate("/sign-in", { replace: true });
-      else setLoadError(authErrorMessage(err));
+      else setLoadError(requestErrorMessage(err));
     });
     return () => controller.abort();
   }, [topicId, role, retry, navigate]);
@@ -126,7 +102,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
       setDraft((current) => current.trim() === question ? "" : current);
       pending.current = null;
     } catch (err) {
-      setSendError(authErrorMessage(err));
+      setSendError(requestErrorMessage(err));
     } finally {
       sendingNow.current = false;
       setSending(false);
@@ -146,10 +122,21 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
       const { understood } = await setTopicUnderstood(topicId, !training.understood);
       setTraining((current) => current && { ...current, understood });
     } catch (err) {
-      setStatusError(authErrorMessage(err));
+      setStatusError(requestErrorMessage(err));
     } finally {
       setSaving(false);
     }
+  }
+
+  function retryTraining() {
+    setLoadError("");
+    setRetry((value) => value + 1);
+  }
+
+  function handleComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -163,43 +150,86 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
   const back = backRole ? `${talentRoutes.interview}?role=${encodeURIComponent(backRole)}` : talentRoutes.interview;
 
   return (
-    <main className="flex min-w-0 flex-col gap-6 px-4 py-8 sm:px-6 md:min-h-[calc(100dvh-73px)]" tabIndex={-1}>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Link to={back} className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink">
-            <ArrowLeft size={14} aria-hidden="true" /> Back to Interview Preparation
-          </Link>
-          <h1 className="text-subhead">{topic?.topic.name ?? "Topic Training"}</h1>
-          {topic && <p className="text-sm text-muted">{topic.roleName} · {topic.topic.description}</p>}
+    <main className={`${styles.frame} bg-canvas text-ink`} tabIndex={-1}>
+      <Link to={back} className={styles.backLink}>
+        <ArrowLeft size={14} aria-hidden="true" /> Back to Interview Preparation
+      </Link>
+      <div className={`${styles.header} flex flex-wrap items-center justify-between gap-4`}>
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={styles.roleBadge}>{topic?.roleName ?? "AI Mentor training"}</span>
+            {understood && <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden="true" /> Reviewed</span>}
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-semibold tracking-wide text-primary uppercase dark:text-blue-300">AI Mentor study &amp; practice</p>
+            <h1 className="text-subhead sm:text-headline">{topic?.topic.name ?? "Topic Training"}</h1>
+            {topic && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted sm:text-base">{topic.topic.description}</p>}
+          </div>
         </div>
-        {topic && <button type="button" disabled={saving} aria-pressed={understood} onClick={() => void toggleUnderstood()} className={secondaryButton}>
-          <Check size={16} aria-hidden="true" /> {understood ? "Mark as not understood" : "Mark as understood"}
+        {topic && <button type="button" disabled={saving} aria-pressed={understood} onClick={() => void toggleUnderstood()} className={`${secondaryButton} ${styles.understandButton}`}>
+          <Check size={16} aria-hidden="true" /> {understood ? "Reviewed (click to clear)" : "Mark as reviewed"}
         </button>}
       </div>
       {statusError && <p role="alert" className="text-sm text-error">{statusError}</p>}
       {mentorUnavailable && topic ? (
-        <section aria-label="AI Mentor" className="space-y-3 rounded-md border border-line bg-panel p-4">
-          <h2 className="font-semibold">AI Mentor</h2>
-          <p className="text-sm text-muted">AI Mentor is unavailable. Reviewed topics are saved on this device.</p>
-          {topic.topic.hasQuiz && <Link className={secondaryButton} to={`${talentRoutes.interview}?topic=${encodeURIComponent(topicId)}`}>Practice Quiz</Link>}
+        <section aria-label="AI Mentor unavailable" className="grid min-h-72 place-items-center rounded-xl border border-line bg-panel p-6 text-center">
+          <div className="max-w-lg space-y-3">
+            <span className={styles.emptyIcon}><Sparkles size={20} aria-hidden="true" /></span>
+            <h2 className="text-lg font-semibold">AI Mentor backend endpoint unavailable</h2>
+            <p className="text-sm leading-relaxed text-muted">
+              This session requires <code className="font-mono text-xs">GET/POST /api/v1/interview/topics/{topicId}/training</code> on the backend to load grounded explanations, interview practice prompts, and AI feedback.
+              You can still mark this topic as reviewed on this device.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
+              <Link className={primaryButton} to={back}>Back to Interview Preparation</Link>
+              {topic.topic.hasQuiz && <Link className={secondaryButton} to={`${talentRoutes.interview}?topic=${encodeURIComponent(topicId)}`}>Legacy Practice Quiz</Link>}
+            </div>
+          </div>
         </section>
       ) : loadError ? (
         <div className="space-y-2">
           <p role="alert" className="text-sm text-error">{loadError}</p>
-          <button type="button" className={secondaryButton} onClick={() => { setLoadError(""); setRetry((value) => value + 1); }}>Try again</button>
+          <button type="button" className={secondaryButton} onClick={retryTraining}>Try again</button>
         </div>
-      ) : !training ? <p role="status" className="text-sm text-muted">Loading topic and chat history…</p> : (
-        <section aria-label="AI Mentor" className="flex min-h-0 grow flex-col overflow-hidden rounded-md border border-line bg-panel">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line bg-inset px-4 py-3">
-            <span className="inline-flex items-center gap-1 text-sm font-medium"><Sparkles size={14} aria-hidden="true" /> AI Mentor</span>
-            {prompts.map((prompt) => (
-              <button key={prompt} type="button" onClick={() => void sendMessage(prompt)} disabled={sending}
-                className="rounded-full border border-outline bg-panel px-2 py-1 text-xs hover:border-primary disabled:opacity-50">{prompt}</button>
-            ))}
+      ) : !training ? <div role="status" className="grid min-h-72 place-items-center rounded-xl border border-line bg-panel text-sm text-muted">Loading topic and chat history…</div> : (
+        <section aria-label="AI Mentor" className={styles.chat}>
+          <div className={styles.mentorBar}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className={styles.mentorIdentity}>
+                <span className="grid size-10 shrink-0 place-items-center">
+                  <img
+                    src={lightLogo}
+                    alt="AI Mentor"
+                    className="size-9 object-contain dark:hidden"
+                  />
+                  <img
+                    src={darkLogo}
+                    alt="AI Mentor"
+                    className="hidden size-9 object-contain dark:block"
+                  />
+                </span>
+                <span><span className="block">AI Mentor</span><span className="mt-0.5 block text-xs font-normal text-muted">Your study partner for {training.topic.name}</span></span>
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-success/20 bg-success-tint px-3 py-1.5 text-xs font-medium text-on-success-tint">
+                <span className="size-1.5 rounded-full bg-success" aria-hidden="true" /> Ready to help
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 text-xs font-medium text-muted">Try asking</span>
+              {prompts.map((prompt) => (
+                <button key={prompt} type="button" onClick={() => void sendMessage(prompt)} disabled={sending} className={styles.prompt}>{prompt}</button>
+              ))}
+            </div>
           </div>
-          <div ref={thread} role="log" aria-label="Training chat" className="flex min-h-60 max-h-[540px] grow flex-col gap-5 overflow-y-auto p-4 sm:p-6">
-            {!training.messages.length && !sending && <p className="text-sm text-muted">Ask a question about {training.topic.name} to get started.</p>}
-            {training.messages.map((message) => <MessageBubble key={message.id} message={message} avatar={avatar} />)}
+          <div ref={thread} role="log" aria-label="Training chat" className={styles.thread}>
+            {!training.messages.length && !sending && (
+              <div className={styles.empty}>
+                <span className={styles.emptyIcon}><MessageCircle size={20} aria-hidden="true" /></span>
+                <h2 className="mt-3 font-semibold">What would you like to work on?</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted">Ask a question about {training.topic.name}, request a practical example, or use one of the suggestions above to begin.</p>
+              </div>
+            )}
+            {training.messages.map((message) => <TrainingMessageBubble key={message.id} message={message} avatar={avatar} />)}
             {sending && <p role="status" className="text-sm text-muted">AI Mentor is responding…</p>}
             {sendError && <div className="space-y-2">
               <p role="alert" className="text-sm text-error">{sendError}</p>
@@ -207,19 +237,15 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
                 <button type="button" className={secondaryButton} onClick={() => void sendMessage(pending.current?.question ?? "")}>Retry question</button>}
             </div>}
           </div>
-          <form onSubmit={submit} className="mt-auto flex items-end gap-2 border-t border-line p-4">
-            <label className="min-w-0 flex-1">
+          <form onSubmit={submit} className={styles.composer}>
+            <label className="min-w-0 flex-1 space-y-1">
               <span className="sr-only">Message AI Mentor</span>
-              <textarea rows={2} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask a question about this topic…"
-                className="w-full resize-none rounded-md border border-outline bg-canvas px-3 py-2 text-sm text-ink focus:border-primary focus:outline-none"
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }
-                }} />
+              <textarea rows={2} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={`Ask about ${training.topic.name}…`}
+                className={styles.textarea}
+                onKeyDown={handleComposerKey} />
+              <span className="block px-1 text-[11px] text-muted">Enter to send · Shift + Enter for a new line</span>
             </label>
-            <button type="submit" className={primaryButton} disabled={!draft.trim() || sending}><Send size={16} aria-hidden="true" /> Send</button>
+            <button type="submit" className={`${primaryButton} ${styles.sendButton}`} disabled={!draft.trim() || sending}><Send size={16} aria-hidden="true" /> <span className="hidden sm:inline">Send</span></button>
           </form>
         </section>
       )}

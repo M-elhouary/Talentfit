@@ -1,42 +1,26 @@
-import { ArrowRight, BarChart3, BookOpen, Compass, UserRound } from "lucide-react";
+import { ArrowRight, BarChart3, Compass, Sparkles, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import type { TalentDashboardData } from "../../services/api";
+import type { TalentDashboardData } from "../../services/talentApi";
 import { styles } from "./dashboardStyles";
+import { getNextTopic, getTopicState, topicStates, type Topic } from "./dashboardTopics";
 
-type Topic = TalentDashboardData["topics"][number];
-
-const topicStatus = {
-  "in-progress": { label: "In progress", action: "Resume", color: styles.active },
-  available: { label: "Not started", action: "Start", color: "bg-inset text-muted" },
-  completed: { label: "Completed", action: "Review", color: styles.success },
-};
-
-function getNextTopic(topics: Topic[]) {
-  const inProgress = topics.find((topic) => topic.status === "in-progress");
-  if (inProgress) return inProgress;
-
-  const available = topics.find((topic) => topic.status === "available");
-  if (available) return available;
-
-  return topics.find((topic) => topic.status === "completed");
-}
-
-function practicePath(topic: Topic) {
-  return `${talentRoutes.interview}?topic=${encodeURIComponent(topic.id)}`;
-}
-
-function CardHeading({ icon: Icon, title, description }: { icon: LucideIcon; title: string; description: string }) {
+function CardHeading({ icon: Icon, title, description, featured = false }: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  featured?: boolean;
+}) {
   return (
-    <div className="flex items-center gap-3">
-      <span className={styles.icon}><Icon size={16} aria-hidden="true" /></span>
+    <header className={`${styles.cardHeader} ${featured ? styles.featuredHeader : ""}`}>
+      <span className={styles.headingIcon}><Icon size={16} aria-hidden="true" /></span>
       <div>
         <h2 className={styles.title}>{title}</h2>
         <p className={styles.muted}>{description}</p>
       </div>
-    </div>
+    </header>
   );
 }
 
@@ -50,7 +34,7 @@ function ProgressBar({ value, label, complete = false }: { value: number; label:
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div className={`h-full rounded-full ${complete ? "bg-success" : "bg-primary"}`} style={{ width: `${value}%` }} />
+      <div className={`h-full rounded-full ${complete ? "bg-success" : styles.progressFill}`} style={{ width: `${value}%` }} />
     </div>
   );
 }
@@ -58,9 +42,9 @@ function ProgressBar({ value, label, complete = false }: { value: number; label:
 function CardProgress({ value, label, complete }: { value: number; label: string; complete?: boolean }) {
   return (
     <div className="space-y-1.5">
-      <p className="flex items-center justify-between gap-2 text-xs text-muted">
+      <p className="flex items-baseline justify-between gap-2 text-sm text-muted">
         <span>{label}</span>
-        <span className="tabular-nums text-ink">{value}%</span>
+        <span className={styles.progressValue}>{value}%</span>
       </p>
       <ProgressBar value={value} label={label} complete={complete} />
     </div>
@@ -69,136 +53,138 @@ function CardProgress({ value, label, complete }: { value: number; label: string
 
 export function ProfileStatus({ profile }: { profile: TalentDashboardData["profile"] }) {
   return (
-    <section className={styles.card}>
-      <CardHeading icon={UserRound} title="Profile Status" description="Finish setting up your TalentFit profile." />
-      {profile.missingFields.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-medium">Missing information</p>
-          <ul className="flex flex-wrap gap-1.5">
-            {profile.missingFields.map((field) => (
-              <li key={field} className={`${styles.badge} max-w-full wrap-anywhere border border-line bg-inset text-muted`}>{field}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className="mt-auto"><CardProgress value={profile.completion} label="Profile completion" /></div>
-      <Link to={talentRoutes.profile} className={styles.primaryAction}>
-        Complete Profile <ArrowRight size={14} aria-hidden="true" />
-      </Link>
+    <section className={styles.featuredCard}>
+      <CardHeading icon={UserRound} title="Profile Status" description="Finish setting up your TalentFit profile." featured />
+      <div className={styles.cardBody}>
+        <CardProgress value={profile.completion} label="Profile completion" />
+        {profile.missingFields.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-medium">Missing information</p>
+            <ul className="flex flex-wrap gap-1.5">
+              {profile.missingFields.map((field) => (
+                <li key={field} className="max-w-full rounded-full border border-line bg-inset px-2.5 py-1 text-xs text-muted wrap-anywhere">{field}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      <footer className={styles.cardFooter}>
+        <Link to={talentRoutes.profile} className={styles.primaryAction}>
+          Complete Profile <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      </footer>
     </section>
   );
 }
 
-export function NextStep({ topics }: { topics: Topic[] }) {
-  const topic = getNextTopic(topics);
+export function NextStep({ topics, understoodTopics, aiMentor }: {
+  topics: Topic[];
+  understoodTopics: string[];
+  aiMentor?: TalentDashboardData["aiMentor"];
+}) {
+  const recommended = aiMentor?.recommendedTopicId
+    ? topics.find((topic) => topic.id === aiMentor.recommendedTopicId)
+    : undefined;
+  const topic = recommended ?? getNextTopic(topics, understoodTopics);
+  const state = topic ? getTopicState(topic, understoodTopics.includes(topic.id)) : null;
 
   return (
-    <section className={styles.card}>
-      <CardHeading icon={Compass} title="Your Next Step" description="Recommended practice based on your progress." />
-      {!topic && <p className={styles.muted}>No topics are available yet. Check Interview Preparation for new topics.</p>}
-      {topic && (
-        <>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3 className="font-semibold wrap-anywhere">{topic.name}</h3>
-              <p className={styles.muted}>{topic.description}</p>
+    <section className={styles.featuredCard}>
+      <CardHeading icon={Compass} title="Your Next Step" description="Recommended AI Mentor study focus based on your activity." featured />
+      <div className={styles.cardBody}>
+        {topic && state ? (
+          <>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-lg font-semibold tracking-tight wrap-anywhere">{topic.name}</h3>
+                <p className={styles.muted}>{topic.description}</p>
+              </div>
+              <span className={`${styles.badge} ${topicStates[state].color}`}>{topicStates[state].label}</span>
             </div>
-            <span className={`${styles.badge} ${topicStatus[topic.status].color}`}>{topicStatus[topic.status].label}</span>
-          </div>
-          <div className="mt-auto">
-            <CardProgress value={topic.progress} label="Topic progress" complete={topic.status === "completed"} />
-          </div>
-          <Link to={practicePath(topic)} className={styles.primaryAction}>
-            {topic.status === "completed" ? "Review this topic" : "Practice this topic"}
-            <ArrowRight size={14} aria-hidden="true" />
+            {aiMentor?.weakConcepts?.length ? (
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium">Concepts needing practice</p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {aiMentor.weakConcepts.map((concept) => (
+                    <li key={concept} className="rounded-full border border-line bg-inset px-2.5 py-0.5 text-xs text-muted">{concept}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <p className="mt-auto text-xs leading-relaxed text-muted">
+              {topic.status === "available"
+                ? "Start by studying core concepts and practicing interview questions with the AI Mentor."
+                : `Recorded legacy check best score: ${topic.progress}%. Continue with AI Mentor for deeper interview practice.`}
+            </p>
+          </>
+        ) : <p className={styles.muted}>No topics are available yet. Open Interview Preparation to choose a role and topic.</p>}
+      </div>
+      <footer className={`${styles.cardFooter} flex flex-wrap items-center justify-between gap-3`}>
+        {topic && state ? (
+          <Link to={talentRoutes.training(topic.id)} className={styles.primaryAction}>
+            <Sparkles size={14} aria-hidden="true" /> {topicStates[state].action} <ArrowRight size={14} aria-hidden="true" />
           </Link>
-        </>
-      )}
+        ) : null}
+        <Link to={talentRoutes.interview} className={`text-sm ${textLink}`}>Browse all role topics</Link>
+      </footer>
     </section>
   );
 }
 
-export function PreparationOverview({ preparation }: { preparation: TalentDashboardData["preparation"] }) {
-  const { completedSessions, averageScore, overallProgress } = preparation;
+export function PreparationOverview({ preparation, reviewedCount, reviewsSavedLocally, aiMentor }: {
+  preparation: TalentDashboardData["preparation"];
+  reviewedCount: number;
+  reviewsSavedLocally: boolean;
+  aiMentor?: TalentDashboardData["aiMentor"];
+}) {
+  const { completedSessions, averageScore } = preparation;
   const score = averageScore === null ? "—" : `${averageScore}%`;
 
   return (
-    <section className={styles.card}>
-      <CardHeading icon={BarChart3} title="Preparation Overview" description="Your technical interview practice at a glance." />
-      <dl className="grid grid-cols-2 gap-3">
-        <div>
-          <dt className={styles.muted}>Completed sessions</dt>
-          <dd className="text-subhead tabular-nums">{completedSessions}</dd>
-        </div>
-        <div>
-          <dt className={styles.muted}>Average score</dt>
-          <dd className="text-subhead tabular-nums">{score}</dd>
-        </div>
-      </dl>
-      {completedSessions === 0 && <p className={styles.muted}>Complete a practice session to see your scores here.</p>}
-      <div className="mt-auto"><CardProgress value={overallProgress} label="Overall progress" complete={overallProgress === 100} /></div>
-      <Link to={talentRoutes.interview} className={styles.secondaryAction}>
-        Continue Preparation <ArrowRight size={14} aria-hidden="true" />
-      </Link>
-    </section>
-  );
-}
-
-export function TopicProgress({ topics, understoodTopics }: { topics: Topic[]; understoodTopics: string[] }) {
-  const completed = topics.filter((topic) => topic.status === "completed").length;
-
-  return (
-    <section className="space-y-3" aria-labelledby="topic-progress">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 id="topic-progress" className="text-title">Topic Progress</h2>
-          <p className={styles.muted}>See where you stand across your technical interview topics.</p>
-        </div>
-        {topics.length > 0 && <p className="text-xs text-muted">{completed} of {topics.length} topics completed</p>}
-      </div>
-      <div className={`${styles.surface} overflow-hidden`}>
-        {topics.length === 0 ? <p className="p-5 text-sm text-muted">No practice topics are available yet.</p> : (
-          <>
-            <div aria-hidden="true" className={`${styles.topicRow} hidden border-b border-line bg-inset text-xs font-medium text-muted md:grid`}>
-              <span>Topic</span><span>Progress</span><span>Status</span><span className="text-right">Action</span>
-            </div>
-            <ul className="divide-y divide-line">
-              {topics.map((topic) => (
-                <TopicRow key={topic.id} topic={topic} understood={understoodTopics.includes(topic.id)} />
-              ))}
-            </ul>
-          </>
+    <section className={styles.overviewCard}>
+      <CardHeading icon={BarChart3} title="Preparation Overview" description="Verified activity recorded for your account." />
+      <div className={styles.cardBody}>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className={styles.stat}>
+            <dt className={styles.muted}>Practice checks</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{completedSessions}</dd>
+          </div>
+          <div className={styles.stat}>
+            <dt className={styles.muted}>Average check score</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{score}</dd>
+          </div>
+          <div className={`${styles.stat} col-span-2 sm:col-span-1`}>
+            <dt className={styles.muted}>{aiMentor ? "AI Mentor sessions" : "Reviewed topics"}</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">
+              {aiMentor ? aiMentor.sessionsCompleted : reviewedCount}
+            </dd>
+          </div>
+        </dl>
+        {aiMentor?.latestFeedback ? (
+          <div className="rounded-lg border border-line bg-inset/60 px-3 py-2 text-xs">
+            <p className="font-medium text-ink">Latest feedback · {aiMentor.latestFeedback.topicName}</p>
+            <p className="mt-0.5 text-muted">{aiMentor.latestFeedback.summary}</p>
+          </div>
+        ) : (
+          <p className="mt-auto rounded-lg border border-line bg-inset/60 px-3 py-2 text-xs text-muted">
+            AI Mentor session counts, feedback summaries, and weak-concept tracking will appear here once the backend preparation API is connected.
+          </p>
         )}
+        <p className="text-xs leading-relaxed text-muted">
+          {completedSessions === 0
+            ? "No practice check attempts recorded yet."
+            : "Practice check scores come from recorded topic checks and do not measure full interview mastery."}
+          {" "}
+          {reviewsSavedLocally
+            ? "Reviewed topic marks are saved on this device until backend preparation tracking is connected."
+            : "Reviewed topic marks are synced with your account."}
+        </p>
       </div>
+      <footer className={styles.cardFooter}>
+        <Link to={talentRoutes.interview} className={styles.overviewAction}>
+          Continue Preparation <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      </footer>
     </section>
-  );
-}
-
-function TopicRow({ topic, understood }: { topic: Topic; understood: boolean }) {
-  const status = topicStatus[topic.status];
-
-  return (
-    <li className={`${styles.topicRow} grid`}>
-      <div className="col-span-2 flex min-w-0 items-center gap-3 md:col-span-1">
-        <span className={styles.icon}><BookOpen size={14} aria-hidden="true" /></span>
-        <div className="min-w-0 wrap-anywhere">
-          <h3 className="text-sm font-semibold"><Link to={practicePath(topic)} className="hover:underline">{topic.name}</Link></h3>
-          <p className="text-xs leading-relaxed text-muted">{topic.description}</p>
-          {understood && <span className="text-xs text-muted">Understood</span>}
-        </div>
-      </div>
-      <div className="flex min-w-0 items-center gap-2">
-        <ProgressBar value={topic.progress} label={`${topic.name} progress`} complete={topic.status === "completed"} />
-        <span className="w-9 text-right text-xs tabular-nums">{topic.progress}%</span>
-      </div>
-      <span className={`${styles.badge} ${status.color}`}>{status.label}</span>
-      <Link
-        to={practicePath(topic)}
-        aria-label={`${status.action} ${topic.name}`}
-        className={`col-span-2 inline-flex items-center gap-1 justify-self-end py-1 text-sm md:col-span-1 ${textLink}`}
-      >
-        {status.action} <ArrowRight size={13} aria-hidden="true" />
-      </Link>
-    </li>
   );
 }

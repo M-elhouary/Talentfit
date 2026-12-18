@@ -14,28 +14,29 @@ if ! error=$(curl --fail --silent --max-time 10 \
   exit 1
 fi
 
-dashboard=talentfit-log-overview
-dashboard_export=/exports/$dashboard.ndjson
-# Preserve dashboard edits on subsequent starts.
-status=$(curl -sS --max-time 10 --user "elastic:$ELASTIC_PASSWORD" \
-  -o /dev/null -w '%{http_code}' \
-  "$kibana_url/api/saved_objects/dashboard/$dashboard")
-case "$status" in
-  200) echo "Dashboard $dashboard already installed."; exit 0 ;;
-  404) ;;
-  *) echo "Dashboard lookup failed (HTTP $status)" >&2; exit 1 ;;
-esac
+for dashboard in talentfit-log-overview talentfit-debug; do
+  dashboard_export=/exports/$dashboard.ndjson
+  # Preserve dashboard edits on subsequent starts.
+  status=$(curl -sS --max-time 10 --user "elastic:$ELASTIC_PASSWORD" \
+    -o /dev/null -w '%{http_code}' \
+    "$kibana_url/api/saved_objects/dashboard/$dashboard")
+  case "$status" in
+    200) echo "Dashboard $dashboard already installed."; continue ;;
+    404) ;;
+    *) echo "Dashboard lookup failed (HTTP $status)" >&2; exit 1 ;;
+  esac
 
-curl --fail-with-body --silent --show-error --max-time 60 \
-  --user "elastic:$ELASTIC_PASSWORD" \
-  --header 'kbn-xsrf: true' \
-  --form "file=@$dashboard_export" \
-  "$kibana_url/api/saved_objects/_import?overwrite=true" |
-  "$node" -e '
-    const result = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-    if (result.success !== true) {
-      console.error("Kibana import failed", result.errors ?? result.message);
-      process.exit(1);
-    }
-    console.log(`Imported ${result.successCount} TalentFit saved objects.`);
-  '
+  curl --fail-with-body --silent --show-error --max-time 60 \
+    --user "elastic:$ELASTIC_PASSWORD" \
+    --header 'kbn-xsrf: true' \
+    --form "file=@$dashboard_export" \
+    "$kibana_url/api/saved_objects/_import?overwrite=true" |
+    "$node" -e '
+      const result = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+      if (result.success !== true) {
+        console.error("Kibana import failed", result.errors ?? result.message);
+        process.exit(1);
+      }
+      console.log(`Imported ${result.successCount} TalentFit saved objects.`);
+    '
+done
