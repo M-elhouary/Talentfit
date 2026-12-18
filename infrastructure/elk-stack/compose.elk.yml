@@ -10,7 +10,7 @@ services:
       context: .
       dockerfile: infrastructure/docker/elasticsearch/dockerfile
       args:
-        STACK_VERSION: ${STACK_VERSION:?Set STACK_VERSION}
+        STACK_VERSION: ${STACK_VERSION:-}
     environment:
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
       ES_JAVA_OPTS: -Xms1g -Xmx1g
@@ -28,7 +28,7 @@ services:
   elasticsearch-setup:
     image: python:3.11-slim
     profiles: [init]
-    command: ["python", "-B", "/scripts/setup.py"]
+    command: ["python", "-B", "/scripts/setup.py", "--install-policies"]
     environment:
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
       KIBANA_PASSWORD: ${KIBANA_PASSWORD:-}
