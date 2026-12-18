@@ -36,9 +36,9 @@ The dashboards in the TalentFit folder show the last hour and refresh every 30 s
 
 ### AI service (Python / FastAPI + Ollama + OpenRouter)
 - **Up / down** — `/health` probe
-- **Errors** — 5xx on `/v1/ask` (OpenRouter provider issues, embedding failures)
+- **Errors** — 5xx on `/api/ai/ask`
 - **Latency** — p95 upstream time (model inference is slow by design; alert above 15s)
-- **Gateway** — ai-gateway health and 5xx on `/v1/*`
+- **Gateway** — `/health` must report both Redis and ai-service as reachable
 
 ### Ollama (local LLM)
 - **Up / down** — Prometheus scrape of `ollama:11434` (and `/api/tags` probe)
@@ -104,8 +104,8 @@ the database container's POSTGRES_DB, POSTGRES_USER and POSTGRES_PASSWORD
 from apps/backend/.env on the shared Docker network.
 
 The stack exporter probes services and receives Nginx JSON access logs over
-UDP 5140. AI traffic includes requests through the internal Nginx listener
-on port 8082. Direct gateway calls bypass that listener. Idle services can
+UDP 5140. AI traffic counts requests to `/api/ai/ask` through Nginx.
+Direct gateway calls bypass Nginx. Idle services can
 show zero requests and no p95 value. Reload Nginx after replacing the stack
 exporter so it resolves the current container address.
 

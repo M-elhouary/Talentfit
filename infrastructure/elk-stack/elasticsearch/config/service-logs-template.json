@@ -2,7 +2,6 @@
   "index_patterns": [
     "logstash-nginx-*",
     "logstash-ai-service-*",
-    "logstash-ai-gateway-*",
     "logstash-backend-*",
     "logstash-frontend-*",
     "logstash-postgres-*",
@@ -16,7 +15,8 @@
   "template": {
     "settings": {
       "number_of_shards": 1,
-      "number_of_replicas": 0
+      "number_of_replicas": 0,
+      "index.lifecycle.name": "talentfit-logs"
     },
     "mappings": {
       "dynamic": true,

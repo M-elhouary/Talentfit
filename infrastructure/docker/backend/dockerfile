@@ -41,10 +41,6 @@ COPY --from=build --chown=node:node /app/node_modules/.prisma ./node_modules/.pr
 COPY --from=build --chown=node:node /app/apps/backend/dist/ ./apps/backend/dist/
 COPY --from=build --chown=node:node /app/apps/backend/prisma/ ./apps/backend/prisma/
 
-USER root
-RUN mkdir -p /var/log/talentfit/streams && chown node:node /var/log/talentfit/streams
-USER node
-
 EXPOSE 3000
 
 CMD ["node", "apps/backend/dist/server.js"]

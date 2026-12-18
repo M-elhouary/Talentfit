@@ -1,5 +1,3 @@
-"""Custom exceptions and HTTP error mapping for the AI Gateway."""
-
 from .models import ErrorResponse
 
 class GatewayError(Exception):

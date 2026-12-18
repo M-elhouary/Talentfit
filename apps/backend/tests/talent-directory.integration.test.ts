@@ -26,6 +26,7 @@ if (!directoryTestDatabaseUrl) {
 
   test("directory search matches public profile fields, filters users, and paginates", async () => {
     const marker = randomUUID().replaceAll("-", "");
+    const sortMarker = randomUUID().replaceAll("-", "");
     const emails = Array.from({ length: 8 }, (_, index) =>
       `directory-${marker}-${index}@example.test`);
 
@@ -96,7 +97,7 @@ if (!directoryTestDatabaseUrl) {
           firstName: candidate.firstName,
           lastName: candidate.lastName,
           availability: "open",
-          location: `${marker}sortonly`,
+          location: `${sortMarker}sortonly`,
         }, candidate.createdAt)));
       await createUser(emails[3]!, "TALENT", false, {
         firstName: "Inactive",
@@ -194,7 +195,7 @@ if (!directoryTestDatabaseUrl) {
         do {
           const page = await searchTalentDirectory(currentUser.id, {
             ...filteredBaseQuery,
-            q: `${marker}sortonly`.toUpperCase(),
+            q: `${sortMarker}sortonly`.toUpperCase(),
             sort,
             cursor,
           });
@@ -210,7 +211,7 @@ if (!directoryTestDatabaseUrl) {
 
       const defaultOrder = await searchTalentDirectory(currentUser.id, {
         ...filteredBaseQuery,
-        q: `${marker}sortonly`.toUpperCase(),
+        q: `${sortMarker}sortonly`.toUpperCase(),
         sort: null,
         limit: 10,
         cursor: null,

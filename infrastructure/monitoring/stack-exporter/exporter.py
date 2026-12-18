@@ -1,17 +1,5 @@
-"""
-stack-exporter: custom Prometheus exporter for the TalentFit stack.
+"""Collect service health, Nginx connections and HTTP traffic for Prometheus."""
 
-Inputs
-  - nginx JSON access logs, received as UDP syslog on :5140
-  - HTTP health probes of nginx, backend and ai-service
-  - nginx stub_status on :8081
-
-Output
-  - Prometheus metrics on :9100/metrics
-
-No application code is touched: everything comes from nginx and the
-services' existing health endpoints.
-"""
 import json
 import os
 import re
@@ -20,35 +8,30 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from http.client import HTTPException
 
 from prometheus_client import Counter, Gauge, Histogram, start_http_server
 
-# ==========================================
-# 0. CONFIG (override with environment variables)
-# ==========================================
+# Settings
 NGINX_HOST = os.getenv("NGINX_HOST", "frontend")
-AI_LISTENER_PORT = os.getenv("AI_LISTENER_PORT", "8082")  # nginx listener that proxies to ai-service
 SYSLOG_PORT = int(os.getenv("SYSLOG_PORT", "5140"))
 METRICS_PORT = int(os.getenv("METRICS_PORT", "9100"))
 PROBE_INTERVAL = int(os.getenv("PROBE_INTERVAL", "10"))
 
-PROBES = [
-    {"name": "homepage", "url": f"http://{NGINX_HOST}:80/health/page",
-     "expected": b'id="root"'},
-    {"name": "nginx", "url": f"http://{NGINX_HOST}:80/health/live"},
-    {"name": "backend", "url": "http://backend:3000/health/live"},
-    # 503 here means Postgres or Redis is failing
-    {"name": "backend_ready", "url": "http://backend:3000/health/ready"},
-    {"name": "ai", "url": "http://ai-service:8000/health"},
-    {"name": "ai_gateway", "url": "http://ai-gateway:8003/health"},
-    # Ollama: /api/tags returns 200 when the server is responsive
-    {"name": "ollama", "url": "http://ollama:11434/api/tags"},
-]
+PROBES = {
+    "homepage": f"http://{NGINX_HOST}:80/health/page",
+    "nginx": f"http://{NGINX_HOST}:80/health/live",
+    "backend": "http://backend:3000/health/live",
+    "backend_ready": "http://backend:3000/health/ready",
+    "ai": "http://ai-service:8000/health",
+    "ai_gateway": "http://ai-gateway:8003/health",
+    "ollama": "http://ollama:11434/api/tags",
+}
 STUB_STATUS_URL = f"http://{NGINX_HOST}:8081/stub_status"
 
-# ==========================================
-# 1. PROMETHEUS METRICS
-# ==========================================
+
+# Service health metrics
+
 SERVICE_UP = Gauge(
     "app_service_up", "1 if HTTP status and any content check passed, else 0", ["service"]
 )
@@ -64,6 +47,8 @@ SERVICE_PING_LATENCY = Histogram(
     buckets=[0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0],
 )
 
+
+# HTTP traffic metrics
 DURATION_BUCKETS = [0.02, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 15.0, 30.0]
 
 HTTP_REQUESTS_TOTAL = Counter(
@@ -98,15 +83,76 @@ LOG_PARSE_ERRORS = Counter(
     "app_log_parse_errors_total", "Syslog lines that could not be parsed"
 )
 
+
+# Nginx connection metrics
 NGINX_UP = Gauge("nginx_up", "1 if nginx stub_status is reachable")
 NGINX_ACTIVE_CONNS = Gauge("nginx_connections_active", "Active client connections")
 NGINX_READING = Gauge("nginx_connections_reading", "Connections reading the request")
 NGINX_WRITING = Gauge("nginx_connections_writing", "Connections writing the response")
 NGINX_WAITING = Gauge("nginx_connections_waiting", "Idle keep-alive connections")
 
-# ==========================================
-# 2. ROUTE CLASSIFICATION (bounded label values)
-# ==========================================
+
+# Health checks
+
+def gateway_is_healthy(body):
+    try:
+        health = json.loads(body)
+    except ValueError:
+        return False
+
+    if not isinstance(health, dict) or health.get("status") != "ok":
+        return False
+    return health.get("redis_reachable") is True and health.get("ai_service_reachable") is True
+
+
+def http_probe(name, url):
+    start = time.perf_counter()
+    healthy = False
+
+    try:
+        with urllib.request.urlopen(url, timeout=2) as response:
+            status = response.status
+            if name == "homepage":
+                healthy = b'id="root"' in response.read(65536)
+            elif name == "ai_gateway":
+                healthy = gateway_is_healthy(response.read(65536))
+            else:
+                healthy = True
+    except urllib.error.HTTPError as error:
+        status = error.code
+    except (OSError, HTTPException):
+        status = 0
+
+    if status:
+        SERVICE_PING_LATENCY.labels(name).observe(time.perf_counter() - start)
+    SERVICE_PROBE_STATUS.labels(name).set(status)
+    is_up = healthy and 200 <= status < 300
+    SERVICE_UP.labels(name).set(1 if is_up else 0)
+
+
+def scrape_stub_status():
+    try:
+        with urllib.request.urlopen(STUB_STATUS_URL, timeout=2) as response:
+            text = response.read().decode()
+    except (OSError, HTTPException, UnicodeError):
+        NGINX_UP.set(0)
+        return
+
+    # Nginx reports "Active connections: 5" and "Reading: 1 Writing: 1 Waiting: 3".
+    counts = dict(re.findall(r"(Active connections|Reading|Writing|Waiting):\s*(\d+)", text))
+    if len(counts) != 4:
+        NGINX_UP.set(0)
+        return
+
+    NGINX_UP.set(1)
+    NGINX_ACTIVE_CONNS.set(int(counts["Active connections"]))
+    NGINX_READING.set(int(counts["Reading"]))
+    NGINX_WRITING.set(int(counts["Writing"]))
+    NGINX_WAITING.set(int(counts["Waiting"]))
+
+
+# Group requests by route so each user or topic doesn't create a new metric.
+
 API_ROUTES = {
     "/api/v1/auth/register/talent",
     "/api/v1/auth/forgot-password",
@@ -125,49 +171,41 @@ API_ROUTES = {
     "/health/ready",
     "/api/chat/ws",
 }
-API_PATTERNS = [
-    (re.compile(r"^/api/v1/talent/practice/[^/]+$"), "/api/v1/talent/practice/:topicId"),
-]
-AI_ROUTES = {"/v1/ask", "/health"}
+PRACTICE_PATH = "/api/v1/talent/practice/"
+AI_ROUTE = "/api/ai/ask"
 KNOWN_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 
 
-def classify(uri: str, server_port: str):
-    """Return (layer, endpoint). Unknown paths collapse to a fixed label."""
-    path = uri.split("?", 1)[0]
-    if len(path) > 1:
-        path = path.rstrip("/")
+def classify(uri):
+    path = uri.split("?", 1)[0].rstrip("/")
 
-    # Traffic that arrived on the internal AI listener
-    if server_port == AI_LISTENER_PORT:
-        return "ai", (path if path in AI_ROUTES else "/ai/other")
-
+    if path == AI_ROUTE:
+        return "ai", path
     if path in API_ROUTES:
         return "backend", path
-    for rx, name in API_PATTERNS:
-        if rx.match(path):
-            return "backend", name
+    if path.startswith(PRACTICE_PATH) and "/" not in path.removeprefix(PRACTICE_PATH):
+        return "backend", PRACTICE_PATH + ":topicId"
     if path.startswith("/api") or path.startswith("/health"):
         return "backend", "/api/other"
-
-    # Everything else is served by nginx itself (React build)
     if path.startswith("/assets/"):
         return "frontend", "/assets/*"
     return "frontend", "/spa"
 
 
 def parse_upstream_time(value):
-    """$upstream_response_time can be '-', '0.012' or '0.001, 0.002' (retries)."""
+    # Nginx can report several times when it retries a request.
     if not value or value == "-":
         return None
-    parts = [p.strip() for p in re.split(r"[,:]", str(value))]
-    nums = [float(p) for p in parts if p and p != "-"]
-    return sum(nums) if nums else None
+    times = []
+    for part in str(value).replace(":", ",").split(","):
+        part = part.strip()
+        if part and part != "-":
+            times.append(float(part))
+    return sum(times) if times else None
 
 
-# ==========================================
-# 3. UDP SYSLOG LISTENER (nginx JSON access logs)
-# ==========================================
+# Nginx sends one JSON log per request over UDP.
+
 def handle_line(raw: bytes):
     text = raw.decode("utf-8", errors="ignore")
     start = text.find("{")
@@ -175,15 +213,15 @@ def handle_line(raw: bytes):
         LOG_PARSE_ERRORS.inc()
         return
     try:
-        d = json.loads(text[start:])
-        method = str(d.get("method", "GET")).upper()
+        log = json.loads(text[start:])
+        method = str(log.get("method", "GET")).upper()
         if method not in KNOWN_METHODS:
             method = "OTHER"
-        status = int(d.get("status", 0))
-        layer, endpoint = classify(str(d.get("uri", "/")), str(d.get("server_port", "")))
-        req_time = float(d.get("request_time", 0.0))
-        upstream = parse_upstream_time(d.get("upstream_time"))
-        sent = max(int(d.get("bytes", 0) or 0), 0)
+        status = int(log.get("status", 0))
+        layer, endpoint = classify(str(log.get("uri", "/")))
+        request_time = float(log.get("request_time", 0.0))
+        upstream = parse_upstream_time(log.get("upstream_time"))
+        sent = max(int(log.get("bytes", 0) or 0), 0)
     except (ValueError, TypeError):
         LOG_PARSE_ERRORS.inc()
         return
@@ -193,16 +231,16 @@ def handle_line(raw: bytes):
 
     if status == 101:
         # WebSocket: request_time is the whole session, keep it out of latency
-        WS_SESSION_DURATION.labels(endpoint).observe(req_time)
+        WS_SESSION_DURATION.labels(endpoint).observe(request_time)
         return
 
-    HTTP_REQUEST_DURATION.labels(layer, endpoint).observe(req_time)
+    HTTP_REQUEST_DURATION.labels(layer, endpoint).observe(request_time)
     if upstream is not None:
         HTTP_UPSTREAM_DURATION.labels(layer, endpoint).observe(upstream)
 
 
 def run_syslog_server():
-    # One socket, one loop: no thread per datagram, big buffer to avoid drops.
+    # Allow a larger queue for bursts of requests if the system supports it.
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * 1024 * 1024)
@@ -213,76 +251,33 @@ def run_syslog_server():
         data, _addr = sock.recvfrom(65535)
         handle_line(data)
 
-# ==========================================
-# 4. BACKGROUND PROBES
-# ==========================================
-def http_probe(name: str, url: str, expected: bytes | None = None):
-    valid_content = False
-    start = time.perf_counter()
-    try:
-        with urllib.request.urlopen(url, timeout=2.0) as resp:
-            code = resp.status
-            valid_content = expected is None or expected in resp.read(65536)
-    except urllib.error.HTTPError as err:  # service answered, but with 4xx/5xx
-        code = err.code
-    except Exception:  # connection refused, DNS failure, timeout
+
+def initialize_metrics():
+    """Show zero values before the first request arrives."""
+    for name in PROBES:
         SERVICE_UP.labels(name).set(0)
-        SERVICE_PROBE_STATUS.labels(name).set(0)
-        return
-    SERVICE_PING_LATENCY.labels(name).observe(time.perf_counter() - start)
-    SERVICE_PROBE_STATUS.labels(name).set(code)
-    SERVICE_UP.labels(name).set(1 if 200 <= code < 300 and valid_content else 0)
 
+    for route in sorted(API_ROUTES) + [PRACTICE_PATH + ":topicId", "/api/other"]:
+        HTTP_REQUEST_DURATION.labels("backend", route)
+        HTTP_UPSTREAM_DURATION.labels("backend", route)
 
-def scrape_stub_status():
-    try:
-        with urllib.request.urlopen(STUB_STATUS_URL, timeout=2.0) as resp:
-            text = resp.read().decode("utf-8")
-    except Exception:
-        NGINX_UP.set(0)
-        return
-    active = re.search(r"Active connections:\s+(\d+)", text)
-    states = re.search(r"Reading:\s+(\d+)\s+Writing:\s+(\d+)\s+Waiting:\s+(\d+)", text)
-    if not active or not states:
-        NGINX_UP.set(0)
-        return
-    NGINX_UP.set(1)
-    NGINX_ACTIVE_CONNS.set(int(active.group(1)))
-    NGINX_READING.set(int(states.group(1)))
-    NGINX_WRITING.set(int(states.group(2)))
-    NGINX_WAITING.set(int(states.group(3)))
-
-
-def probe_loop():
-    while True:
-        for p in PROBES:
-            http_probe(**p)
-        scrape_stub_status()
-        time.sleep(PROBE_INTERVAL)
-
-
-# ==========================================
-# 5. MAIN
-# ==========================================
-def preinit_series():
-    """Create known series at 0 so rate() and dashboards work before traffic."""
-    endpoints = sorted(API_ROUTES) + [name for _, name in API_PATTERNS] + ["/api/other"]
-    for ep in endpoints:
-        HTTP_REQUEST_DURATION.labels("backend", ep)
-        HTTP_UPSTREAM_DURATION.labels("backend", ep)
-    for ep in ("/assets/*", "/spa"):
-        HTTP_REQUEST_DURATION.labels("frontend", ep)
-    for ep in sorted(AI_ROUTES) + ["/ai/other"]:
-        HTTP_REQUEST_DURATION.labels("ai", ep)
-        HTTP_UPSTREAM_DURATION.labels("ai", ep)
+    HTTP_REQUEST_DURATION.labels("frontend", "/assets/*")
+    HTTP_REQUEST_DURATION.labels("frontend", "/spa")
+    HTTP_REQUEST_DURATION.labels("ai", AI_ROUTE)
+    HTTP_UPSTREAM_DURATION.labels("ai", AI_ROUTE)
     WS_SESSION_DURATION.labels("/api/chat/ws")
-    for p in PROBES:
-        SERVICE_UP.labels(p["name"]).set(0)
 
 
 if __name__ == "__main__":
-    preinit_series()
+    initialize_metrics()
     start_http_server(METRICS_PORT)
-    print(f"stack-exporter: metrics on :{METRICS_PORT}, syslog on :{SYSLOG_PORT}/udp")
+
+    # Listen for requests continuously while we check services every few seconds.
     threading.Thread(target=run_syslog_server, daemon=True).start()
-    probe_loop()
+    print(f"stack-exporter: metrics on :{METRICS_PORT}, syslog on :{SYSLOG_PORT}/udp")
+
+    while True:
+        for name, url in PROBES.items():
+            http_probe(name, url)
+        scrape_stub_status()
+        time.sleep(PROBE_INTERVAL)
