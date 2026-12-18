@@ -2,6 +2,7 @@
 title: REST API Design
 topic: rest-api
 
+license_note: Original engineering handbook material.
 ---
 
 # REST API Design — A Complete Guide
