@@ -134,6 +134,9 @@ jobs:
       - name: Generate Prisma client
         run: npm run prisma:generate --workspace=apps/backend
 
+      - name: Enable pgvector extension
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+
       - name: Apply database migrations
         run: |
           npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma
