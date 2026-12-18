@@ -10,9 +10,9 @@ services:
       context: .
       dockerfile: infrastructure/docker/elasticsearch/dockerfile
       args:
-        STACK_VERSION: ${STACK_VERSION:?Set STACK_VERSION}
+        STACK_VERSION: ${STACK_VERSION:-}
     environment:
-      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?Set ELASTIC_PASSWORD}
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
       ES_JAVA_OPTS: -Xms1g -Xmx1g
     ports: ["127.0.0.1:9200:9200"]
     volumes:
@@ -28,13 +28,11 @@ services:
   elasticsearch-setup:
     image: python:3.11-slim
     profiles: [init]
-    command: ["python", "-B", "/scripts/setup.py"]
+    command: ["python", "-B", "/scripts/setup.py", "--install-policies"]
     environment:
-      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
-      KIBANA_PASSWORD: ${KIBANA_PASSWORD:?Set KIBANA_PASSWORD}
-    env_file:
-      - path: ./infrastructure/elk-stack/.runtime/writer.env
-        required: false
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
+      KIBANA_PASSWORD: ${KIBANA_PASSWORD:-}
+      TF_WRITER_PASSWORD: ${TF_WRITER_PASSWORD:-}
     volumes:
       - ./infrastructure/elk-stack/scripts:/scripts:ro
       - ./infrastructure/elk-stack/elasticsearch/config:/config:ro
@@ -48,9 +46,7 @@ services:
     image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
     environment:
       LS_JAVA_OPTS: -Xms512m -Xmx512m
-    env_file:
-      - path: ./infrastructure/elk-stack/.runtime/writer.env
-        required: false
+      TF_WRITER_PASSWORD: ${TF_WRITER_PASSWORD:-}
     ports: ["127.0.0.1:${TF_SYSLOG_PORT:-5514}:5514/udp"]
     volumes:
       - ./infrastructure/elk-stack/logstash/pipeline:/usr/share/logstash/pipeline:ro
@@ -76,9 +72,9 @@ services:
     environment:
       ELASTICSEARCH_USERNAME: kibana_system
       ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD}
-    env_file:
-      - path: ./infrastructure/elk-stack/.runtime/kibana.env
-        required: false
+      XPACK_SECURITY_ENCRYPTIONKEY: ${XPACK_SECURITY_ENCRYPTIONKEY:?Set XPACK_SECURITY_ENCRYPTIONKEY}
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY:?Set XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY}
+      XPACK_REPORTING_ENCRYPTIONKEY: ${XPACK_REPORTING_ENCRYPTIONKEY:?Set XPACK_REPORTING_ENCRYPTIONKEY}
     ports: ["127.0.0.1:5601:5601"]
     volumes:
       - kibana_data:/usr/share/kibana/data
@@ -96,7 +92,7 @@ services:
     profiles: [init]
     entrypoint: ["bash", "/scripts/kibana-setup.sh"]
     environment:
-      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD}
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
     volumes:
       - ./infrastructure/elk-stack/scripts:/scripts:ro
       - ./infrastructure/elk-stack/kibana:/exports:ro

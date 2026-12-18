@@ -1,8 +1,5 @@
 route:
   receiver: discord-notifications
-  routes:
-    - matchers: [alertname="DiscordDeliveryFailed"]
-      receiver: local-only
   group_by: ['alertname', 'layer']
   group_wait: 10s
   group_interval: 1m

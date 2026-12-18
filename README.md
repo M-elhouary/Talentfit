@@ -67,7 +67,7 @@ cp apps/ai-service/.env.example apps/ai-service/.env
 cp apps/ai-gateway/.env.example apps/ai-gateway/.env
 ```
 
-Use the root `.env` for Compose settings and each service's `.env` for its credentials.
+Use the root `.env` for Compose settings and [ELK credentials](docs/elk-status.md#start). Configure the ELK section before running `make prod-up`. Keep application credentials in each service's `.env`.
 Replace example passwords, set `APP_PUBLIC_URL` to your HTTPS URL and configure
 your production SMTP provider. Generate both backend keys with `openssl rand -hex 32`
 and keep them stable. Configure the Alertmanager webhook secret described in

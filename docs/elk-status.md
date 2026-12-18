@@ -6,15 +6,20 @@ For a team walkthrough, see [How TalentFit logs reach Kibana](../infrastructure/
 
 ## Start
 
-Set STACK_VERSION, ELASTIC_PASSWORD and KIBANA_PASSWORD in the root `.env`. Run `make prod-up` for the complete stack or `make prod-elk-up` for ELK alone.
+Configure the ELK section of the root `.env` using [.env.example](../.env.example). For a new deployment, generate each password and encryption key separately with `openssl rand -hex 32`. Keep these values across restarts and restrict access with `chmod 600 .env`.
+
+When upgrading, copy the existing assignments from `infrastructure/elk-stack/.runtime/writer.env` and `kibana.env` into the matching fields in `.env`. Keep the original Kibana keys so encrypted saved objects remain readable. Run `make prod-up` for the complete stack or `make prod-elk-up` for ELK alone.
 
 Use the full start command when application containers still use the old logging driver. ELK-only commands leave them unchanged.
 
-Open [Kibana](http://localhost:5601) and sign in with your Elasticsearch account. In Discover, select `logstash-*`. Elasticsearch is available at [localhost:9200](http://localhost:9200). Both use HTTP on loopback. Keep access private because HTTP carries credentials unencrypted.
+Open [Kibana](http://localhost:5601) and sign in with your Elasticsearch account. In Discover, select **Talentfit Logs**. Elasticsearch is available at [localhost:9200](http://localhost:9200). Both use HTTP on loopback. Keep access private because HTTP carries credentials unencrypted.
+
+The AI gateway uses local Docker logging. Run `docker logs ai_gateway` to inspect it. Logstash drops gateway events. The bundled Kibana dashboards and data view exclude historical gateway indices without deleting them.
+
+Startup preserves existing dashboards. To update an existing installation, export any customizations first. In Kibana under **Stack Management → Saved Objects**, import `infrastructure/elk-stack/kibana/talentfit-log-overview.ndjson` with overwrite enabled.
 
 ## Startup scripts
 
-- `prepare.sh` validates the template and creates missing local credentials.
 - `setup.py` prepares empty database log volumes, installs the shared index template and configures the Logstash and Kibana accounts.
 - `kibana-setup.sh` imports the log overview if missing.
 

@@ -74,6 +74,7 @@ model User {
   conversationsAsParticipantB Conversation[]   @relation("ConversationParticipantB")
   conversationParticipants ConversationParticipant[]
   sentMessages             Message[]
+  interviewTopicReviews   InterviewTopicReview[]
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
@@ -308,4 +309,47 @@ model Notification {
   @@index([userId, isRead])
   @@index([createdAt])
   @@map("notifications")
+}
+
+model InterviewTopicReview {
+  userId     String   @map("user_id") @db.Uuid
+  topicId    String   @map("topic_id")
+  understood Boolean  @default(true)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, topicId])
+  @@index([topicId])
+  @@map("interview_topic_reviews")
+}
+
+model RagDocument {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title          String      @db.Text
+  topic          String      @db.Text
+  licenseNote    String?     @map("license_note") @db.Text
+  contentHash    String      @map("content_hash") @db.Text
+  embeddingModel String      @map("embedding_model") @db.Text
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  chunks         RagChunk[]
+
+  @@unique([title, topic], map: "rag_documents_title_topic_key")
+  @@index([topic], map: "rag_documents_topic_idx")
+  @@map("rag_documents")
+}
+
+model RagChunk {
+  id         String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId String                @map("document_id") @db.Uuid
+  chunkIndex Int                   @map("chunk_index")
+  content    String                @db.Text
+  embedding  Unsupported("vector(768)")
+  metadata   Json                  @default("{}") @db.JsonB
+  createdAt  DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  document   RagDocument           @relation(fields: [documentId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "rag_chunks_document_id_fkey")
+
+  @@unique([documentId, chunkIndex], map: "rag_chunks_document_id_chunk_index_key")
+  @@map("rag_chunks")
 }
