@@ -237,14 +237,16 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
             </div>}
           </div>
           <form onSubmit={submit} className={styles.composer}>
-            <label className="min-w-0 flex-1 space-y-1">
-              <span className="sr-only">Message Atlas</span>
-              <textarea rows={2} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={`Ask about ${training.topic.name}…`}
-                className={styles.textarea}
-                onKeyDown={handleComposerKey} />
-              <span className="block px-1 text-[11px] text-muted">Enter to send · Shift + Enter for a new line</span>
-            </label>
-            <button type="submit" className={`${primaryButton} ${styles.sendButton}`} disabled={!draft.trim() || sending}><Send size={16} aria-hidden="true" /> <span className="hidden sm:inline">Send</span></button>
+            <div className="flex items-end gap-2 sm:gap-3">
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">Message Atlas</span>
+                <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask Atlas…"
+                  className={styles.textarea} aria-describedby="atlas-composer-help"
+                  onKeyDown={handleComposerKey} />
+              </label>
+              <button type="submit" aria-label="Send message" className={`${primaryButton} ${styles.sendButton}`} disabled={!draft.trim() || sending}><Send size={16} aria-hidden="true" /> <span className="hidden sm:inline">Send</span></button>
+            </div>
+            <p id="atlas-composer-help" className="px-1 text-[11px] text-muted">Enter to send · Shift + Enter for a new line</p>
           </form>
         </section>
       )}
