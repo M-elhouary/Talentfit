@@ -7,6 +7,10 @@
 -- Core extensions used by Prisma UUID defaults and token storage logic.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
+-- Provision pgvector as the database admin; the Prisma app role is not a
+-- superuser and cannot create this extension during migrations.
+CREATE EXTENSION IF NOT EXISTS vector;
+
 -- Remove overly broad PUBLIC access on the public schema (Postgres <14 allowed
 -- anyone to create objects here). Prisma tables are created as APP_DB_USER,
 -- so PUBLIC create is not needed.
