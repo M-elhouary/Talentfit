@@ -115,6 +115,9 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     steps:
       - name: Checkout repository
@@ -130,6 +133,9 @@ jobs:
 
       - name: Generate Prisma client
         run: npm run prisma:generate --workspace=apps/backend
+
+      - name: Enable pgvector extension
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS vector;'
 
       - name: Apply database migrations
         run: |
@@ -154,6 +160,12 @@ jobs:
           sed -i 's|^APP_PUBLIC_URL=.*|APP_PUBLIC_URL=https://talentfit.example.test|' apps/backend/.env
           cp apps/ai-service/.env.example apps/ai-service/.env
           cp apps/ai-gateway/.env.example apps/ai-gateway/.env
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }} 
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Create placeholder Alertmanager webhook secret
         run: |
