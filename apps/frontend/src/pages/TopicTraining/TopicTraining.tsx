@@ -154,16 +154,16 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
       <Link to={back} className={styles.backLink}>
         <ArrowLeft size={14} aria-hidden="true" /> Back to Interview Preparation
       </Link>
-      <div className={`${styles.header} flex flex-wrap items-center justify-between gap-4`}>
-        <div className="min-w-0 space-y-2">
+      <div className={`${styles.header} flex items-center justify-between gap-2 sm:flex-wrap sm:gap-4`}>
+        <div className="min-w-0 flex-1 space-y-1 sm:flex-auto sm:space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className={styles.roleBadge}>{topic?.roleName ?? "AI Mentor training"}</span>
             {understood && <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden="true" /> Reviewed</span>}
           </div>
           <div>
-            <p className="mb-1 text-xs font-semibold tracking-wide text-primary uppercase dark:text-blue-300">AI Mentor study &amp; practice</p>
-            <h1 className="text-subhead sm:text-headline">{topic?.topic.name ?? "Topic Training"}</h1>
-            {topic && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted sm:text-base">{topic.topic.description}</p>}
+            <p className="mb-1 hidden text-xs font-semibold tracking-wide text-primary uppercase sm:block dark:text-blue-300">AI Mentor study &amp; practice</p>
+            <h1 className="text-base font-semibold sm:text-headline">{topic?.topic.name ?? "Topic Training"}</h1>
+            {topic && <p className="mt-1 hidden max-w-3xl text-base leading-relaxed text-muted sm:block">{topic.topic.description}</p>}
           </div>
         </div>
         {topic && <button type="button" disabled={saving} aria-pressed={understood} onClick={() => void toggleUnderstood()} className={`${secondaryButton} ${styles.understandButton}`}>
@@ -210,12 +210,12 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
                 </span>
                 <span><span className="block">AI Mentor</span><span className="mt-0.5 block text-xs font-normal text-muted">Your study partner for {training.topic.name}</span></span>
               </span>
-              <span className="inline-flex items-center gap-2 rounded-full border border-success/20 bg-success-tint px-3 py-1.5 text-xs font-medium text-on-success-tint">
+              <span className="hidden items-center gap-2 rounded-full border border-success/20 bg-success-tint px-3 py-1.5 text-xs font-medium text-on-success-tint sm:inline-flex">
                 <span className="size-1.5 rounded-full bg-success" aria-hidden="true" /> Ready to help
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 text-xs font-medium text-muted">Try asking</span>
+            <div className="grid grid-cols-2 items-stretch gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+              <span className="mr-1 hidden text-xs font-medium text-muted sm:inline">Try asking</span>
               {prompts.map((prompt) => (
                 <button key={prompt} type="button" onClick={() => void sendMessage(prompt)} disabled={sending} className={styles.prompt}>{prompt}</button>
               ))}

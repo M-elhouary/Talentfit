@@ -44,6 +44,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const chatLayout = pathname === talentRoutes.messages && session.status === "ready";
   const publicId = publicTalentId(pathname);
   const topicId = trainingTopicId(pathname);
+  const viewportLayout = chatLayout || (Boolean(topicId) && session.status === "ready");
   const legacyQuiz = search.get("topic");
   const role = search.get("role");
   const chat = useChatConnection(userId, friendshipVersion);
@@ -88,7 +89,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   if (session.status === "signed-out") return <Navigate to="/sign-in" replace />;
 
   return (
-    <div className={`flex flex-col bg-canvas ${chatLayout ? "h-dvh" : "min-h-dvh"}`}>
+    <div className={`flex flex-col bg-canvas ${viewportLayout ? "h-dvh" : "min-h-dvh"}`}>
       {session.status === "ready" ? (
         <Navbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} unreadMessages={chat.unreadCount}
           friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />
@@ -98,7 +99,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
         </header>
       )}
 
-      <div className={chatLayout ? "flex min-h-0 flex-1 flex-col" : "grow"}>
+      <div className={viewportLayout ? "flex min-h-0 flex-1 flex-col" : "grow"}>
         {session.status === "loading" && <main className={`${talentFrame} py-8`}><p role="status" className="text-muted">Loading…</p></main>}
         {session.status === "forbidden" && (
           <main className={`${talentFrame} space-y-4 py-8`}>
