@@ -8,11 +8,8 @@
 -- Core extensions used by Prisma UUID defaults and token storage logic.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- pgvector, used by the RAG migrations (rag_documents / rag_chunks).
--- Prisma migrations run as the non-superuser application role, which cannot
--- run CREATE EXTENSION, so the superuser must install it up front. Later
--- migrations' `CREATE EXTENSION IF NOT EXISTS vector` then resolves to a
--- harmless notice for the app role.
+-- Provision pgvector as the database admin; the Prisma app role is not a
+-- superuser and cannot create this extension during migrations.
 CREATE EXTENSION IF NOT EXISTS vector;
 
 -- Remove overly broad PUBLIC access on the public schema (Postgres <14 allowed

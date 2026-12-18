@@ -28,15 +28,37 @@ services:
   ollama:
     image: ollama/ollama:latest
     container_name: ollama
+    init: true
+    env_file:
+      - ./apps/ai-service/.env
+    environment:
+      DATABASE_URL: ""
+      OPENROUTER_API_KEY: ""
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        : "$${OLLAMA_EMBEDDING_MODEL:?Set OLLAMA_EMBEDDING_MODEL in apps/ai-service/.env}"
+        ollama serve &
+        pid=$$!
+        trap 'kill "$$pid" 2>/dev/null || true; wait "$$pid" || true' EXIT
+        trap 'exit 0' TERM INT
+        until ollama list >/dev/null 2>&1; do
+          kill -0 "$$pid" || exit 1
+          sleep 2
+        done
+        if ! ollama show "$$OLLAMA_EMBEDDING_MODEL" >/dev/null 2>&1; then
+          ollama pull "$$OLLAMA_EMBEDDING_MODEL"
+        fi
+        wait "$$pid"
     restart: unless-stopped
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      test: ["CMD-SHELL", 'ollama show "$$OLLAMA_EMBEDDING_MODEL" >/dev/null 2>&1']
       interval: 5s
       timeout: 3s
       retries: 10
-      start_period: 10s
+      start_period: 5m
     networks:
       - talentfit-app-net
 
@@ -51,6 +73,14 @@ services:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service
+    volumes:
+      - ./apps/ai-service/documents:/apps/documents:ro
+    command:
+      - sh
+      - -ec
+      - |
+        python -u -m app.rag.ingest
+        exec python -m app.main
     labels:
       talentfit_service: ai-service
     env_file:
@@ -65,9 +95,11 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
-      start_period: 10s
+      start_period: 15m
     restart: unless-stopped
     depends_on:
+      backend:
+        condition: service_healthy
       ollama:
         condition: service_healthy
     networks:
@@ -148,6 +180,7 @@ services:
       - postgres_data:/var/lib/postgresql
       - postgres_logs:/var/log/postgresql
       - ./infrastructure/postgres/entrypoint.sh:/entrypoint.sh:ro
+      - ./infrastructure/postgres/update-app-role.sh:/update-app-role.sh:ro
       - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
     entrypoint: ['/entrypoint.sh']
     env_file:
