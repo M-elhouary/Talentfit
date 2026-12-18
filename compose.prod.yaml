@@ -218,12 +218,13 @@ services:
     container_name: redis
     labels:
       talentfit_service: redis
+    # Fresh volumes are root-owned when Redis starts without the ELK setup job.
     command:
-      - redis-server
-      - --appendonly
-      - "yes"
-      - --logfile
-      - /var/log/talentfit/redis.log
+      - sh
+      - -ec
+      - |
+        chown redis:redis /var/log/talentfit
+        exec docker-entrypoint.sh redis-server --appendonly yes --logfile /var/log/talentfit/redis.log
     volumes:
       - redis_data:/data
       - redis_logs:/var/log/talentfit
