@@ -66,8 +66,8 @@ def setup():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--install-policies", action="store_true",
-                        help="Install snapshot and lifecycle policies only")
-    if parser.parse_args().install_policies:
+                        help="Also install snapshot and lifecycle policies")
+    args = parser.parse_args()
+    setup()
+    if args.install_policies:
         install_policies()
-    else:
-        setup()
