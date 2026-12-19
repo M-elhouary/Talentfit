@@ -11,7 +11,6 @@ import { interviewStyles as styles } from "./interviewStyles";
 import { getInterviewCatalog, interviewRoleId, localInterviewRoles } from "./interviewTopics";
 
 const roleIcons = { "junior-devops": Server, backend: Database, frontend: PanelsTopLeft };
-const workflowSteps = ["1. Choose Topic", "2. Learn with Atlas", "3. Practice & Feedback", "4. Track Progress"];
 
 function RoleSelector({ roles, selectedRole, loading, isReviewed, onSelect }: {
   roles: InterviewRole[];
@@ -137,19 +136,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
   return (
     <main className={`${talentFrame} flex min-w-0 flex-col gap-6 bg-canvas py-6 text-ink sm:py-8`} tabIndex={-1}>
       <header className={`${styles.hero} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6`}>
-        <div className="min-w-0 space-y-2">
-          <h1 className="text-headline">Interview Preparation</h1>
-          <p className={styles.description}>
-            Choose a role and open a topic in Atlas to learn concepts, practice interview questions, and review feedback.
-          </p>
-          <ol aria-label="Preparation flow" className="flex flex-wrap gap-2 pt-1">
-            {workflowSteps.map((step) => (
-              <li key={step} className="rounded-md border border-line bg-panel px-2.5 py-1 text-xs font-medium text-muted">
-                {step}
-              </li>
-            ))}
-          </ol>
-        </div>
+        <h1 className="min-w-0 text-headline">Interview Preparation</h1>
         <div className={`${styles.progressPanel} shrink-0 space-y-1.5`}>
           <p className="text-xs font-medium text-muted">Role checklist</p>
           <p className="text-lg font-semibold tabular-nums text-on-primary-tint dark:text-blue-200">
