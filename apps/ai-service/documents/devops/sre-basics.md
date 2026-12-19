@@ -1,15 +1,12 @@
 ---
 title: Site Reliability Engineering (SRE) Basics
 topic: sre-basics
-role: devops
-license_note: Original engineering handbook material.
 ---
 
 # Site Reliability Engineering (SRE) Basics — A Complete Guide
 
 > **Author's note:** This document is a self-contained reference on Site Reliability Engineering (SRE) for DevOps engineers, platform engineers, and engineering managers. It covers SRE origins and principles, SLIs/SLOs/error budgets, toil reduction, incident response, blameless postmortems, change management, canary releases, capacity planning, on-call practices, alerting, reliability vs velocity trade-offs, and building SRE teams. It assumes familiarity with software engineering, operations, and basic cloud concepts but goes deep enough to be useful for implementing SRE practices in production. A large Q&A section follows the body.
 
----
 
 ## Table of Contents
 

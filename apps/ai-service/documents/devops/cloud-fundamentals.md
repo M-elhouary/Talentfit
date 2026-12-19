@@ -1,15 +1,11 @@
 ---
 title: Cloud Fundamentals
 topic: cloud-fundamentals
-role: devops
-license_note: Original engineering handbook material.
 ---
 
 # Cloud Fundamentals — A Complete Guide
 
 > **Author's note:** This document is a self-contained reference on cloud computing fundamentals for DevOps engineers, cloud engineers, and architects. It covers cloud service models (IaaS, PaaS, SaaS), deployment models (public, private, hybrid, multi-cloud), core cloud concepts (regions, availability zones, VPC, compute, storage, networking, IAM, serverless, containers), AWS/GCP/Azure service mappings, cost management, well-architected frameworks, migration strategies, cloud-native design, and operational best practices. It assumes familiarity with operating systems, networking, and virtualization but goes deep enough to be useful for designing, provisioning, and operating workloads in public clouds. A large Q&A section follows the body.
-
----
 
 ## Table of Contents
 

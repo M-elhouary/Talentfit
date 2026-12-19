@@ -1,15 +1,12 @@
 ---
 title: REST API Design
 topic: rest-api
-
-license_note: Original engineering handbook material.
 ---
 
 # REST API Design — A Complete Guide
 
 > **Author's note:** This document is a self-contained reference on designing RESTful APIs for backend engineers. It covers REST constraints, resource modeling, HTTP method semantics, status codes, request/response design, versioning, authentication, pagination, filtering, error handling, idempotency, OpenAPI/Specification design, security, testing, and performance. It assumes familiarity with HTTP fundamentals but goes deep enough to be useful for designing, implementing, and operating production-grade APIs. A large Q&A section follows the body.
 
----
 
 ## Table of Contents
 

@@ -1,15 +1,12 @@
 ---
 title: Networking for DevOps
 topic: networking-devops
-role: devops
-license_note: Original engineering handbook material.
 ---
 
 # Networking for DevOps — A Complete Guide
 
 > **Author's note:** This document is a self-contained reference on computer networking for DevOps engineers. It covers the OSI and TCP/IP models, IP addressing (IPv4/IPv6), subnetting, DNS, DHCP, routing, TCP/UDP, HTTP/HTTPS, load balancing, VPN, NAT, firewalling, network troubleshooting tools, cloud networking (VPC), service mesh, and operational troubleshooting. It assumes familiarity with Linux command line and basic cloud concepts but goes deep enough to be useful for designing, debugging, and operating networked infrastructure in production. A large Q&A section follows the body.
 
----
 
 ## Table of Contents
 

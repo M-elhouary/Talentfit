@@ -1,8 +1,7 @@
 ---
 title: Configuration Management (Ansible)
 topic: configuration-management-ansible
-role: devops
-license_note: Original engineering handbook material.
+
 ---
 
 # Configuration Management (Ansible) — A Complete Guide

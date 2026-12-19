@@ -1,15 +1,12 @@
 ---
 title: Monitoring & Observability
 topic: monitoring-observability
-role: devops
-license_note: Original engineering handbook material.
 ---
 
 # Monitoring & Observability — A Complete Guide
 
 > **Author's note:** This document is a self-contained reference on monitoring and observability for DevOps engineers, SREs, and platform engineers. It covers the three pillars (metrics, logs, traces), SLIs/SLOs/error budgets, alerting, dashboards, distributed tracing, OpenTelemetry, black-box vs white-box monitoring, alert fatigue, incident response, SRE practices, and production observability. It assumes familiarity with backend services, Linux, and cloud concepts but goes deep enough to be useful for designing, instrumenting, and operating observable production systems. A large Q&A section follows the body.
 
----
 
 ## Table of Contents
 

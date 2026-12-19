@@ -1,15 +1,12 @@
 ---
 title: Secrets Management & Supply Chain Security
 topic: secrets-supply-chain
-role: devops
-license_note: Original engineering handbook material.
 ---
 
 # Secrets Management & Supply Chain Security — A Complete Guide
 
 > **Author's note:** This document is a self-contained reference on secrets management and software supply chain security for DevOps engineers, platform engineers, and security engineers. It covers secrets types, secrets managers, secret injection, rotation, least privilege, software supply chain threats, SBOMs, image signing, SBOM attestation, policy as code, dependency scanning, CI/CD pipeline security, and operational best practices. It assumes familiarity with Docker, Kubernetes, CI/CD, and cloud concepts but goes deep enough to be useful for designing, building, and operating secure secrets and supply chain systems in production. A large Q&A section follows the body.
 
----
 
 ## Table of Contents
 

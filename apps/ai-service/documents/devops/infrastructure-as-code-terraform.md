@@ -1,15 +1,12 @@
 ---
 title: Infrastructure as Code (Terraform)
 topic: iac-terraform
-role: devops
-license_note: Original engineering handbook material.
 ---
 
 # Infrastructure as Code (Terraform) — A Complete Guide
 
 > **Author's note:** This document is a self-contained reference on Infrastructure as Code (IaC) with a focus on Terraform for DevOps engineers, platform engineers, and SREs. It covers IaC concepts, Terraform architecture, HCL syntax, providers, resources, state management, modules, workspaces, remote state, provisioners, dependency management, testing, CI/CD integration, drift detection, security, and operational best practices. It assumes familiarity with cloud concepts and the command line but goes deep enough to be useful for designing, provisioning, and operating infrastructure as code in production. A large Q&A section follows the body.
 
----
 
 ## Table of Contents
 

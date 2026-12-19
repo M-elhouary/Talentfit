@@ -1,15 +1,12 @@
 ---
 title: Git & Version Control Deep Dive
 topic: git-version-control
-role: devops
-license_note: Original engineering handbook material.
 ---
 
 # Git & Version Control Deep Dive — A Complete Guide
 
 > **Author's note:** This document is a self-contained reference on Git and version control for DevOps engineers, developers, and operators. It covers version control concepts, Git internals, repositories, commits, branching, merging, rebasing, remotes, collaboration workflows, undoing changes, submodules, monorepos, CI/CD integration, security, troubleshooting, and advanced techniques. It assumes familiarity with the command line and basic software development but goes deep enough to be useful for managing source code, CI/CD pipelines, and infrastructure-as-code repositories in production. A large Q&A section follows the body.
 
----
 
 ## Table of Contents
 
