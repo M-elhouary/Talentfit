@@ -1,5 +1,7 @@
 """FastAPI entry point for the AI/RAG service."""
 
+import logging
+
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
 
@@ -9,13 +11,16 @@ from .openrouter import (
     OpenRouterConfigurationError,
     OpenRouterResponseError,
 )
+from .request_logging import RequestLoggingMiddleware
 from .rag.embeddings import EmbeddingConfigurationError, EmbeddingResponseError
 from .rag.pipeline import RagAnswer, answer_question
 from .rag.retriever import RetrievalConfigurationError, RetrievalResponseError
+from .structured_logging import log_event
 
 settings = load_settings()
 openrouter = OpenRouterClient(settings)
 app = FastAPI(title="ft-transcendence AI service")
+app.add_middleware(RequestLoggingMiddleware)
 
 
 class AskRequest(BaseModel):
@@ -99,6 +104,7 @@ async def ask(request: AskRequest) -> AskResponse:
         ) from error
 
     if result.answer is None:
+        log_event(logging.INFO, "RAG answer has no supporting context", grounded=False)
         return AskResponse(
             answer="I could not find supporting material for that question.",
             sources=[],
@@ -118,6 +124,7 @@ async def ask(request: AskRequest) -> AskResponse:
                 )
             )
 
+    log_event(logging.INFO, "RAG answer prepared", grounded=True)
     return AskResponse(
         answer=result.answer,
         sources=sources,
