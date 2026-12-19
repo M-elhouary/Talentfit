@@ -9,8 +9,6 @@ import { getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../..
 import { interviewRoleId, legacyBackendTopics, localInterviewRoles, matchesInterviewTopic } from "../InterviewPreparation/interviewTopics";
 import TrainingMessageBubble from "./TrainingMessageBubble";
 import { trainingStyles as styles } from "./trainingStyles";
-import lightLogo from "../../assets/talentfit-favicon-light.png";
-import darkLogo from "../../assets/talentfit-favicon-dark.png";
 
 type Props = {
   topicId: string;
@@ -195,21 +193,6 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
       ) : !training ? <div role="status" className="grid min-h-72 place-items-center rounded-xl border border-line bg-panel text-sm text-muted">Loading topic and chat history…</div> : (
         <section aria-label="Atlas" className={styles.chat}>
           <div className={styles.mentorBar}>
-            <div className={styles.mentorIdentity}>
-              <span className="grid size-10 shrink-0 place-items-center">
-                <img
-                  src={lightLogo}
-                  alt="Atlas"
-                  className="size-9 object-contain dark:hidden"
-                />
-                <img
-                  src={darkLogo}
-                  alt="Atlas"
-                  className="hidden size-9 object-contain dark:block"
-                />
-              </span>
-              <span>Atlas</span>
-            </div>
             <div className="grid grid-cols-2 items-stretch gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
               <span className="mr-1 hidden text-xs font-medium text-muted sm:inline">Try asking</span>
               {prompts.map((prompt) => (

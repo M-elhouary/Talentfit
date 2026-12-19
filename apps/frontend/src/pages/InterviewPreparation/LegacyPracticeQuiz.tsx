@@ -1,5 +1,5 @@
 import { Link, useNavigate, type NavigateFunction } from "react-router";
-import { Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { card, primaryButton, secondaryButton, textLink } from "../../assets/components/ui";
@@ -79,7 +79,7 @@ function PracticeForm({ topicId, practice }: { topicId: string; practice: Practi
         <h2 className="text-title">{practice.name} · Legacy Practice Check</h2>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={talentRoutes.training(topicId)} className={`${textLink} inline-flex items-center gap-1 text-sm`}>
-            <Sparkles size={14} aria-hidden="true" /> Open Atlas
+            Start <ArrowRight size={14} aria-hidden="true" />
           </Link>
           <Link to={talentRoutes.interview} className={`${textLink} text-sm`}>All topics</Link>
         </div>

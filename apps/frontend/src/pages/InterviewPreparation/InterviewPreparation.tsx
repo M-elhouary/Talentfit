@@ -1,6 +1,6 @@
 import { secondaryFormAction } from "../../assets/components/ui";
 import { Link, useNavigate } from "react-router";
-import { CheckCircle2, Database, Layers, PanelsTopLeft, Server, Sparkles } from "lucide-react";
+import { CheckCircle2, Database, Layers, PanelsTopLeft, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { talentFrame, talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
@@ -139,9 +139,6 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
       <header className={`${styles.hero} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6`}>
         <div className="min-w-0 space-y-2">
           <h1 className="text-headline">Interview Preparation</h1>
-          <p className={styles.description}>
-            Choose a role and open a topic in Atlas to learn concepts, practice interview questions, and review feedback.
-          </p>
           <ol aria-label="Preparation flow" className="flex flex-wrap gap-2 pt-1">
             {workflowSteps.map((step) => (
               <li key={step} className="rounded-md border border-line bg-panel px-2.5 py-1 text-xs font-medium text-muted">
