@@ -5,8 +5,8 @@ export type Topic = TalentDashboardData["topics"][number];
 type MeaningfulTopicState = "not-started" | "in-progress" | "practiced" | "reviewed";
 
 export const topicStates: Record<MeaningfulTopicState, { label: string; action: string; color: string }> = {
-  "not-started": { label: "Not Started", action: "Open AI Mentor", color: "bg-inset text-muted" },
-  "in-progress": { label: "In Progress", action: "Continue AI Mentor", color: styles.active },
+  "not-started": { label: "Not Started", action: "Open Atlas", color: "bg-inset text-muted" },
+  "in-progress": { label: "In Progress", action: "Continue with Atlas", color: styles.active },
   practiced: { label: "Practiced", action: "Practice Again", color: styles.active },
   reviewed: { label: "Reviewed", action: "Revisit Topic", color: styles.success },
 };

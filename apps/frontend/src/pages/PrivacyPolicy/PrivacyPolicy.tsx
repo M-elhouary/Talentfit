@@ -16,7 +16,7 @@ export default function PrivacyPolicy() {
         </ul>
       </LegalSection>
       <LegalSection title="How we use information">
-        <p>We use your information to create and verify your account, authenticate you, help you reset your password, show your profile, connect you with other Talents, deliver messages, calculate practice progress, and operate and protect the platform. Learning prompts would be used to answer your questions if AI Mentor is enabled.</p>
+        <p>We use your information to create and verify your account, authenticate you, help you reset your password, show your profile, connect you with other Talents, deliver messages, calculate practice progress, and operate and protect the platform. Learning prompts would be used to answer your questions if Atlas is enabled.</p>
       </LegalSection>
       <LegalSection title="Cookies and browser storage">
         <p>TalentFit uses an authentication cookie called <code>sid</code> so you can remain signed in for up to seven days. The cookie is HttpOnly and uses SameSite=Lax. Production sets the Secure flag so it is sent over HTTPS. Signing out revokes the current session and clears its cookie.</p>
@@ -31,7 +31,7 @@ export default function PrivacyPolicy() {
       </LegalSection>
       <LegalSection title="Email and AI services">
         <p>The configured email delivery service receives your email address and the contents of verification and password-reset messages so it can deliver them. The delivery service depends on how TalentFit is deployed.</p>
-        <p>AI Mentor is under development. If enabled, the AI service sends prompt text to Google Gemini for retrieval and may send the question and retrieved learning material to OpenRouter for answer generation. Avoid putting passwords, resumes, or other sensitive personal details in learning prompts.</p>
+        <p>Atlas is under development. If enabled, the AI service sends prompt text to Google Gemini for retrieval and may send the question and retrieved learning material to OpenRouter for answer generation. Avoid putting passwords, resumes, or other sensitive personal details in learning prompts.</p>
       </LegalSection>
       <LegalSection title="Security">
         <p>TalentFit stores salted password hashes and hashed session tokens. The API checks account roles and conversation membership, limits authentication attempts, and validates avatar and resume uploads. Treat links in your profile and information you share with others as visible to the people authorized to access them.</p>

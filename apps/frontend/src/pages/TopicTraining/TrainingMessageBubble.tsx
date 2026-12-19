@@ -1,4 +1,5 @@
 import { UserRound } from "lucide-react";
+import Markdown from "react-markdown";
 import lightLogo from "../../assets/talentfit-favicon-light.png";
 import darkLogo from "../../assets/talentfit-favicon-dark.png";
 import type { TrainingMessage } from "../../services/interviewApi";
@@ -15,22 +16,22 @@ export default function TrainingMessageBubble({ message, avatar }: { message: Tr
       {!fromTalent &&(<span className={avatarStyle}>
                           <img
                             src={lightLogo}
-                            alt="AI Mentor"
+                            alt="Atlas"
                             className="size-7 object-contain dark:hidden"
                           />
                           <img
                             src={darkLogo}
-                            alt="AI Mentor"
+                            alt="Atlas"
                             className="hidden size-7 object-contain dark:block"
                           />
                       </span>)}
       <div className={`${bubble} ${fromTalent ? styles.talentBubble : styles.mentorBubble}`}>
         <div className="flex items-center justify-between gap-4 text-xs">
-          <span className="font-medium">{fromTalent ? "You" : "AI Mentor"}</span>
+          <span className="font-medium">{fromTalent ? "You" : "Atlas"}</span>
           <time dateTime={message.time} className="tabular-nums">{timeFormat.format(new Date(message.time))}</time>
         </div>
         {message.grounded === false && <span className="text-xs font-medium text-muted">Unsupported by the knowledge base</span>}
-        {message.text.split("```").map((part, index) => {
+        {fromTalent ? message.text.split("```").map((part, index) => {
           const isCode = index % 2 === 1;
           if (isCode) {
             return (
@@ -42,7 +43,11 @@ export default function TrainingMessageBubble({ message, avatar }: { message: Tr
           const paragraph = part.trim();
           if (!paragraph) return null;
           return <p key={index} className="text-sm whitespace-pre-wrap wrap-break-word">{paragraph}</p>;
-        })}
+        }) : (
+          <div className={styles.markdown}>
+            <Markdown disallowedElements={["img"]}>{message.text}</Markdown>
+          </div>
+        )}
         {Boolean(message.sources?.length) && (
           <div className="space-y-1 border-t border-line pt-2 text-xs text-muted">
             <p className="font-semibold">Sources</p>

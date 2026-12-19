@@ -8,10 +8,10 @@ import { getInterviewTopics, setTopicUnderstood, type InterviewRole } from "../.
 import { getTalentDashboard, type TalentDashboardData } from "../../services/talentApi";
 import InterviewTopicRow from "./InterviewTopicRow";
 import { interviewStyles as styles } from "./interviewStyles";
-import { interviewRoleId, localInterviewRoles } from "./interviewTopics";
+import { getInterviewCatalog, interviewRoleId, localInterviewRoles } from "./interviewTopics";
 
-const roleIcons = { "junior-devops": Server, backend: Database, frontend: PanelsTopLeft, "full-stack": Layers };
-const workflowSteps = ["1. Choose Topic", "2. Learn with AI Mentor", "3. Practice & Feedback", "4. Track Progress"];
+const roleIcons = { "junior-devops": Server, backend: Database, frontend: PanelsTopLeft };
+const workflowSteps = ["1. Choose Topic", "2. Learn with Atlas", "3. Practice & Feedback", "4. Track Progress"];
 
 function RoleSelector({ roles, selectedRole, loading, isReviewed, onSelect }: {
   roles: InterviewRole[];
@@ -23,7 +23,7 @@ function RoleSelector({ roles, selectedRole, loading, isReviewed, onSelect }: {
   return (
     <section aria-labelledby="interview-roles-title" className={`${styles.panel} min-w-0 space-y-3 p-3 lg:sticky lg:top-24 lg:p-4`}>
       <h2 id="interview-roles-title" className={styles.sectionTitle}>Select a Role</h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
         {roles.map(({ id, name, topics }) => {
           const Icon = roleIcons[id as keyof typeof roleIcons] ?? Layers;
           const active = id === selectedRole;
@@ -67,8 +67,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
     getInterviewTopics(controller.signal).then(({ roles, understoodTopics }) => {
       if (controller.signal.aborted) return;
       const requestedRole = interviewRoleId(initialRole);
-      const availableRoles = [...localInterviewRoles, ...roles];
-      setRole(availableRoles.find(({ id }) => id === requestedRole)?.id ?? "junior-devops");
+      setRole(localInterviewRoles.find(({ id }) => id === requestedRole)?.id ?? "junior-devops");
       setServerRoles(roles);
       setServerReviews(understoodTopics);
     }).catch((err: unknown) => {
@@ -117,13 +116,9 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
     }
   }
 
-  const roles = localInterviewRoles.map((localRole) => {
-    const serverRole = serverRoles?.find(({ id }) => id === localRole.id);
-    return serverRole?.topics.length ? serverRole : localRole;
-  });
-  const extraRoles = serverRoles?.filter(({ id }) => !localInterviewRoles.some((localRole) => localRole.id === id)) ?? [];
-  roles.push(...extraRoles);
+  const roles = getInterviewCatalog(serverRoles ?? []);
   const selectedRole = roles.find(({ id }) => id === role);
+  const supportedTopics = serverRoles?.find(({ id }) => id === role)?.topics ?? [];
   const topics = selectedRole?.topics ?? [];
   const reviewedCount = topics.filter(({ id }) => isReviewed(id)).length;
   const practiceByTopic = new Map(
@@ -145,7 +140,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
         <div className="min-w-0 space-y-2">
           <h1 className="text-headline">Interview Preparation</h1>
           <p className={styles.description}>
-            Choose a role and open a topic in AI Mentor to learn concepts, practice interview questions, and review feedback.
+            Choose a role and open a topic in Atlas to learn concepts, practice interview questions, and review feedback.
           </p>
           <ol aria-label="Preparation flow" className="flex flex-wrap gap-2 pt-1">
             {workflowSteps.map((step) => (
@@ -177,7 +172,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
               <h2 id="interview-topics-title" className={styles.sectionTitle}>Topics</h2>
               {selectedRole && <span className={`${styles.badge} ${styles.pending}`}>{selectedRole.name}</span>}
             </div>
-            <span className="text-xs text-muted">AI Mentor primary · Legacy quizzes secondary</span>
+            <span className="text-xs text-muted">Atlas primary · Legacy quizzes secondary</span>
           </header>
           {loadError && (
             <div role="alert" className="flex flex-wrap items-center gap-3 p-4 text-sm text-error">
@@ -194,6 +189,7 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
                     key={topic.id}
                     topic={topic}
                     role={role}
+                    atlasAvailable={supportedTopics.some(({ id }) => id === topic.id)}
                     reviewed={isReviewed(topic.id)}
                     practiceScore={practiceByTopic.get(topic.id) ?? null}
                     updatingReview={Boolean(savingTopic)}

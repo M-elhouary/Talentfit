@@ -27,7 +27,7 @@ export default function TopicProgress({ topics, understoodTopics, reviewsSavedLo
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 id="topic-progress" className="text-title">Tracked Topics</h2>
-          <p className={styles.muted}>Open any topic in AI Mentor to study concepts, practice questions, and review feedback.</p>
+          <p className={styles.muted}>Open any topic in Atlas to study concepts, practice questions, and review feedback.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {topics.length > 0 && <p className="text-xs text-muted">{practicedOrReviewed} of {topics.length} started or reviewed</p>}
