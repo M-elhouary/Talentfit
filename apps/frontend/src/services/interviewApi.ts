@@ -1,18 +1,6 @@
 import { apiRequest, jsonPost, readJson } from "./apiClient";
 
-export type PracticeQuestions = { name: string; questions: { prompt: string; choices: string[] }[] };
-
-export type PracticeResult = { score: number; review: { correct: boolean; answer: number; explanation: string }[] };
-
-export async function getPracticeQuestions(topicId: string, signal: AbortSignal) {
-  return readJson<PracticeQuestions>(await apiRequest(`/talent/practice/${encodeURIComponent(topicId)}`, { signal, cache: "no-store" }));
-}
-
-export async function submitPractice(topicId: string, attemptId: string, answers: number[]) {
-  return readJson<PracticeResult>(await apiRequest(`/talent/practice/${encodeURIComponent(topicId)}`, jsonPost({ attemptId, answers })));
-}
-
-export type InterviewTopic = { id: string; name: string; description: string; hasQuiz: boolean };
+export type InterviewTopic = { id: string; name: string; description: string };
 
 export type InterviewRole = { id: string; name: string; topics: InterviewTopic[] };
 

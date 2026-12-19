@@ -12,18 +12,17 @@ import { homeStyles as styles } from "./homeStyles";
 const features = [
   {
     title: "Technical Interview Preparation",
-    description: "Practice questions on JavaScript, React, SQL, and other technical topics with quizzes and answer explanations.",
+    description: "Study technical concepts and practice interview questions across Frontend, Backend, and DevOps topics.",
     icon: BookOpen,
   },
   {
     title: "AI-Assisted Learning",
-    description: "Ask technical questions and get explanations grounded in learning materials when Atlas becomes available.",
+    description: "Ask Atlas technical questions and explore explanations backed by learning materials on supported topics.",
     icon: MessageSquare,
-    planned: true,
   },
   {
     title: "Track Your Progress",
-    description: "See your scores and completed sessions so you can decide what to practice next.",
+    description: "Keep track of the topics you have reviewed and see what to study next.",
     icon: ChartNoAxesColumnIncreasing,
   },
 ];
@@ -31,7 +30,7 @@ const features = [
 const availableTalentSteps = [
   { title: "Create your account", description: "Join TalentFit as a developer." },
   { title: "Build your profile", description: "Showcase your skills, experience, and resume." },
-  { title: "Prepare for interviews", description: "Practice technical topics, take quizzes, and track your progress." },
+  { title: "Prepare for interviews", description: "Study technical topics with Atlas and track your progress." },
 ];
 
 const plannedTalentSteps = [
@@ -86,7 +85,7 @@ export function Hero() {
           ))}
         </h1>
         <p className="max-w-xl text-sm leading-6 text-muted sm:text-base sm:leading-7 motion-safe:animate-home-reveal motion-safe:[animation-delay:420ms]">
-          Prepare for technical interviews with topic-based practice, quiz explanations, and a dashboard that shows how you’re progressing.
+          Prepare for technical interviews with topic-based practice, Atlas explanations, and a dashboard that shows how you’re progressing.
         </p>
 
         <div className="flex flex-col gap-3 sm:flex-row motion-safe:animate-home-reveal motion-safe:[animation-delay:520ms] focus-within:animate-none!">
@@ -104,7 +103,7 @@ export function Features() {
     <section id="features" tabIndex={-1} aria-labelledby="features-title" className={`${styles.section} bg-canvas ${styles.fadeFromAccent} ${styles.fadeToAlternate} ${styles.anchor}`}>
       <h2 id="features-title" data-home-reveal="pending" className={`${styles.title} ${styles.scrollReveal}`}>What You Can Do</h2>
       <ul className="mt-6 grid gap-7 md:grid-cols-3 lg:gap-10">
-        {features.map(({ title, description, icon: Icon, planned }, index) => (
+        {features.map(({ title, description, icon: Icon }, index) => (
           <li key={title} data-home-reveal="pending" className={`${styles.scrollReveal} grid content-start gap-2.5`}
             style={{ animationDelay: `${(index + 1) * 90}ms` }}>
             <span className="grid size-8 place-items-center rounded-md border border-line bg-primary-tint text-on-primary-tint dark:bg-blue-400/15 dark:text-blue-300">
@@ -112,7 +111,6 @@ export function Features() {
             </span>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h3 className="font-semibold">{title}</h3>
-              {planned && <span className="rounded-sm border border-line bg-inset px-2 py-0.5 text-xs text-muted">Planned</span>}
             </div>
             <p className={styles.muted}>{description}</p>
           </li>

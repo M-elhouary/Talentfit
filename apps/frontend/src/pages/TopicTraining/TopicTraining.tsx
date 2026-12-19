@@ -6,7 +6,7 @@ import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../../services/interviewApi";
-import { interviewRoleId, legacyBackendTopics, localInterviewRoles, matchesInterviewTopic } from "../InterviewPreparation/interviewTopics";
+import { interviewRoleId, additionalBackendTopics, localInterviewRoles, matchesInterviewTopic } from "../InterviewPreparation/interviewTopics";
 import TrainingMessageBubble from "./TrainingMessageBubble";
 import { trainingStyles as styles } from "./trainingStyles";
 
@@ -38,7 +38,7 @@ function getLocalTopic(topicId: string, role: string | null) {
   const roleId = interviewRoleId(role);
   for (const entry of localInterviewRoles) {
     if (roleId && entry.id !== roleId && !(roleId === "full-stack" && entry.id !== "junior-devops")) continue;
-    const topics = entry.id === "backend" ? [...entry.topics, ...legacyBackendTopics] : entry.topics;
+    const topics = entry.id === "backend" ? [...entry.topics, ...additionalBackendTopics] : entry.topics;
     const topic = topics.find((item) => matchesInterviewTopic(item, topicId));
     if (topic) return { topic: { ...topic, id: topicId }, roleId: entry.id, roleName: entry.name };
   }
@@ -181,7 +181,6 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
             </p>
             <div className="flex flex-wrap justify-center gap-2 pt-1">
               <Link className={primaryButton} to={back}>Back to Interview Preparation</Link>
-              {topic.topic.hasQuiz && <Link className={secondaryButton} to={`${talentRoutes.interview}?topic=${encodeURIComponent(topicId)}`}>Legacy Practice Quiz</Link>}
             </div>
           </div>
         </section>

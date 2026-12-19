@@ -13,16 +13,26 @@ const passwordPattern = "(?=.*[A-Z])(?=.*[0-9]).*";
 const passwordRequirements = "Use at least 8 characters, including an uppercase letter and a number.";
 const validPasswordPattern = new RegExp(`^${passwordPattern}$`);
 
+function isValidPassword(password: string) {
+  return password.length >= minimumPasswordLength && validPasswordPattern.test(password);
+}
+
 export default function SignUp() {
   const [submitting, setSubmitting] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [formValid, setFormValid] = useState(false);
+  const [passwordInvalid, setPasswordInvalid] = useState(false);
   const [showTermsError, setShowTermsError] = useState(false);
   const [error, setError] = useState("");
   const [registeredEmail, setRegisteredEmail] = useState("");
 
   function handleFormChange(event: FormEvent<HTMLFormElement>) {
     setFormValid(event.currentTarget.matches(":valid"));
+  }
+
+  function handlePasswordChange(event: ChangeEvent<HTMLInputElement>) {
+    const password = event.currentTarget.value;
+    setPasswordInvalid(password !== "" && !isValidPassword(password));
   }
 
   function handleTermsChange(event: ChangeEvent<HTMLInputElement>) {
@@ -40,7 +50,8 @@ export default function SignUp() {
 
     const values = new FormData(event.currentTarget);
     const password = String(values.get("password") ?? "");
-    if (password.length < minimumPasswordLength || !validPasswordPattern.test(password)) {
+    if (!isValidPassword(password)) {
+      setPasswordInvalid(true);
       setError(passwordRequirements);
       return;
     }
@@ -113,10 +124,14 @@ export default function SignUp() {
                   minLength={minimumPasswordLength}
                   pattern={passwordPattern}
                   required
+                  onChange={handlePasswordChange}
+                  aria-invalid={passwordInvalid || undefined}
                   aria-describedby="sign-up-password-help"
                 />
               </label>
-              <p id="sign-up-password-help" className="-mt-2 text-xs text-muted">{passwordRequirements}</p>
+              <p id="sign-up-password-help" className={`-mt-2 text-xs ${passwordInvalid ? "text-on-error-tint dark:text-red-400" : "text-muted"}`}>
+                {passwordRequirements}
+              </p>
               {error && <InlineNotice>{error}</InlineNotice>}
               <SignUpTerms accepted={acceptedTerms} showError={showTermsError}
                 onAcceptChange={handleTermsChange} onInvalid={() => setShowTermsError(true)} />
