@@ -27,14 +27,19 @@ export async function getTalentDashboard(signal: AbortSignal) {
 
   if (!Array.isArray(roles) || !Array.isArray(understoodTopics) ||
     !roles.every((role) => role && typeof role.id === "string" && role.id.trim() &&
-      typeof role.name === "string" && role.name.trim() && Array.isArray(role.topics) &&
+      (role.name == null || typeof role.name === "string") && Array.isArray(role.topics) &&
       role.topics.every((topic) => topic && typeof topic.id === "string" && topic.id.trim() &&
-        typeof topic.name === "string" && typeof topic.description === "string")) ||
+        typeof topic.name === "string" && (topic.description == null || typeof topic.description === "string"))) ||
     new Set(roles.map(({ id }) => id)).size !== roles.length ||
     !understoodTopics.every((id) => typeof id === "string")) {
     throw new Error("Learning progress data is incomplete. Please try again.");
   }
-  return { ...data, roles, understoodTopics };
+  const catalog = roles.map((role) => ({
+    ...role,
+    name: role.name?.trim() || role.id,
+    topics: role.topics.map((topic) => ({ ...topic, description: topic.description ?? "" })),
+  }));
+  return { ...data, roles: catalog, understoodTopics };
 }
 
 export type TalentDirectorySort = "newest" | "oldest" | "name_asc" | "name_desc";

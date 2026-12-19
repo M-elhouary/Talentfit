@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { talentFrame } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getTalentDashboard, type TalentDashboardData } from "../../services/talentApi";
-import { NextStep, PreparationOverview, ProfileStatus } from "./DashboardSections";
+import { PreparationOverview, ProfileStatus } from "./DashboardSections";
 import RoleProgress from "./RoleProgress";
 import { styles } from "./dashboardStyles";
 import { getDashboardTopics } from "./dashboardTopics";
@@ -46,8 +46,8 @@ function DashboardContent({ data, localReviews }: {
           <p className={styles.muted}>Track your progress and continue learning with Atlas.</p>
         </div>
       </header>
-      <div className={styles.grid}>
-        {profileComplete ? <NextStep topics={topics} aiMentor={data.aiMentor} /> : <ProfileStatus profile={profile} />}
+      <div className={profileComplete ? "grid" : styles.grid}>
+        {!profileComplete && <ProfileStatus profile={profile} />}
         <PreparationOverview
           roles={data.roles}
           understoodTopics={data.understoodTopics}

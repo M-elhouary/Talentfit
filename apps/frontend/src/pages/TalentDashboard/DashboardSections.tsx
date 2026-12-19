@@ -1,12 +1,11 @@
-import { ArrowRight, BarChart3, Compass, UserRound } from "lucide-react";
+import { ArrowRight, BarChart3, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { field, textLink } from "../../assets/components/ui";
+import { field } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import type { TalentDashboardData } from "../../services/talentApi";
 import { styles } from "./dashboardStyles";
-import { getNextTopic, getTopicState, topicStates, type Topic } from "./dashboardTopics";
 import { getPreparationPath, getPreparationRoles, getPreparationStats } from "./preparationStats";
 
 function CardHeading({ icon: Icon, title, description, featured = false }: {
@@ -74,57 +73,6 @@ export function ProfileStatus({ profile }: { profile: TalentDashboardData["profi
         <Link to={talentRoutes.profile} className={styles.primaryAction}>
           Complete Profile <ArrowRight size={14} aria-hidden="true" />
         </Link>
-      </footer>
-    </section>
-  );
-}
-
-export function NextStep({ topics, aiMentor }: {
-  topics: Topic[];
-  aiMentor?: TalentDashboardData["aiMentor"];
-}) {
-  const recommended = aiMentor?.recommendedTopicId
-    ? topics.find((topic) => topic.id === aiMentor.recommendedTopicId)
-    : undefined;
-  const topic = recommended ?? getNextTopic(topics);
-  const state = topic ? getTopicState(topic) : null;
-
-  return (
-    <section className={styles.featuredCard}>
-      <CardHeading icon={Compass} title="Your Next Step" description="Recommended Atlas study focus based on your activity." featured />
-      <div className={styles.cardBody}>
-        {topic && state ? (
-          <>
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="text-lg font-semibold tracking-tight wrap-anywhere">{topic.name}</h3>
-                <p className={styles.muted}>{topic.description}</p>
-              </div>
-              <span className={`${styles.badge} ${topicStates[state].color}`}>{topicStates[state].label}</span>
-            </div>
-            {aiMentor?.weakConcepts?.length ? (
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium">Concepts needing practice</p>
-                <ul className="flex flex-wrap gap-1.5">
-                  {aiMentor.weakConcepts.map((concept) => (
-                    <li key={concept} className="rounded-full border border-line bg-inset px-2.5 py-0.5 text-xs text-muted">{concept}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-            <p className="mt-auto text-xs leading-relaxed text-muted">
-              {topic.reviewed ? "Revisit this topic with Atlas to reinforce your understanding." : "Study core concepts and practice interview questions with Atlas."}
-            </p>
-          </>
-        ) : <p className={styles.muted}>No topics are available yet. Open Interview Preparation to choose a role and topic.</p>}
-      </div>
-      <footer className={`${styles.cardFooter} flex flex-wrap items-center justify-between gap-3`}>
-        {topic && state ? (
-          <Link to={talentRoutes.training(topic.id, topic.roleId)} className={styles.primaryAction}>
-            {topicStates[state].action} <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        ) : null}
-        <Link to={talentRoutes.interview} className={`text-sm ${textLink}`}>Browse all role topics</Link>
       </footer>
     </section>
   );
