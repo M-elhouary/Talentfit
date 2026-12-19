@@ -24,6 +24,12 @@ const prompts = [
   "Ask me an interview question",
   "Review and give feedback on my answer",
 ];
+const hrPrompts = [
+  "Explain how to approach this interview topic",
+  "Give me an example of a strong answer",
+  "Ask me an HR interview question",
+  "Review and give feedback on my answer",
+];
 
 function messageId() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -37,7 +43,7 @@ function messageId() {
 function getLocalTopic(topicId: string, role: string | null) {
   const roleId = interviewRoleId(role);
   for (const entry of localInterviewRoles) {
-    if (roleId && entry.id !== roleId && !(roleId === "full-stack" && entry.id !== "junior-devops")) continue;
+    if (roleId && entry.id !== roleId && !(roleId === "full-stack" && (entry.id === "frontend" || entry.id === "backend"))) continue;
     const topics = entry.id === "backend" ? [...entry.topics, ...additionalBackendTopics] : entry.topics;
     const topic = topics.find((item) => matchesInterviewTopic(item, topicId));
     if (topic) return { topic: { ...topic, id: topicId }, roleId: entry.id, roleName: entry.name };
@@ -145,6 +151,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
   }
 
   const topic = training ?? (mentorUnavailable ? getLocalTopic(topicId, role) : null);
+  const suggestedPrompts = topic?.roleId === "rh-interview" ? hrPrompts : prompts;
   const understood = training?.understood ?? localReviewed;
   const backRole = getLocalTopic(topicId, topic?.roleId ?? role)?.roleId ?? topic?.roleId ?? interviewRoleId(role);
   const back = backRole ? `${talentRoutes.interview}?role=${encodeURIComponent(backRole)}` : talentRoutes.interview;
@@ -194,7 +201,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
           <div className={styles.mentorBar}>
             <div className="grid grid-cols-2 items-stretch gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
               <span className="mr-1 hidden text-xs font-medium text-muted sm:inline">Try asking</span>
-              {prompts.map((prompt) => (
+              {suggestedPrompts.map((prompt) => (
                 <button key={prompt} type="button" onClick={() => void sendMessage(prompt)} disabled={sending} className={styles.prompt}>{prompt}</button>
               ))}
             </div>

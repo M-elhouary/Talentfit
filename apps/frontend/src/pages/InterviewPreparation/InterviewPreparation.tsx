@@ -1,6 +1,6 @@
 import { secondaryFormAction } from "../../assets/components/ui";
 import { useNavigate } from "react-router";
-import { CheckCircle2, Database, Layers, PanelsTopLeft, Server } from "lucide-react";
+import { CheckCircle2, Database, Layers, PanelsTopLeft, Server, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { talentFrame, talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
@@ -9,7 +9,7 @@ import InterviewTopicRow from "./InterviewTopicRow";
 import { interviewStyles as styles } from "./interviewStyles";
 import { getInterviewCatalog, interviewRoleId, localInterviewRoles } from "./interviewTopics";
 
-const roleIcons = { "junior-devops": Server, backend: Database, frontend: PanelsTopLeft };
+const roleIcons = { "junior-devops": Server, backend: Database, frontend: PanelsTopLeft, "rh-interview": UsersRound };
 const workflowSteps = ["1. Choose Topic", "2. Learn with Atlas", "3. Practice & Feedback", "4. Track Progress"];
 
 function RoleSelector({ roles, selectedRole, loading, isReviewed, onSelect }: {
@@ -22,7 +22,7 @@ function RoleSelector({ roles, selectedRole, loading, isReviewed, onSelect }: {
   return (
     <section aria-labelledby="interview-roles-title" className={`${styles.panel} min-w-0 space-y-3 p-3 lg:sticky lg:top-24 lg:p-4`}>
       <h2 id="interview-roles-title" className={styles.sectionTitle}>Select a Role</h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-1">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
         {roles.map(({ id, name, topics }) => {
           const Icon = roleIcons[id as keyof typeof roleIcons] ?? Layers;
           const active = id === selectedRole;

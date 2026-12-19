@@ -1,11 +1,10 @@
-import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { talentFrame } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getTalentDashboard, type TalentDashboardData } from "../../services/talentApi";
-import { NextStep, PreparationOverview, ProfileStatus } from "./DashboardSections";
-import TopicProgress from "./TopicProgress";
+import { PreparationOverview, ProfileStatus } from "./DashboardSections";
+import RoleProgress from "./RoleProgress";
 import { styles } from "./dashboardStyles";
 import { getDashboardTopics } from "./dashboardTopics";
 
@@ -36,8 +35,7 @@ function DashboardContent({ data, localReviews }: {
   localReviews: string[];
 }) {
   const { profile } = data;
-  const { topics, totalTopics } = getDashboardTopics(data);
-  const reviewedCount = topics.filter((topic) => topic.reviewed).length;
+  const { topics } = getDashboardTopics(data);
   const profileComplete = profile.completion === 100;
 
   return (
@@ -47,22 +45,16 @@ function DashboardContent({ data, localReviews }: {
           <h1 className="text-headline">Dashboard</h1>
           <p className={styles.muted}>Track your progress and continue learning with Atlas.</p>
         </div>
-        {profileComplete && (
-          <span className={`${styles.badge} ${styles.success}`}>
-            <Check size={13} aria-hidden="true" /> Profile 100% complete
-          </span>
-        )}
       </header>
-      <div className={styles.grid}>
-        {profileComplete ? <NextStep topics={topics} aiMentor={data.aiMentor} /> : <ProfileStatus profile={profile} />}
+      <div className={profileComplete ? "grid" : styles.grid}>
+        {!profileComplete && <ProfileStatus profile={profile} />}
         <PreparationOverview
-          availableCount={topics.length}
-          totalTopics={totalTopics}
-          reviewedCount={reviewedCount}
+          roles={data.roles}
+          understoodTopics={data.understoodTopics}
           aiMentor={data.aiMentor}
         />
       </div>
-      <TopicProgress topics={topics} localReviews={localReviews} />
+      <RoleProgress topics={topics} localReviews={localReviews} />
     </>
   );
 }
