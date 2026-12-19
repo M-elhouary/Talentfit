@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { BrandLink } from "../assets/components/BrandLink";
 import type { Theme } from "../assets/components/ThemeButton";
@@ -10,12 +10,13 @@ import Messages from "../pages/Messages/Messages";
 import PublicTalentProfile from "../pages/PublicTalentProfile/PublicTalentProfile";
 import Settings from "../pages/Settings/Settings";
 import TalentProfile from "../pages/TalentProfile/TalentProfile";
-import TopicTraining from "../pages/TopicTraining/TopicTraining";
 import { getTalentProfile } from "../services/profileApi";
 import { useChatConnection } from "../services/useChatConnection";
 import { publicTalentId, talentFrame, talentPath, talentRoutes, trainingTopicId } from "./talentNavigation";
 import Navbar from "./Navbar";
 import { useTalentSession } from "./useTalentSession";
+
+const TopicTraining = lazy(() => import("../pages/TopicTraining/TopicTraining"));
 
 function getUnderstoodTopics(userId: string): string[] {
   try {
@@ -123,7 +124,11 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
               <PublicTalentProfile key={publicId} talentId={publicId} canAddFriend={publicId.toLowerCase() !== session.id.toLowerCase()}
                 friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} onBack={returnFromPublicProfile} />
             )}
-            {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} avatar={avatarUrl} localReviewed={localReviews.includes(topicId)} onLocalReview={saveLocalReview} />}
+            {topicId && (
+              <Suspense fallback={<main className={`${talentFrame} py-8`}><p role="status" className="text-muted">Loading topic…</p></main>}>
+                <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} avatar={avatarUrl} localReviewed={localReviews.includes(topicId)} onLocalReview={saveLocalReview} />
+              </Suspense>
+            )}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} onAvatarChange={setAvatarUrl} />}
             {chatLayout && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />}
           </>
