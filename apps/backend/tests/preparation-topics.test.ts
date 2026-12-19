@@ -4,6 +4,7 @@ import {
   getInterviewRoles,
   getInterviewRolesWithStats,
   getInterviewTopicLookupIds,
+  getUnderstoodInterviewTopicIds,
   interviewTopicIds,
   normalizeInterviewRoleId,
   normalizeInterviewTopicId,
@@ -41,4 +42,13 @@ test("per-role statistics are calculated from the user's understood topics", () 
     totalTopics: 13,
     percentage: 8,
   });
+});
+
+test("dashboard progress normalizes legacy review IDs and respects canonical status", () => {
+  const understoodTopics = getUnderstoodInterviewTopicIds([
+    { topicId: "sql", understood: true, updatedAt: new Date("2026-01-01T00:00:00Z") },
+    { topicId: "databases-sql", understood: false, updatedAt: new Date("2026-01-02T00:00:00Z") },
+    { topicId: "cicd", understood: true, updatedAt: new Date("2026-01-01T00:00:00Z") },
+  ]);
+  assert.deepEqual(understoodTopics, ["ci-cd"]);
 });
