@@ -118,9 +118,8 @@ export const getTopicTrainingController: RequestHandler = async (req, res, next)
       where: { userId_topicId: { userId: getAuthenticatedUserId(req), topicId } },
       select: { understood: true },
     });
-    const hasQuiz = getInterviewRoles().flatMap(({ topics }) => topics).some(({ id }) => id === topicId);
     res.json({
-      topic: { ...topic, hasQuiz },
+      topic,
       roleId: role.id,
       roleName: role.name,
       understood: review?.understood ?? false,

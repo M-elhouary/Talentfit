@@ -1,32 +1,50 @@
+import type { InterviewTopic } from "../../services/interviewApi";
 import type { TalentDashboardData } from "../../services/talentApi";
+import { getInterviewCatalog } from "../InterviewPreparation/interviewTopics";
 import { styles } from "./dashboardStyles";
 
-export type Topic = TalentDashboardData["topics"][number];
-type MeaningfulTopicState = "not-started" | "in-progress" | "practiced" | "reviewed";
+export type Topic = InterviewTopic & {
+  roleId: string;
+  roleName: string;
+  reviewed: boolean;
+  started: boolean;
+};
+
+type MeaningfulTopicState = "not-started" | "in-progress" | "reviewed";
 
 export const topicStates: Record<MeaningfulTopicState, { label: string; action: string; color: string }> = {
-  "not-started": { label: "Not Started", action: "Start", color: "bg-inset text-muted" },
+  "not-started": { label: "Not reviewed", action: "Start", color: "bg-inset text-muted" },
   "in-progress": { label: "In Progress", action: "Continue with Atlas", color: styles.active },
-  practiced: { label: "Practiced", action: "Practice Again", color: styles.active },
   reviewed: { label: "Reviewed", action: "Revisit Topic", color: styles.success },
 };
 
-export function getTopicState(topic: Topic, reviewed: boolean): MeaningfulTopicState {
-  if (reviewed) return "reviewed";
-  if (topic.status === "in-progress") return "in-progress";
-  if (topic.status === "completed") return "practiced";
+export function getDashboardTopics(data: TalentDashboardData) {
+  const catalog = getInterviewCatalog(data.roles);
+  const reviewed = new Set(data.understoodTopics);
+  const started = new Set(data.aiMentor?.topicsStarted ?? []);
+
+  const topics = catalog.flatMap((role) => {
+    const supported = new Set(data.roles.find(({ id }) => id === role.id)?.topics.map(({ id }) => id) ?? []);
+    return role.topics.filter(({ id }) => supported.has(id)).map((topic) => ({
+      ...topic,
+      roleId: role.id,
+      roleName: role.name,
+      reviewed: reviewed.has(topic.id),
+      started: started.has(topic.id),
+    }));
+  });
+
+  return { topics, totalTopics: catalog.reduce((total, role) => total + role.topics.length, 0) };
+}
+
+export function getTopicState(topic: Topic): MeaningfulTopicState {
+  if (topic.reviewed) return "reviewed";
+  if (topic.started) return "in-progress";
   return "not-started";
 }
 
-export function getNextTopic(topics: Topic[], understoodTopics: string[]) {
-  const inProgress = topics.find((topic) => getTopicState(topic, understoodTopics.includes(topic.id)) === "in-progress");
-  if (inProgress) return inProgress;
-
-  const notStarted = topics.find((topic) => getTopicState(topic, understoodTopics.includes(topic.id)) === "not-started");
-  if (notStarted) return notStarted;
-
-  const practiced = topics.find((topic) => getTopicState(topic, understoodTopics.includes(topic.id)) === "practiced");
-  if (practiced) return practiced;
-
-  return topics[0];
+export function getNextTopic(topics: Topic[]) {
+  return topics.find((topic) => topic.started && !topic.reviewed)
+    ?? topics.find((topic) => !topic.reviewed)
+    ?? topics[0];
 }

@@ -5,14 +5,12 @@ import type { Theme } from "../assets/components/ThemeButton";
 import { navbarFrame, secondaryButton, stickyNavbar } from "../assets/components/ui";
 import TalentDashboard from "../pages/TalentDashboard/TalentDashboard";
 import TalentDirectory from "../pages/TalentDirectory/TalentDirectory";
-import LegacyPracticeQuiz from "../pages/InterviewPreparation/LegacyPracticeQuiz";
 import InterviewPreparation from "../pages/InterviewPreparation/InterviewPreparation";
 import Messages from "../pages/Messages/Messages";
 import PublicTalentProfile from "../pages/PublicTalentProfile/PublicTalentProfile";
 import Settings from "../pages/Settings/Settings";
 import TalentProfile from "../pages/TalentProfile/TalentProfile";
 import TopicTraining from "../pages/TopicTraining/TopicTraining";
-import { getInterviewTopics } from "../services/interviewApi";
 import { getTalentProfile } from "../services/profileApi";
 import { useChatConnection } from "../services/useChatConnection";
 import { publicTalentId, talentFrame, talentPath, talentRoutes, trainingTopicId } from "./talentNavigation";
@@ -34,7 +32,6 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const search = new URLSearchParams(location.search);
   const [avatarUrl, setAvatarUrl] = useState<string | null>();
   const [localReviews, setLocalReviews] = useState<string[]>([]);
-  const [dashboardReviews, setDashboardReviews] = useState<string[] | null>(null);
   const [friendshipVersion, setFriendshipVersion] = useState(0);
   const refreshFriendships = useCallback(() => setFriendshipVersion((version) => version + 1), []);
   const pathname = talentPath(location.pathname);
@@ -45,7 +42,6 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const publicId = publicTalentId(pathname);
   const topicId = trainingTopicId(pathname);
   const viewportLayout = chatLayout || (Boolean(topicId) && session.status === "ready");
-  const legacyQuiz = search.get("topic");
   const role = search.get("role");
   const chat = useChatConnection(userId, friendshipVersion);
   useEffect(() => {
@@ -58,17 +54,6 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     });
     return () => controller.abort();
   }, [userId]);
-
-  useEffect(() => {
-    if (!userId || pathname !== talentRoutes.dashboard) return;
-    const controller = new AbortController();
-    getInterviewTopics(controller.signal).then(({ understoodTopics }) => {
-      if (!controller.signal.aborted) setDashboardReviews(understoodTopics);
-    }).catch(() => {
-      // Practice scores can load independently of reviewed-topic indicators.
-    });
-    return () => controller.abort();
-  }, [pathname, userId]);
 
   function saveLocalReview(id: string, understood: boolean) {
     if (!userId) return;
@@ -117,15 +102,12 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
         {session.status === "ready" && (
           <>
             {pathname === talentRoutes.dashboard && (
-              <TalentDashboard
-                understoodTopics={dashboardReviews ?? localReviews}
-                reviewsSavedLocally={dashboardReviews === null}
-              />
+              <TalentDashboard localReviews={localReviews} />
             )}
             {pathname === talentRoutes.directory && <TalentDirectory />}
-            {pathname === talentRoutes.interview && (legacyQuiz ? <LegacyPracticeQuiz key={legacyQuiz} topicId={legacyQuiz} /> : (
+            {pathname === talentRoutes.interview && (
               <InterviewPreparation key={location.search} initialRole={role} localReviews={localReviews} onLocalReview={saveLocalReview} />
-            ))}
+            )}
             {pathname === talentRoutes.settings && (
               <Settings
                 email={session.email}

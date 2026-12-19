@@ -1,11 +1,10 @@
 import { secondaryFormAction } from "../../assets/components/ui";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { CheckCircle2, Database, Layers, PanelsTopLeft, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 import { talentFrame, talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getInterviewTopics, setTopicUnderstood, type InterviewRole } from "../../services/interviewApi";
-import { getTalentDashboard, type TalentDashboardData } from "../../services/talentApi";
 import InterviewTopicRow from "./InterviewTopicRow";
 import { interviewStyles as styles } from "./interviewStyles";
 import { getInterviewCatalog, interviewRoleId, localInterviewRoles } from "./interviewTopics";
@@ -53,7 +52,6 @@ type Props = {
 
 export default function InterviewPreparation({ initialRole, localReviews, onLocalReview }: Props) {
   const navigate = useNavigate();
-  const [data, setData] = useState<TalentDashboardData | null>(null);
   const [serverRoles, setServerRoles] = useState<InterviewRole[] | null>(null);
   const [serverReviews, setServerReviews] = useState<string[] | null>(null);
   const [savingTopic, setSavingTopic] = useState("");
@@ -79,11 +77,6 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
       }
       if (err instanceof ApiRequestError && err.status === 401) navigate("/sign-in", { replace: true });
       else setLoadError(requestErrorMessage(err));
-    });
-    getTalentDashboard(controller.signal).then((dashboard) => {
-      if (!controller.signal.aborted) setData(dashboard);
-    }).catch(() => {
-      // Practice check stats are supplemental to the role checklist.
     });
     return () => controller.abort();
   }, [initialRole, retry, navigate]);
@@ -121,9 +114,6 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
   const supportedTopics = serverRoles?.find(({ id }) => id === role)?.topics ?? [];
   const topics = selectedRole?.topics ?? [];
   const reviewedCount = topics.filter(({ id }) => isReviewed(id)).length;
-  const practiceByTopic = new Map(
-    (data?.topics ?? []).map((topic) => [topic.id, topic.status === "available" ? null : topic.progress]),
-  );
 
   function chooseRole(id: string) {
     setRole(id === role ? null : id);
@@ -152,11 +142,6 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
           <p className="text-lg font-semibold tabular-nums text-on-primary-tint dark:text-blue-200">
             {selectedRole ? `${reviewedCount} of ${topics.length} reviewed` : "Select a role"}
           </p>
-          {data && (
-            <p className="text-xs text-muted">
-              {data.preparation.completedSessions} legacy practice {data.preparation.completedSessions === 1 ? "check" : "checks"} recorded
-            </p>
-          )}
         </div>
       </header>
 
@@ -169,7 +154,6 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
               <h2 id="interview-topics-title" className={styles.sectionTitle}>Topics</h2>
               {selectedRole && <span className={`${styles.badge} ${styles.pending}`}>{selectedRole.name}</span>}
             </div>
-            <span className="text-xs text-muted">Atlas primary · Legacy quizzes secondary</span>
           </header>
           {loadError && (
             <div role="alert" className="flex flex-wrap items-center gap-3 p-4 text-sm text-error">
@@ -188,7 +172,6 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
                     role={role}
                     atlasAvailable={supportedTopics.some(({ id }) => id === topic.id)}
                     reviewed={isReviewed(topic.id)}
-                    practiceScore={practiceByTopic.get(topic.id) ?? null}
                     updatingReview={Boolean(savingTopic)}
                     onToggle={toggleReviewed}
                   />

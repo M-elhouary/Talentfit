@@ -7,6 +7,7 @@ import { getTalentDashboard, type TalentDashboardData } from "../../services/tal
 import { NextStep, PreparationOverview, ProfileStatus } from "./DashboardSections";
 import TopicProgress from "./TopicProgress";
 import { styles } from "./dashboardStyles";
+import { getDashboardTopics } from "./dashboardTopics";
 
 type DashboardState =
   | { status: "loading" }
@@ -30,12 +31,13 @@ function DashboardLoading() {
   );
 }
 
-function DashboardContent({ data, understoodTopics, reviewsSavedLocally }: {
+function DashboardContent({ data, localReviews }: {
   data: TalentDashboardData;
-  understoodTopics: string[];
-  reviewsSavedLocally: boolean;
+  localReviews: string[];
 }) {
-  const { profile, preparation, topics } = data;
+  const { profile } = data;
+  const { topics, totalTopics } = getDashboardTopics(data);
+  const reviewedCount = topics.filter((topic) => topic.reviewed).length;
   const profileComplete = profile.completion === 100;
 
   return (
@@ -52,22 +54,21 @@ function DashboardContent({ data, understoodTopics, reviewsSavedLocally }: {
         )}
       </header>
       <div className={styles.grid}>
-        {profileComplete ? <NextStep topics={topics} understoodTopics={understoodTopics} aiMentor={data.aiMentor} /> : <ProfileStatus profile={profile} />}
+        {profileComplete ? <NextStep topics={topics} aiMentor={data.aiMentor} /> : <ProfileStatus profile={profile} />}
         <PreparationOverview
-          preparation={preparation}
-          reviewedCount={understoodTopics.length}
-          reviewsSavedLocally={reviewsSavedLocally}
+          availableCount={topics.length}
+          totalTopics={totalTopics}
+          reviewedCount={reviewedCount}
           aiMentor={data.aiMentor}
         />
       </div>
-      <TopicProgress topics={topics} understoodTopics={understoodTopics} reviewsSavedLocally={reviewsSavedLocally} />
+      <TopicProgress topics={topics} localReviews={localReviews} />
     </>
   );
 }
 
-export default function TalentDashboard({ understoodTopics = [], reviewsSavedLocally = true }: {
-  understoodTopics?: string[];
-  reviewsSavedLocally?: boolean;
+export default function TalentDashboard({ localReviews = [] }: {
+  localReviews?: string[];
 }) {
   const navigate = useNavigate();
   const [state, setState] = useState<DashboardState>({ status: "loading" });
@@ -118,7 +119,7 @@ export default function TalentDashboard({ understoodTopics = [], reviewsSavedLoc
         </section>
       )}
       {state.status === "ready" && (
-        <DashboardContent data={state.data} understoodTopics={understoodTopics} reviewsSavedLocally={reviewsSavedLocally} />
+        <DashboardContent data={state.data} localReviews={localReviews} />
       )}
     </main>
   );

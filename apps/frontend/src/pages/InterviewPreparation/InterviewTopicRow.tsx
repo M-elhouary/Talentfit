@@ -4,24 +4,16 @@ import { talentRoutes } from "../../layouts/talentNavigation";
 import type { InterviewTopic } from "../../services/interviewApi";
 import { interviewStyles as styles } from "./interviewStyles";
 
-function topicStatus(reviewed: boolean, practiceScore: number | null) {
-  if (reviewed) return "Reviewed";
-  if (practiceScore === null) return "Not Started";
-  if (practiceScore === 100) return "Practiced";
-  return "In Progress";
-}
-
-export default function InterviewTopicRow({ topic, role, atlasAvailable, reviewed, practiceScore, updatingReview, onToggle }: {
+export default function InterviewTopicRow({ topic, role, atlasAvailable, reviewed, updatingReview, onToggle }: {
   topic: InterviewTopic;
   role: string;
   atlasAvailable: boolean;
   reviewed: boolean;
-  practiceScore: number | null;
   updatingReview: boolean;
   onToggle: (topicId: string) => void;
 }) {
   const ReviewIcon = reviewed ? CheckCircle2 : Circle;
-  const statusLabel = topicStatus(reviewed, practiceScore);
+  const statusLabel = reviewed ? "Reviewed" : "Not reviewed";
 
   return (
     <article className={styles.topicRow}>
@@ -31,9 +23,6 @@ export default function InterviewTopicRow({ topic, role, atlasAvailable, reviewe
           <span className={`${styles.badge} ${reviewed ? styles.reviewed : styles.pending}`}>
             {statusLabel}
           </span>
-          {practiceScore !== null && (
-            <span className="font-mono text-xs text-muted">Legacy check: {practiceScore}%</span>
-          )}
         </div>
         <p className={styles.description}>{topic.description}</p>
         <button type="button" aria-pressed={reviewed} disabled={updatingReview} onClick={() => onToggle(topic.id)} className={styles.reviewAction}>
@@ -47,14 +36,9 @@ export default function InterviewTopicRow({ topic, role, atlasAvailable, reviewe
             Start <ArrowRight size={14} aria-hidden="true" />
           </Link>
         ) : (
-          <button type="button" disabled className={styles.practiceQuiz} title="This topic is not available on the server yet.">
+          <button type="button" disabled className={styles.unavailableAction} title="This topic is not available on the server yet.">
             Atlas unavailable
           </button>
-        )}
-        {topic.hasQuiz && (
-          <Link to={`${talentRoutes.interview}?topic=${encodeURIComponent(topic.id)}`} className={styles.practiceQuiz}>
-            Legacy Quiz
-          </Link>
         )}
       </div>
     </article>

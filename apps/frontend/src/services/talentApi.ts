@@ -1,17 +1,12 @@
-import { apiRequest, readJson } from "./apiClient";
+import { ApiRequestError, apiRequest, readJson } from "./apiClient";
+import { getInterviewTopics, type InterviewRole } from "./interviewApi";
 import type { ProfileAvailability } from "./profileApi";
 
 export type TalentDashboardData = {
   firstName: string | null;
   profile: { completion: number; missingFields: string[] };
-  preparation: { completedSessions: number; averageScore: number | null; overallProgress: number };
-  topics: {
-    id: string;
-    name: string;
-    description: string;
-    progress: number;
-    status: "completed" | "in-progress" | "available";
-  }[];
+  roles: InterviewRole[];
+  understoodTopics: string[];
   aiMentor?: {
     sessionsCompleted: number;
     topicsStarted: string[];
@@ -23,7 +18,18 @@ export type TalentDashboardData = {
 
 export async function getTalentDashboard(signal: AbortSignal) {
   const response = await apiRequest("/talent/dashboard", { signal, cache: "no-store" });
-  return readJson<TalentDashboardData>(response);
+  const data = await readJson<TalentDashboardData>(response);
+  if (Array.isArray(data.roles) && Array.isArray(data.understoodTopics)) return data;
+
+  // Older deployments expose the review catalog through the interview endpoint.
+  try {
+    return { ...data, ...await getInterviewTopics(signal) };
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) {
+      return { ...data, roles: [], understoodTopics: [] };
+    }
+    throw error;
+  }
 }
 
 export type TalentDirectorySort = "newest" | "oldest" | "name_asc" | "name_desc";
