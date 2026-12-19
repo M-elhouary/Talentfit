@@ -5,7 +5,7 @@ import { talentFrame } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getTalentDashboard, type TalentDashboardData } from "../../services/talentApi";
 import { NextStep, PreparationOverview, ProfileStatus } from "./DashboardSections";
-import TopicProgress from "./TopicProgress";
+import RoleProgress from "./RoleProgress";
 import { styles } from "./dashboardStyles";
 import { getDashboardTopics } from "./dashboardTopics";
 
@@ -62,7 +62,7 @@ function DashboardContent({ data, localReviews }: {
           aiMentor={data.aiMentor}
         />
       </div>
-      <TopicProgress topics={topics} localReviews={localReviews} />
+      <RoleProgress topics={topics} localReviews={localReviews} />
     </>
   );
 }

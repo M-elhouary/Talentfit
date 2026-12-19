@@ -22,7 +22,7 @@ export const styles = {
   title: "text-base font-semibold tracking-tight",
   muted: "text-sm leading-relaxed text-muted",
   headingIcon: "grid size-9 shrink-0 place-items-center rounded-md bg-primary-tint text-on-primary-tint dark:bg-blue-400/15 dark:text-blue-200",
-  topicIcon: `${iconFrame} bg-inset text-on-primary-tint dark:text-blue-300`,
+  roleIcon: `${iconFrame} bg-inset text-on-primary-tint dark:text-blue-300`,
   badge: "inline-flex w-fit shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-medium",
   success: "bg-success-tint text-on-success-tint dark:bg-success/15 dark:text-emerald-300",
   active: "bg-primary-tint text-on-primary-tint dark:bg-primary/20 dark:text-blue-300",
@@ -32,6 +32,6 @@ export const styles = {
   secondaryAction: `${secondaryButton} self-start ${focusRing}`,
   overviewAction: `${secondaryButton} ${cardAction}`,
   focusRing,
-  topicTableHeader: `border-b border-line ${accentSurface} text-on-primary-tint dark:text-blue-200`,
-  topicRow: "min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(9rem,22%)_7rem_auto]",
+  roleTableHeader: `border-b border-line ${accentSurface} text-on-primary-tint dark:text-blue-200`,
+  roleRow: "min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem]",
 };
