@@ -257,8 +257,19 @@ Prefix dyal endpoints HTTP f had section howa `/api/v1`. `GET /auth/session` kay
 
 #### Dashboard `/talent/dashboard`
 
-- `TalentDashboard/TalentDashboard.tsx` kay7fed loading/ready/forbidden/error w retry. Effect dyal `getTalentDashboard` -> `GET /talent/dashboard` kayjib profile completion, stats dyal legacy practice checks w topics. `TalentLayout` kayjib reviewed topics mn `GET /interview/topics` ila kayna, sinon kayst3mel `localReviews` mn `localStorage` w kaybeyyen `reviewsSavedLocally`.
-- `DashboardSections.tsx` kayrenderi `ProfileStatus`, `NextStep` w `PreparationOverview`. `TopicProgress.tsx` katrendre list w `dashboardTopics.ts` kayjme3 status w next topic logic. Ma b9ach kay7seb percentage kaddaba dyal `overallProgress` mn quiz sghir: kol topic 3ndo state wad7a (`Not Started`, `In Progress`, `Practiced`, `Reviewed`). Links dyal `NextStep` w `TopicProgress` kaydiw nichan l **Open AI Mentor** (`/training/:id`).
+- `TalentDashboard/TalentDashboard.tsx` kay7fed loading/ready/forbidden/error w retry. `getTalentDashboard` kayjib profile completion, `roles` w `understoodTopics` mn `GET /api/v1/talent/dashboard`. Ila version 9dima ma katrj3ch had jouj arrays, kay3ayet `GET /api/v1/interview/topics`. Ila data na9sa wla request fchlat, kayban error bach user y9der y3awed yjarrab.
+- `DashboardSections.tsx` kayrenderi `ProfileStatus`, `NextStep` w `PreparationOverview`. `RoleProgress.tsx` fih tableau dyal roles. `dashboardTopics.ts` kayjme3 status w next topic logic. Link dyal `NextStep` kaydi l Atlas (`/training/:id`).
+
+##### Preparation Overview w filtre dyal learning role
+
+**3lach?** User kay9der ychof ch7al mn topic wajed f role li kayt3ellem w ch7al review ba9i, bla ma y7taj ybeddel page wla y3ayet l backend kola mara.
+
+- F `DashboardSections.tsx`, `useState("")` kay7fed `selectedRoleId`. Value khawya kat3ni All Roles. `<select>` kay9ra backend role IDs w names. F `onChange`, `setSelectedRoleId` kaybeddel l-ID, React kay3awed yrenderi l-card b data li deja jat mn API. Ma kayn la reload la request jdida.
+- `preparationStats.ts` kaywajed les roles mn catalogue dyal backend, m3a les roles dyal l-interface li mazal ma 3ndhomch data. `Full-Stack`, `Data Structures` w `Algorithms` dyal catalogue 9dim ma kaydkhlouch f had l-checklists. Role jdid li server kayrj3o kaytzad f selector automatiquement.
+- `availableCount` kayt7seb mn IDs uniques dyal topics li backend kayrj3 f role. L-card katbeyyen ghir had l3adad 7it backend daba ma kayrj3ch total dyal topics planifiés li mazal ma wajdinch. `reviewedCount` huwa 3adad IDs disponibles li kaynin f `understoodTopics` dyal compte. `remainingCount = availableCount - reviewedCount`.
+- `progress = Math.round(reviewedCount / availableCount * 100)` ila kayn topic disponible. All Roles kayjme3 IDs uniques mn les roles qbel l7ssab bach topic partagé ma yt7sebch jouj mrat. Ila backend rj3 rôle b liste khawya, review progress kayban N/A. Ila rôle ma rj3ch mn backend, les chiffres dyalo kaybano b tirets 7it mazal ma 3ndnach data confirmée.
+- Continue Preparation kayst3mel `/talent/interview` f All Roles. Ila role disponible w kayna page dyalo, kayzid `?role=` m3a ID dyal backend. Role jdid li page actuelle mazal ma kat3rfouch kaymchi l page générale. Ila role t7yed mn options, select kayrj3 l All Roles.
+- Mlli backend yzid topics w roles, refresh normal dyal Dashboard kayjib catalogue jdid w l-card kat7seb stats automatiquement. Pour l7ssab dyal total planifié séparé, khas backend yzid had l-information f API. Role Progress ba9i kayst3mel checklist actuelle dyal l-interface.
 
 #### Directory `/talent/directory`
 

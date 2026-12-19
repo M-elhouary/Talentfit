@@ -1,11 +1,13 @@
 import { ArrowRight, BarChart3, Compass, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
-import { textLink } from "../../assets/components/ui";
+import { field, textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import type { TalentDashboardData } from "../../services/talentApi";
 import { styles } from "./dashboardStyles";
 import { getNextTopic, getTopicState, topicStates, type Topic } from "./dashboardTopics";
+import { getPreparationPath, getPreparationRoles, getPreparationStats } from "./preparationStats";
 
 function CardHeading({ icon: Icon, title, description, featured = false }: {
   icon: LucideIcon;
@@ -128,47 +130,64 @@ export function NextStep({ topics, aiMentor }: {
   );
 }
 
-export function PreparationOverview({ availableCount, totalTopics, reviewedCount, aiMentor }: {
-  availableCount: number;
-  totalTopics: number;
-  reviewedCount: number;
+export function PreparationOverview({ roles, understoodTopics, aiMentor }: {
+  roles: TalentDashboardData["roles"];
+  understoodTopics: string[];
   aiMentor?: TalentDashboardData["aiMentor"];
 }) {
-  const progress = availableCount ? Math.round(reviewedCount / availableCount * 100) : 0;
+  const [selectedRoleId, setSelectedRoleId] = useState("");
+  const options = getPreparationRoles(roles);
+  const selectedRole = options.find(({ id }) => id === selectedRoleId);
+  const roleId = selectedRole?.id ?? "";
+  const stats = getPreparationStats(options, understoodTopics, roleId);
+  const feedback = aiMentor?.latestFeedback;
+  const showFeedback = feedback && (!selectedRole || selectedRole.topics?.some(({ id }) => id === feedback.topicId));
 
   return (
     <section className={styles.overviewCard}>
       <CardHeading icon={BarChart3} title="Preparation Overview" description="Verified activity recorded for your account." />
       <div className={styles.cardBody}>
+        <label className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+          <span>Learning role</span>
+          <select value={roleId} onChange={(event) => setSelectedRoleId(event.target.value)}
+            className={`${field} py-1.5 sm:w-auto sm:max-w-56`}>
+            <option value="">All Roles</option>
+            {options.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+          </select>
+        </label>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className={styles.stat}>
             <dt className={styles.muted}>Available topics</dt>
-            <dd className="text-2xl leading-tight font-semibold tabular-nums">{availableCount}<span className="text-sm font-normal text-muted"> / {totalTopics}</span></dd>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{stats?.availableCount ?? "—"}</dd>
           </div>
           <div className={styles.stat}>
             <dt className={styles.muted}>Reviewed topics</dt>
-            <dd className="text-2xl leading-tight font-semibold tabular-nums">{reviewedCount}</dd>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{stats?.reviewedCount ?? "—"}</dd>
           </div>
           <div className={`${styles.stat} col-span-2 sm:col-span-1`}>
             <dt className={styles.muted}>Remaining topics</dt>
             <dd className="text-2xl leading-tight font-semibold tabular-nums">
-              {availableCount - reviewedCount}
+              {stats?.remainingCount ?? "—"}
             </dd>
           </div>
         </dl>
-        <CardProgress value={progress} label="Review progress for available topics" complete={availableCount > 0 && progress === 100} />
-        {aiMentor?.latestFeedback && (
-          <div className="rounded-lg border border-line bg-inset/60 px-3 py-2 text-xs">
-            <p className="font-medium text-ink">Latest feedback · {aiMentor.latestFeedback.topicName}</p>
-            <p className="mt-0.5 text-muted">{aiMentor.latestFeedback.summary}</p>
+        {stats?.progress != null ? (
+          <CardProgress value={stats.progress} label="Review progress for available topics" complete={stats.progress === 100} />
+        ) : (
+          <div className="space-y-1.5 text-sm text-muted">
+            <p className="flex items-center justify-between gap-2"><span>Review progress for available topics</span><span className={styles.progressValue}>N/A</span></p>
+            <p className="text-xs">{stats ? "No topics are currently available for this role." : "Learning role data is unavailable."}</p>
           </div>
         )}
-        <p className="text-xs leading-relaxed text-muted">
-          Progress reflects the topics you mark as reviewed and save to your account.
-        </p>
+        {showFeedback && (
+          <div className="rounded-lg border border-line bg-inset/60 px-3 py-2 text-xs">
+            <p className="font-medium text-ink">Latest feedback · {feedback.topicName}</p>
+            <p className="mt-0.5 text-muted">{feedback.summary}</p>
+          </div>
+        )}
       </div>
       <footer className={styles.cardFooter}>
-        <Link to={talentRoutes.interview} className={styles.overviewAction}>
+        <Link to={getPreparationPath(selectedRole?.topics ? roleId : "")} className={styles.overviewAction}>
           Continue Preparation <ArrowRight size={14} aria-hidden="true" />
         </Link>
       </footer>

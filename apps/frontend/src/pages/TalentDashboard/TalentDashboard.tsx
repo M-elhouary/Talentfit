@@ -35,8 +35,7 @@ function DashboardContent({ data, localReviews }: {
   localReviews: string[];
 }) {
   const { profile } = data;
-  const { topics, totalTopics } = getDashboardTopics(data);
-  const reviewedCount = topics.filter((topic) => topic.reviewed).length;
+  const { topics } = getDashboardTopics(data);
   const profileComplete = profile.completion === 100;
 
   return (
@@ -50,9 +49,8 @@ function DashboardContent({ data, localReviews }: {
       <div className={styles.grid}>
         {profileComplete ? <NextStep topics={topics} aiMentor={data.aiMentor} /> : <ProfileStatus profile={profile} />}
         <PreparationOverview
-          availableCount={topics.length}
-          totalTopics={totalTopics}
-          reviewedCount={reviewedCount}
+          roles={data.roles}
+          understoodTopics={data.understoodTopics}
           aiMentor={data.aiMentor}
         />
       </div>

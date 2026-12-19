@@ -1,4 +1,4 @@
-import { ApiRequestError, apiRequest, readJson } from "./apiClient";
+import { apiRequest, readJson } from "./apiClient";
 import { getInterviewTopics, type InterviewRole } from "./interviewApi";
 import type { ProfileAvailability } from "./profileApi";
 
@@ -19,17 +19,22 @@ export type TalentDashboardData = {
 export async function getTalentDashboard(signal: AbortSignal) {
   const response = await apiRequest("/talent/dashboard", { signal, cache: "no-store" });
   const data = await readJson<TalentDashboardData>(response);
-  if (Array.isArray(data.roles) && Array.isArray(data.understoodTopics)) return data;
+  if (!data || typeof data !== "object") throw new Error("TalentFit returned an invalid dashboard response.");
 
   // Older deployments expose the review catalog through the interview endpoint.
-  try {
-    return { ...data, ...await getInterviewTopics(signal) };
-  } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 404) {
-      return { ...data, roles: [], understoodTopics: [] };
-    }
-    throw error;
+  const { roles, understoodTopics } = Array.isArray(data.roles) && Array.isArray(data.understoodTopics)
+    ? data : await getInterviewTopics(signal);
+
+  if (!Array.isArray(roles) || !Array.isArray(understoodTopics) ||
+    !roles.every((role) => role && typeof role.id === "string" && role.id.trim() &&
+      typeof role.name === "string" && role.name.trim() && Array.isArray(role.topics) &&
+      role.topics.every((topic) => topic && typeof topic.id === "string" && topic.id.trim() &&
+        typeof topic.name === "string" && typeof topic.description === "string")) ||
+    new Set(roles.map(({ id }) => id)).size !== roles.length ||
+    !understoodTopics.every((id) => typeof id === "string")) {
+    throw new Error("Learning progress data is incomplete. Please try again.");
   }
+  return { ...data, roles, understoodTopics };
 }
 
 export type TalentDirectorySort = "newest" | "oldest" | "name_asc" | "name_desc";
