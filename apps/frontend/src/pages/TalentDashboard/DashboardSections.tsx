@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, Compass, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, BarChart3, Compass, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { textLink } from "../../assets/components/ui";
@@ -122,7 +122,7 @@ export function NextStep({ topics, understoodTopics, aiMentor }: {
       <footer className={`${styles.cardFooter} flex flex-wrap items-center justify-between gap-3`}>
         {topic && state ? (
           <Link to={talentRoutes.training(topic.id)} className={styles.primaryAction}>
-            <Sparkles size={14} aria-hidden="true" /> {topicStates[state].action} <ArrowRight size={14} aria-hidden="true" />
+            {topicStates[state].action} <ArrowRight size={14} aria-hidden="true" />
           </Link>
         ) : null}
         <Link to={talentRoutes.interview} className={`text-sm ${textLink}`}>Browse all role topics</Link>
