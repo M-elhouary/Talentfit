@@ -1,5 +1,4 @@
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
-import { talentAvatarUrl } from "../../services/profileApi";
 import type { Conversation, talentMessaging, ChatMessage } from "../../services/messagesApi";
 
 export type Participant = Conversation["participant"];
@@ -12,6 +11,6 @@ export function displayTime(timestamp: string) {
 }
 
 export function ParticipantAvatar({ person, online }: { person: Participant; online?: boolean }) {
-  return <TalentAvatar name={person.name} avatarUrl={person.avatar || talentAvatarUrl(person.id)} size="small" online={online} />;
+  return <TalentAvatar name={person.name} avatarUrl={person.avatar} size="small" online={online} />;
 }
 
