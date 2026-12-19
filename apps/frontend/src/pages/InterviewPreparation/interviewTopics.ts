@@ -45,10 +45,25 @@ const devOps: InterviewTopic[] = [
   { id: "secrets-supply-chain", name: "Secrets Management & Supply Chain Security", description: "Secret storage, dependency integrity, and secure build pipelines." },
 ];
 
+const hrInterview: InterviewTopic[] = [
+  { id: "behavioral-interview-fundamentals", name: "Behavioral Interview Fundamentals", description: "The STAR method, story preparation, and common behavioral questions." },
+  { id: "self-presentation-tell-me-about-yourself", name: 'Self-Presentation & "Tell Me About Yourself"', description: "Introduce yourself and explain your career journey using the Past-Present-Future framework." },
+  { id: "career-goals-motivation-why-this-company", name: 'Career Goals, Motivation & "Why This Company?"', description: "Explain your motivation, research employers, and communicate career goals." },
+  { id: "strengths-weaknesses-self-awareness", name: "Strengths, Weaknesses & Self-Awareness", description: "Identify your strengths and weaknesses and discuss them professionally." },
+  { id: "teamwork-collaboration-conflict", name: "Teamwork, Collaboration & Conflict Resolution", description: "Share experiences of working with others and resolving disagreements." },
+  { id: "leadership-ownership-taking-initiative", name: "Leadership, Ownership & Taking Initiative", description: "Demonstrate responsibility, leadership, and initiative through examples." },
+  { id: "problem-solving-decision-making", name: "Problem-Solving & Decision-Making Stories", description: "Explain your reasoning, decisions, and approach to solving problems." },
+  { id: "time-management-prioritization-adaptability", name: "Time Management, Prioritization & Adaptability", description: "Discuss competing priorities, deadlines, and adapting to change." },
+  { id: "failure-stories-mistakes-lessons-learned", name: "Failure Stories & Lessons Learned", description: "Describe mistakes, take accountability, and show what you learned." },
+  { id: "situational-questions-handling-tough-prompts", name: "Situational Questions & Handling Tough Prompts", description: "Practice answering hypothetical scenarios and difficult interview questions." },
+  { id: "salary-negotiation-offer-evaluation", name: "Salary Negotiation & Offer Evaluation", description: "Discuss salary expectations, negotiate benefits, and assess job offers." },
+];
+
 export const localInterviewRoles: InterviewRole[] = [
   { id: "frontend", name: "Frontend", topics: frontend },
   { id: "backend", name: "Backend", topics: backend },
   { id: "junior-devops", name: "DevOps", topics: devOps },
+  { id: "rh-interview", name: "HR Interview", topics: hrInterview },
 ];
 
 export const additionalBackendTopics: InterviewTopic[] = [
