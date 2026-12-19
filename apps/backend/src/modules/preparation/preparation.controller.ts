@@ -4,6 +4,7 @@ import { prisma } from "../../database/client.js";
 import {
   getInterviewTopicLookupIds,
   getInterviewRolesWithStats,
+  getUnderstoodInterviewTopicIds,
   interviewRoles,
   interviewTopicIds,
   normalizeInterviewRoleId,
@@ -71,20 +72,8 @@ export const getInterviewTopicsController: RequestHandler = async (req, res, nex
     const reviews = await prisma.interviewTopicReview.findMany({
       where: { userId: getAuthenticatedUserId(req) },
       select: { topicId: true, understood: true, updatedAt: true },
-      orderBy: { updatedAt: "desc" },
     });
-    const progressByTopic = new Map<string, { topicId: string; understood: boolean }>();
-    for (const review of reviews) {
-      const topicId = normalizeInterviewTopicId(review.topicId);
-      if (!interviewTopicIds.has(topicId)) continue;
-      const current = progressByTopic.get(topicId);
-      if (!current || (review.topicId === topicId && current.topicId !== topicId)) {
-        progressByTopic.set(topicId, { topicId: review.topicId, understood: review.understood });
-      }
-    }
-    const understoodTopics = [...progressByTopic]
-      .filter(([, review]) => review.understood)
-      .map(([topicId]) => topicId);
+    const understoodTopics = getUnderstoodInterviewTopicIds(reviews);
     res.json({
       roles: getInterviewRolesWithStats(new Set(understoodTopics)),
       understoodTopics,

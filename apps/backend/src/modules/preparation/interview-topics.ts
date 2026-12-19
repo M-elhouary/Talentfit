@@ -117,6 +117,24 @@ export function getInterviewTopicLookupIds(topicId: string): string[] {
   ];
 }
 
+export function getUnderstoodInterviewTopicIds(
+  reviews: readonly { topicId: string; understood: boolean; updatedAt: Date }[],
+): string[] {
+  const progressByTopic = new Map<string, { topicId: string; understood: boolean }>();
+  const orderedReviews = [...reviews].sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime());
+  for (const review of orderedReviews) {
+    const topicId = normalizeInterviewTopicId(review.topicId);
+    if (!interviewTopicIds.has(topicId)) continue;
+    const current = progressByTopic.get(topicId);
+    if (!current || (review.topicId === topicId && current.topicId !== topicId)) {
+      progressByTopic.set(topicId, { topicId: review.topicId, understood: review.understood });
+    }
+  }
+  return [...progressByTopic]
+    .filter(([, review]) => review.understood)
+    .map(([topicId]) => topicId);
+}
+
 export const interviewTopicIds = new Set(interviewRoles.flatMap(({ topics }) => topics.map(({ id }) => id)));
 
 export function getInterviewRoles() {
