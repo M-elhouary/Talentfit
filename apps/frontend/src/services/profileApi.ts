@@ -102,10 +102,6 @@ function talentResumePath(userId: string) {
   return `/talent/profiles/${encodeURIComponent(userId)}/resume`;
 }
 
-export function talentAvatarUrl(userId: string) {
-  return `${apiBasePath}/talent/profiles/${encodeURIComponent(userId)}/avatar`;
-}
-
 export function talentResumeUrl(userId: string) {
   return apiBasePath + talentResumePath(userId);
 }

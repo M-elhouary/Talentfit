@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { requestErrorMessage } from "../../services/apiClient";
 import { talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/messagesApi";
+import { getPublicTalentProfile } from "../../services/profileApi";
 import { primaryFormAction, secondaryButton, secondaryFormAction } from "../../assets/components/ui";
 import type { ChatConnection, ChatEvent } from "../../services/useChatConnection";
 import FriendsPanel from "./FriendsPanel";
@@ -45,15 +46,49 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
   const [liveMessages] = useState(() => new EventTarget());
   const knownConversations = useRef(new Set<string>());
   const [readTimes, setReadTimes] = useState<Record<string, string>>({});
+  const [participantAvatars, setParticipantAvatars] = useState<Record<string, string | null>>({});
+  const participants = [...(conversations ?? []).map(({ participant }) => participant), ...(friends ?? [])];
+  const missingAvatarIds = [...new Set(participants
+    .filter(({ id, avatar }) => avatar === undefined && !(id in participantAvatars))
+    .map(({ id }) => id))].sort().join(",");
+
+  function participantWithAvatar(person: Participant): Participant {
+    return { ...person, avatar: person.avatar === undefined ? participantAvatars[person.id] : person.avatar };
+  }
+
+  const displayedConversations = conversations?.map((conversation) => ({
+    ...conversation,
+    participant: participantWithAvatar(conversation.participant),
+  }));
   const participantId = params.get("participant");
   const requestedId = params.get("conversation") ?? initialConversationId;
-  const active = conversations?.find((item) => requestedId ? item.id === requestedId : item.participant.id === participantId);
+  const active = displayedConversations?.find((item) => requestedId ? item.id === requestedId : item.participant.id === participantId);
   const search = query.trim().toLowerCase();
-  const filtered = conversations?.filter(({ participant, preview }) =>
+  const filtered = displayedConversations?.filter(({ participant, preview }) =>
     `${participant.name} ${preview}`.toLowerCase().includes(search),
   );
   const showFriends = sidebar === "friends";
   const showRequests = sidebar === "requests";
+
+  useEffect(() => {
+    if (!missingAvatarIds) return;
+    const controller = new AbortController();
+
+    async function loadAvatars() {
+      const entries = await Promise.allSettled(missingAvatarIds.split(",").map(async (id) => {
+        const profile = await getPublicTalentProfile(id, controller.signal);
+        return [id, profile.avatarUrl ?? null] as const;
+      }));
+      if (controller.signal.aborted) return;
+      const loaded = entries.flatMap((entry) => entry.status === "fulfilled" ? [entry.value] : []);
+      if (loaded.length > 0) {
+        setParticipantAvatars((current) => ({ ...current, ...Object.fromEntries(loaded) }));
+      }
+    }
+
+    void loadAvatars();
+    return () => controller.abort();
+  }, [missingAvatarIds, friendshipVersion]);
 
   const updateReadTime = useCallback((id: string, readAt: string | null) => {
     if (!readAt) return;
@@ -257,7 +292,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
                       <button type="button" aria-label={`Message ${friend.name}`} disabled={starting}
                         onClick={() => void startConversation(friend.id)}
                         className="flex w-full cursor-pointer items-center gap-3 p-4 text-left hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50">
-                        <ParticipantAvatar person={friend} online={onlineUsers?.has(friend.id)} />
+                        <ParticipantAvatar person={participantWithAvatar(friend)} online={onlineUsers?.has(friend.id)} />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{friend.name}</span>
                         </span>

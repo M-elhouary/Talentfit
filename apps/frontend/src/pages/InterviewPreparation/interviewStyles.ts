@@ -17,6 +17,6 @@ export const interviewStyles = {
   reviewed: "bg-success-tint text-on-success-tint dark:bg-success/15 dark:text-emerald-300",
   pending: "bg-inset text-muted",
   startTraining: `inline-flex items-center justify-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-white hover:bg-blue-700 ${topicAction}`,
-  practiceQuiz: `${secondaryButton} ${topicAction}`,
+  unavailableAction: `${secondaryButton} ${topicAction}`,
   reviewAction: `inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-muted hover:bg-inset hover:text-ink aria-pressed:text-on-success-tint dark:aria-pressed:text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`,
 };

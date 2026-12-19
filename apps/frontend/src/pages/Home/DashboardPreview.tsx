@@ -1,11 +1,13 @@
 import { homeStyles as styles } from "./homeStyles";
 
 const previewTopics = [
-  { name: "JavaScript", progress: 100 },
-  { name: "SQL", progress: 65 },
-  { name: "React", progress: 40 },
-  { name: "Data Structures", progress: 0 },
+  { name: "Linux", reviewed: true },
+  { name: "Docker", reviewed: true },
+  { name: "Kubernetes", reviewed: false },
+  { name: "Networking", reviewed: false },
 ];
+const reviewedCount = previewTopics.filter(({ reviewed }) => reviewed).length;
+const reviewProgress = Math.round(reviewedCount / previewTopics.length * 100);
 
 function PreviewProgress({ value, success = false }: { value: number; success?: boolean }) {
   return (
@@ -31,33 +33,33 @@ export default function DashboardPreview() {
           <div className={`${styles.previewPanel} grid gap-2.5 p-4`}>
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <p className="text-xs font-semibold">Your Next Step</p>
-              <span className="font-mono text-xs text-blue-700 dark:text-blue-300">In progress</span>
+              <span className="font-mono text-xs text-blue-700 dark:text-blue-300">To review</span>
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm font-medium">React</p>
-              <span className={styles.previewMeta}>40%</span>
+              <p className="text-sm font-medium">Kubernetes</p>
+              <span className={styles.previewMeta}>Atlas</span>
             </div>
-            <PreviewProgress value={40} />
+            <p className={styles.previewMeta}>Continue learning</p>
           </div>
           <div className={`${styles.previewPanel} grid gap-2.5 p-4`}>
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <p className="text-xs font-semibold">Preparation Overview</p>
-              <span className="font-mono text-xs text-emerald-700 dark:text-emerald-300">41% overall</span>
+              <span className="font-mono text-xs text-emerald-700 dark:text-emerald-300">{reviewProgress}% reviewed</span>
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <p className="text-sm font-medium">6 sessions</p>
-              <span className={styles.previewMeta}>Avg 82%</span>
+              <p className="text-sm font-medium">{reviewedCount} of {previewTopics.length} topics</p>
+              <span className={styles.previewMeta}>Reviewed</span>
             </div>
-            <PreviewProgress value={41} success />
+            <PreviewProgress value={reviewProgress} success />
           </div>
         </div>
 
         <ul aria-label="Sample topic progress" className={`${styles.previewPanel} divide-y divide-line`}>
-          {previewTopics.map(({ name, progress }) => (
-            <li key={name} className="grid grid-cols-[minmax(0,1fr)_clamp(2.5rem,16vw,7rem)_2.75rem] items-center gap-2 px-4 py-3 text-xs sm:gap-3">
+          {previewTopics.map(({ name, reviewed }) => (
+            <li key={name} className="grid grid-cols-[minmax(0,1fr)_clamp(2.5rem,16vw,7rem)_4.5rem] items-center gap-2 px-4 py-3 text-xs sm:gap-3">
               <span className="font-medium">{name}</span>
-              <PreviewProgress value={progress} success={progress === 100} />
-              <span className={`${styles.previewMeta} text-right`}>{progress}%</span>
+              <PreviewProgress value={reviewed ? 100 : 0} success={reviewed} />
+              <span className={`${styles.previewMeta} text-right`}>{reviewed ? "Reviewed" : "Pending"}</span>
             </li>
           ))}
         </ul>

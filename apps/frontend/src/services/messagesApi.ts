@@ -2,7 +2,7 @@ import { apiRequest, jsonPost, readJson } from "./apiClient";
 
 export type Conversation = {
   id: string;
-  participant: { id: string; name: string; role: string; avatar?: string };
+  participant: { id: string; name: string; role: string; avatar?: string | null };
   preview: string;
   time: string;
   unread: boolean;

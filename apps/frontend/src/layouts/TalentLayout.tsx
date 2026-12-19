@@ -1,23 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { BrandLink } from "../assets/components/BrandLink";
 import type { Theme } from "../assets/components/ThemeButton";
 import { navbarFrame, secondaryButton, stickyNavbar } from "../assets/components/ui";
 import TalentDashboard from "../pages/TalentDashboard/TalentDashboard";
 import TalentDirectory from "../pages/TalentDirectory/TalentDirectory";
-import LegacyPracticeQuiz from "../pages/InterviewPreparation/LegacyPracticeQuiz";
 import InterviewPreparation from "../pages/InterviewPreparation/InterviewPreparation";
 import Messages from "../pages/Messages/Messages";
 import PublicTalentProfile from "../pages/PublicTalentProfile/PublicTalentProfile";
 import Settings from "../pages/Settings/Settings";
 import TalentProfile from "../pages/TalentProfile/TalentProfile";
-import TopicTraining from "../pages/TopicTraining/TopicTraining";
-import { getInterviewTopics } from "../services/interviewApi";
 import { getTalentProfile } from "../services/profileApi";
 import { useChatConnection } from "../services/useChatConnection";
 import { publicTalentId, talentFrame, talentPath, talentRoutes, trainingTopicId } from "./talentNavigation";
 import Navbar from "./Navbar";
 import { useTalentSession } from "./useTalentSession";
+
+const TopicTraining = lazy(() => import("../pages/TopicTraining/TopicTraining"));
 
 function getUnderstoodTopics(userId: string): string[] {
   try {
@@ -34,7 +33,6 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const search = new URLSearchParams(location.search);
   const [avatarUrl, setAvatarUrl] = useState<string | null>();
   const [localReviews, setLocalReviews] = useState<string[]>([]);
-  const [dashboardReviews, setDashboardReviews] = useState<string[] | null>(null);
   const [friendshipVersion, setFriendshipVersion] = useState(0);
   const refreshFriendships = useCallback(() => setFriendshipVersion((version) => version + 1), []);
   const pathname = talentPath(location.pathname);
@@ -44,7 +42,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const chatLayout = pathname === talentRoutes.messages && session.status === "ready";
   const publicId = publicTalentId(pathname);
   const topicId = trainingTopicId(pathname);
-  const legacyQuiz = search.get("topic");
+  const viewportLayout = chatLayout || (Boolean(topicId) && session.status === "ready");
   const role = search.get("role");
   const chat = useChatConnection(userId, friendshipVersion);
   useEffect(() => {
@@ -57,17 +55,6 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     });
     return () => controller.abort();
   }, [userId]);
-
-  useEffect(() => {
-    if (!userId || pathname !== talentRoutes.dashboard) return;
-    const controller = new AbortController();
-    getInterviewTopics(controller.signal).then(({ understoodTopics }) => {
-      if (!controller.signal.aborted) setDashboardReviews(understoodTopics);
-    }).catch(() => {
-      // Practice scores can load independently of reviewed-topic indicators.
-    });
-    return () => controller.abort();
-  }, [pathname, userId]);
 
   function saveLocalReview(id: string, understood: boolean) {
     if (!userId) return;
@@ -88,7 +75,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   if (session.status === "signed-out") return <Navigate to="/sign-in" replace />;
 
   return (
-    <div className={`flex flex-col bg-canvas ${chatLayout ? "h-dvh" : "min-h-dvh"}`}>
+    <div className={`flex flex-col bg-canvas ${viewportLayout ? "h-dvh" : "min-h-dvh"}`}>
       {session.status === "ready" ? (
         <Navbar email={session.email} avatarUrl={avatarUrl} pathname={pathname} onSignOut={handleSignOut} signingOut={signingOut} signOutError={signOutError} unreadMessages={chat.unreadCount}
           friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />
@@ -98,7 +85,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
         </header>
       )}
 
-      <div className={chatLayout ? "flex min-h-0 flex-1 flex-col" : "grow"}>
+      <div className={viewportLayout ? "flex min-h-0 flex-1 flex-col" : "grow"}>
         {session.status === "loading" && <main className={`${talentFrame} py-8`}><p role="status" className="text-muted">Loading…</p></main>}
         {session.status === "forbidden" && (
           <main className={`${talentFrame} space-y-4 py-8`}>
@@ -116,15 +103,12 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
         {session.status === "ready" && (
           <>
             {pathname === talentRoutes.dashboard && (
-              <TalentDashboard
-                understoodTopics={dashboardReviews ?? localReviews}
-                reviewsSavedLocally={dashboardReviews === null}
-              />
+              <TalentDashboard localReviews={localReviews} />
             )}
             {pathname === talentRoutes.directory && <TalentDirectory />}
-            {pathname === talentRoutes.interview && (legacyQuiz ? <LegacyPracticeQuiz key={legacyQuiz} topicId={legacyQuiz} /> : (
+            {pathname === talentRoutes.interview && (
               <InterviewPreparation key={location.search} initialRole={role} localReviews={localReviews} onLocalReview={saveLocalReview} />
-            ))}
+            )}
             {pathname === talentRoutes.settings && (
               <Settings
                 email={session.email}
@@ -140,7 +124,11 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
               <PublicTalentProfile key={publicId} talentId={publicId} canAddFriend={publicId.toLowerCase() !== session.id.toLowerCase()}
                 friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} onBack={returnFromPublicProfile} />
             )}
-            {topicId && <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} avatar={avatarUrl} localReviewed={localReviews.includes(topicId)} onLocalReview={saveLocalReview} />}
+            {topicId && (
+              <Suspense fallback={<main className={`${talentFrame} py-8`}><p role="status" className="text-muted">Loading topic…</p></main>}>
+                <TopicTraining key={location.pathname + location.search} topicId={topicId} role={role} avatar={avatarUrl} localReviewed={localReviews.includes(topicId)} onLocalReview={saveLocalReview} />
+              </Suspense>
+            )}
             {pathname === talentRoutes.profile && <TalentProfile key={session.id} userId={session.id} onAvatarChange={setAvatarUrl} />}
             {chatLayout && <Messages key={session.id} chat={chat} friendshipVersion={friendshipVersion} onFriendshipChange={refreshFriendships} />}
           </>

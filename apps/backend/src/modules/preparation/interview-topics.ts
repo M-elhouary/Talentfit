@@ -1,5 +1,3 @@
-import { practiceTopics } from "../talent/practice-topics.js";
-
 type TopicDefinition = {
   id: string;
   name: string;
@@ -35,8 +33,6 @@ const backendTopics: TopicDefinition[] = [
   { id: "algorithms", name: "Algorithms", description: "Binary search, graph traversal, and complexity." },
 ];
 
-const practiceTopicIds = new Set(practiceTopics.map(({ id }) => id));
-
 export const interviewRoles = [
   { id: "junior-devops", name: "DevOps", topics: devOpsTopics },
   { id: "backend", name: "Backend", topics: backendTopics },
@@ -47,9 +43,5 @@ export const interviewRoles = [
 export const interviewTopicIds = new Set(interviewRoles.flatMap(({ topics }) => topics.map(({ id }) => id)));
 
 export function getInterviewRoles() {
-  return interviewRoles.map(({ id, name, topics }) => ({
-    id,
-    name,
-    topics: topics.map((topic) => ({ ...topic, hasQuiz: practiceTopicIds.has(topic.id) })),
-  }));
+  return interviewRoles;
 }
