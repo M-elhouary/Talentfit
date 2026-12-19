@@ -1,4 +1,3 @@
-import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { talentFrame } from "../../layouts/talentNavigation";
@@ -47,11 +46,6 @@ function DashboardContent({ data, localReviews }: {
           <h1 className="text-headline">Dashboard</h1>
           <p className={styles.muted}>Track your progress and continue learning with Atlas.</p>
         </div>
-        {profileComplete && (
-          <span className={`${styles.badge} ${styles.success}`}>
-            <Check size={13} aria-hidden="true" /> Profile 100% complete
-          </span>
-        )}
       </header>
       <div className={styles.grid}>
         {profileComplete ? <NextStep topics={topics} aiMentor={data.aiMentor} /> : <ProfileStatus profile={profile} />}
