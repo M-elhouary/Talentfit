@@ -45,7 +45,6 @@ export default function TalentDirectory() {
           <div className="min-w-0 space-y-1.5">
             <p className={styles.eyebrow}>Talent community</p>
             <h1 className="text-headline">Discover your next connection</h1>
-            <p className={`${styles.muted} max-w-2xl`}>Explore the TalentFit community by name, skills, location, and availability.</p>
           </div>
         </div>
         <p className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/70 px-3 py-1.5 text-xs font-medium text-on-primary-tint dark:border-blue-400/25 dark:bg-blue-400/10 dark:text-blue-200">
