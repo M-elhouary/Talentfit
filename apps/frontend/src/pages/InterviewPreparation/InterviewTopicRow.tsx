@@ -11,9 +11,10 @@ function topicStatus(reviewed: boolean, practiceScore: number | null) {
   return "In Progress";
 }
 
-export default function InterviewTopicRow({ topic, role, reviewed, practiceScore, updatingReview, onToggle }: {
+export default function InterviewTopicRow({ topic, role, atlasAvailable, reviewed, practiceScore, updatingReview, onToggle }: {
   topic: InterviewTopic;
   role: string;
+  atlasAvailable: boolean;
   reviewed: boolean;
   practiceScore: number | null;
   updatingReview: boolean;
@@ -41,9 +42,15 @@ export default function InterviewTopicRow({ topic, role, reviewed, practiceScore
         </button>
       </div>
       <div className="flex min-w-0 flex-wrap gap-2">
-        <Link to={talentRoutes.training(topic.id, role)} aria-label={`Open Atlas for ${topic.name}`} className={styles.startTraining}>
-          <Sparkles size={14} aria-hidden="true" /> Open Atlas
-        </Link>
+        {atlasAvailable ? (
+          <Link to={talentRoutes.training(topic.id, role)} aria-label={`Open Atlas for ${topic.name}`} className={styles.startTraining}>
+            <Sparkles size={14} aria-hidden="true" /> Open Atlas
+          </Link>
+        ) : (
+          <button type="button" disabled className={styles.practiceQuiz} title="This topic is not available on the server yet.">
+            <Sparkles size={14} aria-hidden="true" /> Atlas unavailable
+          </button>
+        )}
         {topic.hasQuiz && (
           <Link to={`${talentRoutes.interview}?topic=${encodeURIComponent(topic.id)}`} className={styles.practiceQuiz}>
             Legacy Quiz

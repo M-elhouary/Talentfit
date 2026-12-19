@@ -6,7 +6,7 @@ import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../../services/interviewApi";
-import { interviewRoleId, localInterviewRoles } from "../InterviewPreparation/interviewTopics";
+import { interviewRoleId, legacyBackendTopics, localInterviewRoles, matchesInterviewTopic } from "../InterviewPreparation/interviewTopics";
 import TrainingMessageBubble from "./TrainingMessageBubble";
 import { trainingStyles as styles } from "./trainingStyles";
 import lightLogo from "../../assets/talentfit-favicon-light.png";
@@ -39,9 +39,10 @@ function messageId() {
 function getLocalTopic(topicId: string, role: string | null) {
   const roleId = interviewRoleId(role);
   for (const entry of localInterviewRoles) {
-    if (roleId && entry.id !== roleId) continue;
-    const topic = entry.topics.find(({ id }) => id === topicId);
-    if (topic) return { topic, roleId: entry.id, roleName: entry.name };
+    if (roleId && entry.id !== roleId && !(roleId === "full-stack" && entry.id !== "junior-devops")) continue;
+    const topics = entry.id === "backend" ? [...entry.topics, ...legacyBackendTopics] : entry.topics;
+    const topic = topics.find((item) => matchesInterviewTopic(item, topicId));
+    if (topic) return { topic: { ...topic, id: topicId }, roleId: entry.id, roleName: entry.name };
   }
   return null;
 }
@@ -65,7 +66,8 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
     const controller = new AbortController();
     getTopicTraining(topicId, interviewRoleId(role), controller.signal).then((result) => {
       if (controller.signal.aborted) return;
-      setTraining(result);
+      const local = getLocalTopic(result.topic.id, result.roleId);
+      setTraining(local ? { ...result, topic: { ...result.topic, name: local.topic.name, description: local.topic.description } } : result);
       setMentorUnavailable(false);
     }).catch((err: unknown) => {
       if (controller.signal.aborted) return;
@@ -146,7 +148,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
 
   const topic = training ?? (mentorUnavailable ? getLocalTopic(topicId, role) : null);
   const understood = training?.understood ?? localReviewed;
-  const backRole = topic?.roleId ?? interviewRoleId(role);
+  const backRole = getLocalTopic(topicId, topic?.roleId ?? role)?.roleId ?? topic?.roleId ?? interviewRoleId(role);
   const back = backRole ? `${talentRoutes.interview}?role=${encodeURIComponent(backRole)}` : talentRoutes.interview;
 
   return (
