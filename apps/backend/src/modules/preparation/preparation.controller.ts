@@ -1,7 +1,15 @@
 import type { RequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../database/client.js";
-import { getInterviewRoles, interviewRoles, interviewTopicIds } from "./interview-topics.js";
+import {
+  getInterviewTopicLookupIds,
+  getInterviewRolesWithStats,
+  getUnderstoodInterviewTopicIds,
+  interviewRoles,
+  interviewTopicIds,
+  normalizeInterviewRoleId,
+  normalizeInterviewTopicId,
+} from "./interview-topics.js";
 import { parseTopicStatusBody, parseTrainingMessageBody } from "./preparation.schemas.js";
 
 type TrainingMessage = {
@@ -37,7 +45,8 @@ function getAuthenticatedUserId(req: Parameters<RequestHandler>[0]): string {
 
 function resolveRole(topicId: string, requestedRole: unknown) {
   if (typeof requestedRole === "string") {
-    const role = interviewRoles.find(({ id }) => id === requestedRole);
+    const roleId = normalizeInterviewRoleId(requestedRole);
+    const role = interviewRoles.find(({ id }) => id === roleId);
     if (role?.topics.some(({ id }) => id === topicId)) return role;
   }
   return interviewRoles.find(({ topics }) => topics.some(({ id }) => id === topicId));
@@ -48,15 +57,26 @@ function findTopic(roleId: string, topicId: string) {
   return role?.topics.find(({ id }) => id === topicId);
 }
 
+async function getTopicUnderstood(userId: string, topicId: string): Promise<boolean> {
+  const reviews = await prisma.interviewTopicReview.findMany({
+    where: { userId, topicId: { in: getInterviewTopicLookupIds(topicId) } },
+    select: { topicId: true, understood: true },
+    orderBy: { updatedAt: "desc" },
+  });
+  const review = reviews.find(({ topicId: reviewedId }) => reviewedId === topicId) ?? reviews[0];
+  return review?.understood ?? false;
+}
+
 export const getInterviewTopicsController: RequestHandler = async (req, res, next) => {
   try {
     const reviews = await prisma.interviewTopicReview.findMany({
-      where: { userId: getAuthenticatedUserId(req), understood: true },
-      select: { topicId: true },
+      where: { userId: getAuthenticatedUserId(req) },
+      select: { topicId: true, understood: true, updatedAt: true },
     });
+    const understoodTopics = getUnderstoodInterviewTopicIds(reviews);
     res.json({
-      roles: getInterviewRoles(),
-      understoodTopics: reviews.map(({ topicId }) => topicId),
+      roles: getInterviewRolesWithStats(new Set(understoodTopics)),
+      understoodTopics,
     });
   } catch (error) {
     next(error);
@@ -64,8 +84,13 @@ export const getInterviewTopicsController: RequestHandler = async (req, res, nex
 };
 
 export const setInterviewTopicStatusController: RequestHandler = async (req, res, next) => {
-  const topicId = req.params.topicId;
-  if (typeof topicId !== "string" || !interviewTopicIds.has(topicId)) {
+  const requestedTopicId = req.params.topicId;
+  if (typeof requestedTopicId !== "string") {
+    respondError(res, 404, "TOPIC_NOT_FOUND", "This interview topic is unavailable.");
+    return;
+  }
+  const topicId = normalizeInterviewTopicId(requestedTopicId);
+  if (!interviewTopicIds.has(topicId)) {
     respondError(res, 404, "TOPIC_NOT_FOUND", "This interview topic is unavailable.");
     return;
   }
@@ -96,8 +121,13 @@ export const setInterviewTopicStatusController: RequestHandler = async (req, res
 };
 
 export const getTopicTrainingController: RequestHandler = async (req, res, next) => {
-  const topicId = req.params.topicId;
-  if (typeof topicId !== "string" || !interviewTopicIds.has(topicId)) {
+  const requestedTopicId = req.params.topicId;
+  if (typeof requestedTopicId !== "string") {
+    respondError(res, 404, "TOPIC_NOT_FOUND", "This interview topic is unavailable.");
+    return;
+  }
+  const topicId = normalizeInterviewTopicId(requestedTopicId);
+  if (!interviewTopicIds.has(topicId)) {
     respondError(res, 404, "TOPIC_NOT_FOUND", "This interview topic is unavailable.");
     return;
   }
@@ -114,15 +144,11 @@ export const getTopicTrainingController: RequestHandler = async (req, res, next)
   }
 
   try {
-    const review = await prisma.interviewTopicReview.findUnique({
-      where: { userId_topicId: { userId: getAuthenticatedUserId(req), topicId } },
-      select: { understood: true },
-    });
     res.json({
       topic,
       roleId: role.id,
       roleName: role.name,
-      understood: review?.understood ?? false,
+      understood: await getTopicUnderstood(getAuthenticatedUserId(req), topicId),
       messages: [],
     });
   } catch (error) {
@@ -131,8 +157,13 @@ export const getTopicTrainingController: RequestHandler = async (req, res, next)
 };
 
 export const sendTopicTrainingMessageController: RequestHandler = async (req, res) => {
-  const topicId = req.params.topicId;
-  if (typeof topicId !== "string" || !interviewTopicIds.has(topicId)) {
+  const requestedTopicId = req.params.topicId;
+  if (typeof requestedTopicId !== "string") {
+    respondError(res, 404, "TOPIC_NOT_FOUND", "This interview topic is unavailable.");
+    return;
+  }
+  const topicId = normalizeInterviewTopicId(requestedTopicId);
+  if (!interviewTopicIds.has(topicId)) {
     respondError(res, 404, "TOPIC_NOT_FOUND", "This interview topic is unavailable.");
     return;
   }
@@ -143,7 +174,8 @@ export const sendTopicTrainingMessageController: RequestHandler = async (req, re
     return;
   }
 
-  const role = interviewRoles.find(({ id }) => id === parsedBody.data.role);
+  const roleId = normalizeInterviewRoleId(parsedBody.data.role);
+  const role = interviewRoles.find(({ id }) => id === roleId);
   if (!role || !role.topics.some(({ id }) => id === topicId)) {
     respondError(res, 422, "VALIDATION_ERROR", "The selected role does not contain this topic.", [
       { field: "role", message: "is not valid for this topic" },
@@ -171,7 +203,7 @@ export const sendTopicTrainingMessageController: RequestHandler = async (req, re
         "X-Request-Id": requestId,
       },
       body: JSON.stringify({
-        role: parsedBody.data.role,
+        role: role.id,
         topic: topicId,
         question: parsedBody.data.question,
       }),
