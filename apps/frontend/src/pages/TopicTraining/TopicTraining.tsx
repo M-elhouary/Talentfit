@@ -6,7 +6,7 @@ import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../../services/interviewApi";
-import { interviewRoleId, additionalBackendTopics, localInterviewRoles, matchesInterviewTopic } from "../InterviewPreparation/interviewTopics";
+import { interviewRoleId, interviewTopicId, additionalBackendTopics, localInterviewRoles, matchesInterviewTopic } from "../InterviewPreparation/interviewTopics";
 import TrainingMessageBubble from "./TrainingMessageBubble";
 import { trainingStyles as styles } from "./trainingStyles";
 
@@ -68,7 +68,19 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
 
   useEffect(() => {
     const controller = new AbortController();
-    getTopicTraining(topicId, interviewRoleId(role), controller.signal).then((result) => {
+    async function loadTraining() {
+      const roleId = interviewRoleId(role);
+      try {
+        return await getTopicTraining(topicId, roleId, controller.signal);
+      } catch (error) {
+        const canonicalId = interviewTopicId(topicId);
+        if (error instanceof ApiRequestError && error.status === 404 && canonicalId !== topicId && !controller.signal.aborted) {
+          return getTopicTraining(canonicalId, roleId, controller.signal);
+        }
+        throw error;
+      }
+    }
+    loadTraining().then((result) => {
       if (controller.signal.aborted) return;
       const local = getLocalTopic(result.topic.id, result.roleId);
       setTraining(local ? { ...result, topic: { ...result.topic, name: local.topic.name, description: local.topic.description } } : result);
@@ -99,7 +111,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
     setSending(true);
     setSendError("");
     try {
-      const { messages } = await sendTrainingMessage(topicId, training.roleId, question, id);
+      const { messages } = await sendTrainingMessage(training.topic.id, training.roleId, question, id);
       setTraining((current) => {
         if (!current) return current;
         const newMessages = messages.filter((message) => !current.messages.some(({ id }) => id === message.id));
@@ -125,7 +137,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
         return;
       }
       if (!training) return;
-      const { understood } = await setTopicUnderstood(topicId, !training.understood);
+      const { understood } = await setTopicUnderstood(training.topic.id, !training.understood);
       setTraining((current) => current && { ...current, understood });
     } catch (err) {
       setStatusError(requestErrorMessage(err));

@@ -6,7 +6,7 @@ import { field } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import type { TalentDashboardData } from "../../services/talentApi";
 import { styles } from "./dashboardStyles";
-import { getPreparationPath, getPreparationRoles, getPreparationStats } from "./preparationStats";
+import { getPreparationPath, getPreparationStats } from "./preparationStats";
 
 function CardHeading({ icon: Icon, title, description, featured = false }: {
   icon: LucideIcon;
@@ -84,12 +84,11 @@ export function PreparationOverview({ roles, understoodTopics, aiMentor }: {
   aiMentor?: TalentDashboardData["aiMentor"];
 }) {
   const [selectedRoleId, setSelectedRoleId] = useState("");
-  const options = getPreparationRoles(roles);
-  const selectedRole = options.find(({ id }) => id === selectedRoleId);
+  const selectedRole = roles.find(({ id }) => id === selectedRoleId);
   const roleId = selectedRole?.id ?? "";
-  const stats = getPreparationStats(options, understoodTopics, roleId);
+  const stats = getPreparationStats(roles, understoodTopics, roleId);
   const feedback = aiMentor?.latestFeedback;
-  const showFeedback = feedback && (!selectedRole || selectedRole.topics?.some(({ id }) => id === feedback.topicId));
+  const showFeedback = feedback && (!selectedRole || selectedRole.topics.some(({ id }) => id === feedback.topicId));
 
   return (
     <section className={styles.overviewCard}>
@@ -100,31 +99,31 @@ export function PreparationOverview({ roles, understoodTopics, aiMentor }: {
           <select value={roleId} onChange={(event) => setSelectedRoleId(event.target.value)}
             className={`${field} py-1.5 sm:w-auto sm:max-w-56`}>
             <option value="">All Roles</option>
-            {options.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+            {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
           </select>
         </label>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className={styles.stat}>
             <dt className={styles.muted}>Available topics</dt>
-            <dd className="text-2xl leading-tight font-semibold tabular-nums">{stats?.availableCount ?? "—"}</dd>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{stats.availableCount}</dd>
           </div>
           <div className={styles.stat}>
             <dt className={styles.muted}>Reviewed topics</dt>
-            <dd className="text-2xl leading-tight font-semibold tabular-nums">{stats?.reviewedCount ?? "—"}</dd>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{stats.reviewedCount}</dd>
           </div>
           <div className={`${styles.stat} col-span-2 sm:col-span-1`}>
             <dt className={styles.muted}>Remaining topics</dt>
             <dd className="text-2xl leading-tight font-semibold tabular-nums">
-              {stats?.remainingCount ?? "—"}
+              {stats.remainingCount}
             </dd>
           </div>
         </dl>
-        {stats?.progress != null ? (
+        {stats.progress !== null ? (
           <CardProgress value={stats.progress} label="Review progress for available topics" complete={stats.progress === 100} />
         ) : (
           <div className="space-y-1.5 text-sm text-muted">
             <p className="flex items-center justify-between gap-2"><span>Review progress for available topics</span><span className={styles.progressValue}>N/A</span></p>
-            <p className="text-xs">{stats ? "No topics are currently available for this role." : "Learning role data is unavailable."}</p>
+            <p className="text-xs">No topics are currently available.</p>
           </div>
         )}
         {showFeedback && (
@@ -135,7 +134,7 @@ export function PreparationOverview({ roles, understoodTopics, aiMentor }: {
         )}
       </div>
       <footer className={styles.cardFooter}>
-        <Link to={getPreparationPath(selectedRole?.topics ? roleId : "")} className={styles.overviewAction}>
+        <Link to={getPreparationPath(roleId)} className={styles.overviewAction}>
           Continue Preparation <ArrowRight size={14} aria-hidden="true" />
         </Link>
       </footer>

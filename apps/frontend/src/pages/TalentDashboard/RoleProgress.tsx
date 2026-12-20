@@ -2,13 +2,13 @@ import { ArrowRight, BookOpen } from "lucide-react";
 import { Link } from "react-router";
 import { textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
-import { localInterviewRoles, matchesInterviewTopic } from "../InterviewPreparation/interviewTopics";
+import { getRoleStats } from "../InterviewPreparation/interviewTopics";
+import type { InterviewRole } from "../../services/interviewApi";
 import { styles } from "./dashboardStyles";
-import type { Topic } from "./dashboardTopics";
 
-export default function RoleProgress({ topics, localReviews }: {
-  topics: Topic[];
-  localReviews: string[];
+export default function RoleProgress({ roles, understoodTopics }: {
+  roles: InterviewRole[];
+  understoodTopics: string[];
 }) {
   return (
     <section className="space-y-3" aria-labelledby="role-progress">
@@ -25,15 +25,11 @@ export default function RoleProgress({ topics, localReviews }: {
           <span>Review progress</span>
           <span className="text-right">Action</span>
         </div>
+        {roles.length === 0 && <p className="p-4 text-sm text-muted">No learning roles available.</p>}
         <ul className="divide-y divide-line">
-          {localInterviewRoles.map((role) => {
-            const available = topics.filter((topic) => topic.roleId === role.id);
-            const reviewed = available.filter((topic) => topic.reviewed).length;
-            const localOnly = role.topics.filter((topic) =>
-              localReviews.some((id) => matchesInterviewTopic(topic, id)) &&
-              !available.some(({ id }) => matchesInterviewTopic(topic, id))
-            ).length;
-            const progress = available.length ? Math.round(reviewed / available.length * 100) : 0;
+          {roles.map((role) => {
+            const { totalTopics, understoodTopics: reviewed, percentage } = getRoleStats(role, understoodTopics);
+            const progress = totalTopics ? percentage : null;
 
             return (
               <li key={role.id} className={`${styles.roleRow} grid hover:bg-inset/70 focus-within:bg-inset/70`}>
@@ -41,21 +37,24 @@ export default function RoleProgress({ topics, localReviews }: {
                   <span className={styles.roleIcon}><BookOpen size={16} aria-hidden="true" /></span>
                   <div className="min-w-0">
                     <h3 className="text-sm font-semibold">{role.name}</h3>
-                    <p className="text-xs text-muted">{available.length} of {role.topics.length} topics available</p>
-                    {localOnly > 0 && <p className="text-xs text-muted">{localOnly} additional topics reviewed on this device</p>}
+                    <p className="text-xs text-muted">{totalTopics} topics available</p>
                   </div>
                 </div>
                 <div className="col-span-2 row-start-2 min-w-0 space-y-1.5 md:col-span-1 md:row-start-auto">
-                  <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                    <span>{reviewed} of {available.length} reviewed</span>
-                    <span className="tabular-nums">{progress}%</span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-track" role="progressbar"
-                    aria-label={`${role.name} review progress`} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-                    <div className={`h-full rounded-full ${progress === 100 ? "bg-success" : styles.progressFill}`} style={{ width: `${progress}%` }} />
-                  </div>
+                  {progress === null ? <p className="text-xs text-muted">No topics available</p> : (
+                    <>
+                      <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                        <span>{reviewed} of {totalTopics} reviewed</span>
+                        <span className="tabular-nums">{progress}%</span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-track" role="progressbar"
+                        aria-label={`${role.name} review progress`} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+                        <div className={`h-full rounded-full ${progress === 100 ? "bg-success" : styles.progressFill}`} style={{ width: `${progress}%` }} />
+                      </div>
+                    </>
+                  )}
                 </div>
-                <Link to={`${talentRoutes.interview}?role=${role.id}`}
+                <Link to={`${talentRoutes.interview}?role=${encodeURIComponent(role.id)}`}
                   aria-label={`Open ${role.name} role`}
                   className={`col-start-2 row-start-1 inline-flex items-center gap-1 justify-self-end rounded-sm py-1 text-sm md:col-start-auto md:row-start-auto ${textLink} ${styles.focusRing}`}>
                   Open role <ArrowRight size={13} aria-hidden="true" />

@@ -1,13 +1,13 @@
-import type { InterviewRole, InterviewTopic } from "../../services/interviewApi";
+import type { InterviewRole, InterviewRoleStats, InterviewTopic } from "../../services/interviewApi";
 
 const frontend: InterviewTopic[] = [
   { id: "html-semantic", name: "HTML & Semantic Web Fundamentals", description: "Document structure, semantic elements, forms, and metadata." },
   { id: "css-fundamentals", name: "CSS Fundamentals & Layout (Flexbox/Grid)", description: "The cascade, box model, responsive layouts, Flexbox, and Grid." },
-  { id: "javascript", name: "JavaScript Fundamentals", description: "Closures, the event loop, and async patterns." },
+  { id: "javascript-fundamentals", name: "JavaScript Fundamentals", description: "Closures, the event loop, and async patterns." },
   { id: "browser-dom", name: "The Browser & the DOM", description: "DOM manipulation, events, rendering, and browser APIs." },
-  { id: "frontend-http", name: "HTTP, Fetch, and the Network for Frontend", description: "HTTP requests, Fetch, CORS, and client-side networking." },
-  { id: "frontend-build-tooling", name: "Frontend Build Tooling (Vite, Webpack, Babel)", description: "Bundling, transpilation, development servers, and production builds." },
-  { id: "react", name: "React Fundamentals", description: "Components, hooks, rendering, and state updates." },
+  { id: "http-fetch-frontend", name: "HTTP, Fetch, and the Network for Frontend", description: "HTTP requests, Fetch, CORS, and client-side networking." },
+  { id: "build-tooling", name: "Frontend Build Tooling (Vite, Webpack, Babel)", description: "Bundling, transpilation, development servers, and production builds." },
+  { id: "react-fundamentals", name: "React Fundamentals", description: "Components, hooks, rendering, and state updates." },
   { id: "state-management", name: "State Management Patterns", description: "Local state, shared state, context, and server state." },
   { id: "frontend-testing", name: "Frontend Testing (Unit, Component, E2E)", description: "Test individual functions, components, and complete user flows." },
   { id: "web-performance", name: "Web Performance & Core Web Vitals", description: "Loading performance, responsiveness, rendering, and layout stability." },
@@ -17,8 +17,7 @@ const frontend: InterviewTopic[] = [
 
 const backend: InterviewTopic[] = [
   { id: "http-web", name: "HTTP & Web Fundamentals for Backend", description: "HTTP methods, status codes, headers, and request handling." },
-  { id: "rest-api", name: "REST API Design", description: "Resources, endpoint design, validation, and API contracts." },
-  { id: "sql", name: "Databases & SQL Fundamentals", description: "Queries, joins, transactions, aggregates, and indexes." },
+  { id: "databases-sql", name: "Databases & SQL Fundamentals", description: "Queries, joins, transactions, aggregates, and indexes." },
   { id: "data-modeling", name: "Data Modeling & Normalization", description: "Entities, relationships, constraints, and normal forms." },
   { id: "auth", name: "Authentication & Authorization (JWT, OAuth2, Sessions)", description: "Identity, access control, tokens, and session management." },
   { id: "caching", name: "Caching Strategies (Redis, CDN, HTTP caching)", description: "Cache layers, invalidation, expiration, and consistency." },
@@ -31,17 +30,18 @@ const backend: InterviewTopic[] = [
 ];
 
 const devOps: InterviewTopic[] = [
-  { id: "cicd", name: "CI/CD in DevOps", description: "Automated builds, testing, releases, and rollbacks." },
+  { id: "rest-api", name: "REST API Design", description: "Resources, endpoint design, validation, and API contracts." },
+  { id: "ci-cd", name: "CI/CD in DevOps", description: "Automated builds, testing, releases, and rollbacks." },
   { id: "linux", name: "Linux & OS Fundamentals", description: "Files, permissions, processes, and operating system services." },
   { id: "docker", name: "Docker & Containerization", description: "Images, containers, networking, and storage." },
   { id: "kubernetes", name: "Kubernetes Fundamentals", description: "Pods, Deployments, Services, and probes." },
-  { id: "iac", name: "Infrastructure as Code (Terraform)", description: "Infrastructure configuration, state, plans, and drift." },
-  { id: "configuration-management", name: "Configuration Management (Ansible)", description: "Inventories, playbooks, automation, and repeatable configuration." },
-  { id: "cloud", name: "Cloud Fundamentals (AWS/GCP/Azure)", description: "Cloud compute, storage, networking, and managed services." },
-  { id: "networking", name: "Networking for DevOps", description: "IP, DNS, TCP, routing, load balancing, and troubleshooting." },
-  { id: "monitoring", name: "Monitoring & Observability", description: "Metrics, logs, traces, alerts, and monitoring systems." },
-  { id: "sre", name: "Site Reliability Engineering (SRE) Basics", description: "Service reliability, SLOs, error budgets, and incident response." },
-  { id: "git", name: "Git & Version Control Deep Dive", description: "Branches, commits, merging, rebasing, and recovery." },
+  { id: "iac-terraform", name: "Infrastructure as Code (Terraform)", description: "Infrastructure configuration, state, plans, and drift." },
+  { id: "configuration-management-ansible", name: "Configuration Management (Ansible)", description: "Inventories, playbooks, automation, and repeatable configuration." },
+  { id: "cloud-fundamentals", name: "Cloud Fundamentals (AWS/GCP/Azure)", description: "Cloud compute, storage, networking, and managed services." },
+  { id: "networking-devops", name: "Networking for DevOps", description: "IP, DNS, TCP, routing, load balancing, and troubleshooting." },
+  { id: "monitoring-observability", name: "Monitoring & Observability", description: "Metrics, logs, traces, alerts, and monitoring systems." },
+  { id: "sre-basics", name: "Site Reliability Engineering (SRE) Basics", description: "Service reliability, SLOs, error budgets, and incident response." },
+  { id: "git-version-control", name: "Git & Version Control Deep Dive", description: "Branches, commits, merging, rebasing, and recovery." },
   { id: "secrets-supply-chain", name: "Secrets Management & Supply Chain Security", description: "Secret storage, dependency integrity, and secure build pipelines." },
 ];
 
@@ -62,8 +62,8 @@ const hrInterview: InterviewTopic[] = [
 export const localInterviewRoles: InterviewRole[] = [
   { id: "frontend", name: "Frontend", topics: frontend },
   { id: "backend", name: "Backend", topics: backend },
-  { id: "junior-devops", name: "DevOps", topics: devOps },
-  { id: "rh-interview", name: "HR Interview", topics: hrInterview },
+  { id: "devops", name: "DevOps", topics: devOps },
+  { id: "rh-interview", name: "RH Interview", topics: hrInterview },
 ];
 
 export const additionalBackendTopics: InterviewTopic[] = [
@@ -71,32 +71,74 @@ export const additionalBackendTopics: InterviewTopic[] = [
   { id: "algorithms", name: "Algorithms", description: "Binary search, graph traversal, and complexity." },
 ];
 
-// These topics currently have shorter API IDs than their RAG document IDs.
-const ragTopicIds: Record<string, string> = {
-  javascript: "javascript-fundamentals",
-  sql: "databases-sql",
+// Older links and deployments may still use these topic identifiers.
+const legacyTopicIds: Record<string, string> = {
+  networking: "networking-devops",
+  git: "git-version-control",
   cicd: "ci-cd",
+  cloud: "cloud-fundamentals",
+  iac: "iac-terraform",
+  monitoring: "monitoring-observability",
+  javascript: "javascript-fundamentals",
+  react: "react-fundamentals",
+  sql: "databases-sql",
+  "configuration-management": "configuration-management-ansible",
+  "frontend-http": "http-fetch-frontend",
+  "frontend-build-tooling": "build-tooling",
+  sre: "sre-basics",
 };
 
-export function matchesInterviewTopic(topic: InterviewTopic, id: string) {
-  return topic.id === id || ragTopicIds[topic.id] === id;
+export function interviewTopicId(id: string) {
+  return Object.hasOwn(legacyTopicIds, id) ? legacyTopicIds[id] : id;
 }
 
-export function getInterviewCatalog(serverRoles: InterviewRole[]) {
-  return localInterviewRoles.map((role) => {
-    const serverRole = serverRoles.find(({ id }) => id === role.id);
-    return {
-      ...role,
-      topics: role.topics.map((topic) => {
-        const available = serverRole?.topics.find(({ id, name }) =>
-          matchesInterviewTopic(topic, id) || name.toLowerCase() === topic.name.toLowerCase());
-        return available ? { ...topic, id: available.id } : topic;
-      }),
-    };
-  });
+export function matchesInterviewTopic(topic: InterviewTopic, id: string) {
+  return interviewTopicId(topic.id) === interviewTopicId(id);
 }
 
 export function interviewRoleId(role: string | null) {
   const id = role?.toLowerCase() ?? null;
-  return id === "devops" ? "junior-devops" : id;
+  return id === "junior-devops" ? "devops" : id;
+}
+
+export function getInterviewCatalog(serverRoles: InterviewRole[]) {
+  const roles = serverRoles.filter((role) => {
+    if (role.id === "full-stack") return false;
+    // Prefer the current role when both versions of DevOps are returned.
+    const canonicalId = interviewRoleId(role.id);
+    return role.id === canonicalId || !serverRoles.some(({ id }) => id === canonicalId);
+  });
+
+  return roles.map((role) => {
+    const localRole = localInterviewRoles.find(({ id }) => id === interviewRoleId(role.id));
+    const topics = role.topics
+      .filter((topic) => role.id !== "backend" || !additionalBackendTopics.some(({ id }) => id === topic.id))
+      .map((topic) => {
+        const local = localRole?.topics.find((item) => matchesInterviewTopic(item, topic.id));
+        return local ? { ...topic, name: local.name, description: local.description } : topic;
+      });
+
+    return { ...role, topics };
+  }).sort((left, right) => {
+    const order = localInterviewRoles.map(({ id }) => id);
+    const leftIndex = order.indexOf(interviewRoleId(left.id) ?? "");
+    const rightIndex = order.indexOf(interviewRoleId(right.id) ?? "");
+    return (leftIndex < 0 ? order.length : leftIndex) - (rightIndex < 0 ? order.length : rightIndex);
+  });
+}
+
+export function getRoleStats(role: InterviewRole, understoodTopics: string[]): InterviewRoleStats {
+  const topicIds = new Set(role.topics.map(({ id }) => interviewTopicId(id)));
+  const reviewed = new Set(understoodTopics.map(interviewTopicId));
+  const totalTopics = topicIds.size;
+  const reviewedCount = [...topicIds].filter((id) => reviewed.has(id)).length;
+  const percentage = totalTopics ? Math.round(reviewedCount / totalTopics * 100) : 0;
+
+  // Use the backend statistics when current. After a successful review update,
+  // the confirmed review IDs allow us to update progress without another request.
+  if (role.stats && role.stats.totalTopics === totalTopics &&
+    role.stats.understoodTopics === reviewedCount && role.stats.percentage === percentage) {
+    return role.stats;
+  }
+  return { totalTopics, understoodTopics: reviewedCount, percentage };
 }

@@ -7,33 +7,33 @@ import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getInterviewTopics, setTopicUnderstood, type InterviewRole } from "../../services/interviewApi";
 import InterviewTopicRow from "./InterviewTopicRow";
 import { interviewStyles as styles } from "./interviewStyles";
-import { getInterviewCatalog, interviewRoleId, localInterviewRoles } from "./interviewTopics";
+import { getInterviewCatalog, getRoleStats, interviewRoleId, interviewTopicId } from "./interviewTopics";
 
-const roleIcons = { "junior-devops": Server, backend: Database, frontend: PanelsTopLeft, "rh-interview": UsersRound };
+const roleIcons = { devops: Server, backend: Database, frontend: PanelsTopLeft, "rh-interview": UsersRound };
 const workflowSteps = ["1. Choose Topic", "2. Learn with Atlas", "3. Practice & Feedback", "4. Track Progress"];
 
-function RoleSelector({ roles, selectedRole, loading, isReviewed, onSelect }: {
+function RoleSelector({ roles, selectedRole, understoodTopics, onSelect }: {
   roles: InterviewRole[];
   selectedRole: string | null;
-  loading: boolean;
-  isReviewed: (topicId: string) => boolean;
+  understoodTopics: string[];
   onSelect: (roleId: string) => void;
 }) {
   return (
     <section aria-labelledby="interview-roles-title" className={`${styles.panel} min-w-0 space-y-3 p-3 lg:sticky lg:top-24 lg:p-4`}>
       <h2 id="interview-roles-title" className={styles.sectionTitle}>Select a Role</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1">
-        {roles.map(({ id, name, topics }) => {
-          const Icon = roleIcons[id as keyof typeof roleIcons] ?? Layers;
+        {roles.map((role) => {
+          const { id, name } = role;
+          const Icon = roleIcons[interviewRoleId(id) as keyof typeof roleIcons] ?? Layers;
           const active = id === selectedRole;
-          const reviewed = topics.filter((topic) => isReviewed(topic.id)).length;
+          const stats = getRoleStats(role, understoodTopics);
           return (
-            <button key={id} type="button" aria-pressed={active} aria-controls="interview-topics" disabled={loading}
+            <button key={id} type="button" aria-pressed={active} aria-controls="interview-topics"
               onClick={() => onSelect(id)} className={styles.roleButton}>
               <span className={styles.roleIcon}><Icon size={16} aria-hidden="true" /></span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold wrap-anywhere">{name}</span>
-                <span className="block text-xs leading-relaxed text-muted">{reviewed} of {topics.length} reviewed</span>
+                <span className="block text-xs leading-relaxed text-muted">{stats.totalTopics ? `${stats.understoodTopics} of ${stats.totalTopics} reviewed` : "No topics available"}</span>
               </span>
               {active && <CheckCircle2 size={16} aria-hidden="true" className="hidden text-primary lg:block dark:text-blue-300" />}
             </button>
@@ -46,48 +46,38 @@ function RoleSelector({ roles, selectedRole, loading, isReviewed, onSelect }: {
 
 type Props = {
   initialRole: string | null;
-  localReviews: string[];
-  onLocalReview: (id: string, understood: boolean) => void;
 };
 
-export default function InterviewPreparation({ initialRole, localReviews, onLocalReview }: Props) {
+export default function InterviewPreparation({ initialRole }: Props) {
   const navigate = useNavigate();
   const [serverRoles, setServerRoles] = useState<InterviewRole[] | null>(null);
-  const [serverReviews, setServerReviews] = useState<string[] | null>(null);
+  const [serverReviews, setServerReviews] = useState<string[]>([]);
   const [savingTopic, setSavingTopic] = useState("");
   const [statusError, setStatusError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [role, setRole] = useState<string | null>("junior-devops");
+  const [role, setRole] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     getInterviewTopics(controller.signal).then(({ roles, understoodTopics }) => {
       if (controller.signal.aborted) return;
-      const requestedRole = interviewRoleId(initialRole);
-      setRole(localInterviewRoles.find(({ id }) => id === requestedRole)?.id ?? "junior-devops");
-      setServerRoles(roles);
+      const catalog = getInterviewCatalog(roles);
+      const requestedRole = catalog.find(({ id }) => interviewRoleId(id) === interviewRoleId(initialRole));
+      const defaultRole = catalog.find(({ id }) => interviewRoleId(id) === "devops") ?? catalog[0];
+      setRole(requestedRole?.id ?? defaultRole?.id ?? null);
+      setServerRoles(catalog);
       setServerReviews(understoodTopics);
     }).catch((err: unknown) => {
       if (controller.signal.aborted) return;
-      if (err instanceof ApiRequestError && err.status === 404) {
-        setServerRoles([]);
-        setRole(localInterviewRoles.find(({ id }) => id === interviewRoleId(initialRole))?.id ?? "junior-devops");
-        return;
-      }
       if (err instanceof ApiRequestError && err.status === 401) navigate("/sign-in", { replace: true });
       else setLoadError(requestErrorMessage(err));
     });
     return () => controller.abort();
   }, [initialRole, retry, navigate]);
 
-  function canSyncTopic(id: string) {
-    return serverRoles?.some(({ topics }) => topics.some((topic) => topic.id === id)) ?? false;
-  }
-
   function isReviewed(id: string) {
-    const reviews = canSyncTopic(id) ? serverReviews ?? [] : localReviews;
-    return reviews.includes(id);
+    return serverReviews.some((review) => interviewTopicId(review) === interviewTopicId(id));
   }
 
   async function toggleReviewed(id: string) {
@@ -96,12 +86,11 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
     setStatusError("");
     try {
       const next = !isReviewed(id);
-      if (!canSyncTopic(id)) {
-        onLocalReview(id, next);
-        return;
-      }
       const { understood } = await setTopicUnderstood(id, next);
-      setServerReviews((current) => understood ? [...(current ?? []), id] : current?.filter((topic) => topic !== id) ?? []);
+      setServerReviews((current) => {
+        const reviews = current.filter((topic) => interviewTopicId(topic) !== interviewTopicId(id));
+        return understood ? [...reviews, id] : reviews;
+      });
     } catch (err) {
       setStatusError(requestErrorMessage(err));
     } finally {
@@ -109,11 +98,10 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
     }
   }
 
-  const roles = getInterviewCatalog(serverRoles ?? []);
+  const roles = serverRoles ?? [];
   const selectedRole = roles.find(({ id }) => id === role);
-  const supportedTopics = serverRoles?.find(({ id }) => id === role)?.topics ?? [];
   const topics = selectedRole?.topics ?? [];
-  const reviewedCount = topics.filter(({ id }) => isReviewed(id)).length;
+  const stats = selectedRole ? getRoleStats(selectedRole, serverReviews) : null;
 
   function chooseRole(id: string) {
     setRole(id === role ? null : id);
@@ -140,13 +128,13 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
         <div className={`${styles.progressPanel} shrink-0 space-y-1.5`}>
           <p className="text-xs font-medium text-muted">Role checklist</p>
           <p className="text-lg font-semibold tabular-nums text-on-primary-tint dark:text-blue-200">
-            {selectedRole ? `${reviewedCount} of ${topics.length} reviewed` : "Select a role"}
+            {stats ? (stats.totalTopics ? `${stats.understoodTopics} of ${stats.totalTopics} reviewed` : "No topics available") : "Select a role"}
           </p>
         </div>
       </header>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(14rem,17rem)_minmax(0,1fr)] lg:gap-6">
-        <RoleSelector roles={roles} selectedRole={role} loading={serverRoles === null} isReviewed={isReviewed} onSelect={chooseRole} />
+        <RoleSelector roles={roles} selectedRole={role} understoodTopics={serverReviews} onSelect={chooseRole} />
 
         <section id="interview-topics" aria-labelledby="interview-topics-title" className={`${styles.panel} min-w-0 divide-y divide-line`}>
           <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
@@ -170,7 +158,6 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
                     key={topic.id}
                     topic={topic}
                     role={role}
-                    atlasAvailable={supportedTopics.some(({ id }) => id === topic.id)}
                     reviewed={isReviewed(topic.id)}
                     updatingReview={Boolean(savingTopic)}
                     onToggle={toggleReviewed}
@@ -182,11 +169,6 @@ export default function InterviewPreparation({ initialRole, localReviews, onLoca
                 {role ? "No topics are available for this role." : "Select a role to view its topics."}
               </p>
             )
-          )}
-          {serverRoles !== null && topics.some(({ id }) => !canSyncTopic(id)) && (
-            <p className="px-4 py-3 text-xs text-muted sm:px-5">
-              Reviewed marks are saved on this device while backend topic tracking is unavailable.
-            </p>
           )}
           {statusError && <p role="alert" className="p-4 text-sm text-error">{statusError}</p>}
         </section>

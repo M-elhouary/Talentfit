@@ -2,7 +2,8 @@ import { apiRequest, jsonPost, readJson } from "./apiClient";
 
 export type InterviewTopic = { id: string; name: string; description: string };
 
-export type InterviewRole = { id: string; name: string; topics: InterviewTopic[] };
+export type InterviewRoleStats = { understoodTopics: number; totalTopics: number; percentage: number };
+export type InterviewRole = { id: string; name: string; topics: InterviewTopic[]; stats?: InterviewRoleStats };
 
 export type TrainingMessage = {
   id: string;
