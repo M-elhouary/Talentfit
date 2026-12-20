@@ -6,6 +6,7 @@ import { after, test } from "node:test";
 import express from "express";
 import { decryptEmailPayload } from "../src/modules/email/email-outbox-crypto.js";
 import { requestIdMiddleware } from "../src/middleware/request-id.js";
+import { getGoogleOAuthStateCookie } from "../src/modules/auth/session-cookie.js";
 import {
   parseForgotPasswordBody,
   parseLoginBody,
@@ -125,6 +126,16 @@ test("email change validator normalizes the new address and rejects invalid inpu
   }).success, false);
 });
 
+test("Google OAuth state cookie must contain exactly one valid state value", () => {
+  const state = "a".repeat(43);
+  assert.equal(getGoogleOAuthStateCookie(`sid=session; google_oauth_state=${state}`), state);
+  assert.equal(
+    getGoogleOAuthStateCookie(`google_oauth_state=${state}; google_oauth_state=${state}`),
+    undefined,
+  );
+  assert.equal(getGoogleOAuthStateCookie("google_oauth_state=invalid"), undefined);
+});
+
 test("forgot and reset password validators normalize email and reject invalid input", () => {
   assert.deepEqual(parseForgotPasswordBody({ email: " ADA@EXAMPLE.TEST " }), {
     success: true,
@@ -169,15 +180,17 @@ if (!authTestDatabaseUrl) {
   process.env.EMAIL_OUTBOX_ENCRYPTION_KEY = "a".repeat(64);
   process.env.PASSWORD_RESET_TOKEN_SECRET = "b".repeat(64);
 
-  const [{ prisma }, authRepository, authService, passwordResetTokens, authController, authMiddleware] = await Promise.all([
+  const [{ prisma }, authRepository, authService, googleOAuthService, passwordResetTokens, authController, authMiddleware] = await Promise.all([
     import("../src/database/client.js"),
     import("../src/modules/auth/auth.repository.js"),
     import("../src/modules/auth/auth.service.js"),
+    import("../src/modules/auth/google-oauth.service.js"),
     import("../src/modules/auth/password-reset-token.js"),
     import("../src/modules/auth/auth.controller.js"),
     import("../src/middleware/auth.js"),
   ]);
   const { createTalentAccount } = authRepository;
+  const { findOrCreateGoogleUser, GoogleAccountLinkRequiredError } = googleOAuthService;
   const {
     EmailAlreadyRegisteredError,
     EmailChangeUnchangedError,
@@ -257,9 +270,66 @@ if (!authTestDatabaseUrl) {
     );
     assert.ok(talent.emailVerificationTokens[0].expiresAt > new Date());
     assert.ok(talent.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
+    assert.ok(talent.password);
     assert.match(talent.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
     assert.notEqual(talent.password, "StrongPass123");
 
+  });
+
+  test("Google identity creates a normal verified Talent user and refuses email-only account linking", async (context) => {
+    const googleEmail = uniqueEmail();
+    const googleEmailWithoutProfile = uniqueEmail();
+    const existingEmail = uniqueEmail();
+    const googleSubject = `google-subject-${randomUUID()}`;
+    context.after(async () => {
+      await prisma.user.deleteMany({
+        where: { email: { in: [googleEmail, googleEmailWithoutProfile, existingEmail] } },
+      });
+    });
+
+    const googleUser = await findOrCreateGoogleUser({
+      googleSubject,
+      email: googleEmail,
+      firstName: "Ada",
+      lastName: "Lovelace",
+    });
+    const storedGoogleUser = await prisma.user.findUniqueOrThrow({
+      where: { id: googleUser.id },
+      include: { studentProfile: true },
+    });
+    assert.equal(storedGoogleUser.role, "TALENT");
+    assert.equal(storedGoogleUser.emailVerified, true);
+    assert.equal(storedGoogleUser.password, null);
+    assert.equal(storedGoogleUser.googleSubject, googleSubject);
+    assert.equal(storedGoogleUser.studentProfile?.firstName, "Ada");
+    assert.equal(storedGoogleUser.studentProfile?.lastName, "Lovelace");
+
+    const returningUser = await findOrCreateGoogleUser({
+      googleSubject,
+      email: googleEmail,
+    });
+    assert.equal(returningUser.id, googleUser.id);
+
+    const googleUserWithoutProfile = await findOrCreateGoogleUser({
+      googleSubject: `google-subject-${randomUUID()}`,
+      email: googleEmailWithoutProfile,
+    });
+    const storedUserWithoutProfile = await prisma.user.findUniqueOrThrow({
+      where: { id: googleUserWithoutProfile.id },
+      include: { studentProfile: true },
+    });
+    assert.equal(storedUserWithoutProfile.studentProfile, null);
+
+    await prisma.user.create({
+      data: { email: existingEmail, password: "existing-password-hash", emailVerified: true },
+    });
+    await assert.rejects(
+      findOrCreateGoogleUser({
+        googleSubject: `google-subject-${randomUUID()}`,
+        email: existingEmail,
+      }),
+      GoogleAccountLinkRequiredError,
+    );
   });
 
   test("account deletion removes the user and cascading account records immediately", async (context) => {
@@ -538,6 +608,7 @@ if (!authTestDatabaseUrl) {
     assert.ok(rejectedAttempt.reason instanceof InvalidPasswordResetTokenError);
 
     const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.ok(updatedUser.password);
     assert.match(updatedUser.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
     assert.notEqual(updatedUser.password, currentPasswordHash);
     assert.equal(
@@ -549,6 +620,34 @@ if (!authTestDatabaseUrl) {
       resetPassword({ token, newPassword: "ThirdNewPassword123" }),
       InvalidPasswordResetTokenError,
     );
+  });
+
+  test("password reset can add a password to a Google-only account", async (context) => {
+    const email = uniqueEmail();
+    const googleSubject = `google-subject-${randomUUID()}`;
+    const user = await prisma.user.create({
+      data: {
+        email,
+        googleSubject,
+        password: null,
+        emailVerified: true,
+      },
+    });
+    context.after(async () => {
+      await prisma.user.delete({ where: { id: user.id } });
+    });
+
+    const { token } = createPasswordResetToken(
+      user.id,
+      null,
+      getPasswordResetTokenKey(),
+    );
+    await resetPassword({ token, newPassword: "NewPassword123" });
+
+    const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.ok(updatedUser.password);
+    assert.match(updatedUser.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
+    assert.equal(updatedUser.googleSubject, googleSubject);
   });
 
   test("reset-password endpoint handles success, reused tokens, and invalid input", async (context) => {

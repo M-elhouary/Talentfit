@@ -57,6 +57,56 @@ export async function findUserForLogin(email: string) {
   });
 }
 
+export async function findUserByGoogleSubject(googleSubject: string) {
+  return prisma.user.findUnique({
+    where: { googleSubject },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+    },
+  });
+}
+
+export async function findUserByEmail(email: string) {
+  return prisma.user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
+}
+
+export async function createGoogleUser(input: {
+  googleSubject: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+}) {
+  return prisma.user.create({
+    data: {
+      email: input.email,
+      password: null,
+      googleSubject: input.googleSubject,
+      role: "TALENT",
+      emailVerified: true,
+      ...(input.firstName && input.lastName
+        ? {
+            studentProfile: {
+              create: {
+                firstName: input.firstName,
+                lastName: input.lastName,
+              },
+            },
+          }
+        : {}),
+    },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+    },
+  });
+}
+
 export async function findVerifiedUserForPasswordReset(email: string) {
   return prisma.user.findFirst({
     where: {
@@ -182,7 +232,7 @@ export async function createPasswordResetEmailOutbox(input: {
 
 export async function updatePasswordIfCurrentHashMatches(input: {
   userId: string;
-  currentPasswordHash: string;
+  currentPasswordHash: string | null;
   newPasswordHash: string;
 }): Promise<boolean> {
   return prisma.$transaction(async (transaction) => {

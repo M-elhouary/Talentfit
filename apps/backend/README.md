@@ -31,6 +31,14 @@ migration removes legacy company accounts and company-oriented tables, including
 organizations, opportunities, labs, workspaces, submissions, and company chat.
 Apply it only where deleting this legacy data is intended.
 
+Google sign-in uses `/api/v1/auth/google` and the callback
+`/api/v1/auth/google/callback`. Configure `GOOGLE_OAUTH_CLIENT_ID`,
+`GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REDIRECT_URI` in the backend
+environment. Register the exact redirect URI in Google Cloud Console. The
+backend stores Google’s stable subject on the existing user and creates the
+usual TalentFit session; it does not store Google access tokens. OAuth-only
+accounts have a null password hash.
+
 Talent profile media is uploaded as `multipart/form-data` using the `file` field.
 Avatar uploads accept JPEG, PNG, and WebP; resumes accept PDF, with a 5 MB limit
 and content-signature checks. Files are stored under `MEDIA_STORAGE_DIR` (the

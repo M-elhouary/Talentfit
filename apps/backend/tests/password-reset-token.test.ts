@@ -30,6 +30,14 @@ test("password reset tokens are signed, expire, and bind to the current password
   );
 });
 
+test("password reset tokens can bind to an account without a password", () => {
+  const key = Buffer.alloc(32, 4);
+  const { token } = createPasswordResetToken("google-user", null, key);
+
+  assert.equal(verifyPasswordResetToken(token, null, key)?.userId, "google-user");
+  assert.equal(verifyPasswordResetToken(token, "new-password-hash", key), null);
+});
+
 test("password reset token key requires a 32-byte hexadecimal secret", () => {
   assert.equal(getPasswordResetTokenKey("a".repeat(64)).length, 32);
   assert.throws(
