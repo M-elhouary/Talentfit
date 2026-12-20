@@ -6,6 +6,8 @@ import {
   confirmEmailChangeController,
   deleteAccountController,
   forgotPasswordController,
+  googleOAuthCallbackController,
+  googleOAuthStartController,
   getSessionController,
   loginController,
   logoutController,
@@ -24,6 +26,8 @@ authRouter.post("/verify-email", authRateLimit, verifyEmailController);
 authRouter.post("/email/change", authRateLimit, requireAuth, requestEmailChangeController);
 authRouter.post("/email/change/verify", authRateLimit, confirmEmailChangeController);
 authRouter.post("/login", authRateLimit, loginController);
+authRouter.get("/google", authRateLimit, googleOAuthStartController);
+authRouter.get("/google/callback", authRateLimit, googleOAuthCallbackController);
 authRouter.post("/logout", logoutController);
 authRouter.delete("/account", requireAuth, deleteAccountController);
 authRouter.patch("/account/deactivate", requireAuth, deactivateAccountController);

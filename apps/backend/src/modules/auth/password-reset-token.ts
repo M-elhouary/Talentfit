@@ -27,11 +27,11 @@ export function getPasswordResetTokenKey(value = process.env.PASSWORD_RESET_TOKE
   return Buffer.from(secret, "hex");
 }
 
-function getPasswordFingerprint(passwordHash: string, key: Buffer): Buffer {
-  return createHmac("sha256", key)
+function getPasswordFingerprint(passwordHash: string | null, key: Buffer): Buffer {
+  const hmac = createHmac("sha256", key)
     .update("talentfit:password-reset-password:v1\0")
-    .update(passwordHash)
-    .digest();
+    .update(passwordHash ?? "\0password-not-set");
+  return hmac.digest();
 }
 
 function getTokenSignature(encodedClaims: string, key: Buffer): Buffer {
@@ -43,7 +43,7 @@ function getTokenSignature(encodedClaims: string, key: Buffer): Buffer {
 
 export function createPasswordResetToken(
   userId: string,
-  passwordHash: string,
+  passwordHash: string | null,
   key: Buffer,
   now = new Date(),
 ): { token: string; expiresAt: Date } {
@@ -126,7 +126,7 @@ export function readPasswordResetTokenClaims(
 
 export function verifyPasswordResetToken(
   token: string,
-  passwordHash: string,
+  passwordHash: string | null,
   key: Buffer,
   now = new Date(),
 ): { userId: string; expiresAt: Date } | null {

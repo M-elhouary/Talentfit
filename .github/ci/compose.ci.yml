@@ -1,0 +1,18 @@
+services:
+  ai-service:
+    command:
+      - sh
+      - -ec
+      - |
+        mkdir -p /tmp/rag-source
+        cp /apps/documents/dataset/microservices-vs-monolith.md /tmp/rag-source/
+        python -u - <<'PY'
+        import asyncio
+        from pathlib import Path
+
+        from app.config import load_settings
+        from app.rag.ingest import ingest_documents
+
+        asyncio.run(ingest_documents(load_settings(), Path("/tmp/rag-source")))
+        PY
+        exec python -m app.main

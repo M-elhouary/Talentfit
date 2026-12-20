@@ -5,7 +5,7 @@ COMPOSE = docker compose -p $(PROJECT_NAME) -f compose.prod.yaml \
 
 .PHONY: up elk-up net-create down ps logs clean re net v
 
-up: elk-up
+up: net-create
 	$(COMPOSE) up --build --wait
 
 net-create:

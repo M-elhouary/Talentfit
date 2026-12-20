@@ -7,6 +7,9 @@ const redisClient = createClient({
   socket: { connectTimeout: 1000, reconnectStrategy: false },
 });
 
+const googleOAuthStatePrefix = "talentfit:auth:google-oauth-state:";
+const googleOAuthStateLifetimeSeconds = 600;
+
 let redisConnection: Promise<void> | undefined;
 
 redisClient.on("error", (error) => {
@@ -26,6 +29,25 @@ async function sendRedisCommand(...args: string[]): Promise<string | number | bo
   }
 
   return redisClient.sendCommand(args);
+}
+
+export async function storeGoogleOAuthState(state: string, value: string): Promise<void> {
+  const result = await sendRedisCommand(
+    "SET",
+    `${googleOAuthStatePrefix}${state}`,
+    value,
+    "EX",
+    String(googleOAuthStateLifetimeSeconds),
+    "NX",
+  );
+  if (result !== "OK") {
+    throw new Error("Unable to store Google OAuth state.");
+  }
+}
+
+export async function consumeGoogleOAuthState(state: string): Promise<string | null> {
+  const value = await sendRedisCommand("GETDEL", `${googleOAuthStatePrefix}${state}`);
+  return typeof value === "string" ? value : null;
 }
 
 export const authRateLimit = createAuthRateLimit(new RedisStore({

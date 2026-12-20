@@ -221,7 +221,7 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
 
 export async function requestEmailChange(userId: string, input: RequestEmailChangeInput): Promise<void> {
   const user = await findUserForEmailChange(userId);
-  if (!user || !await verifyPassword(input.currentPassword, user.password)) {
+  if (!user || !await verifyPassword(input.currentPassword, user.password ?? "")) {
     throw new InvalidCurrentPasswordError();
   }
   if (input.newEmail === user.email) {
