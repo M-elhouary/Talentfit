@@ -1,10 +1,10 @@
 from .models import ErrorResponse
 
+
 class GatewayError(Exception):
     status_code: int = 500
     error_code: str = "internal_error"
     default_message: str = "The AI gateway encountered an internal error."
-
 
     def __init__(self, request_id: str, message: str | None = None, retry_after: int | None = None):
         self.request_id = request_id
@@ -19,7 +19,6 @@ class GatewayError(Exception):
             request_id=self.request_id,
             retry_after=self.retry_after,
         )
-
 
 
 class BadRequestError(GatewayError):
@@ -54,7 +53,7 @@ class UpstreamBadResponseError(GatewayError):
 
 class UpstreamUnavailableError(GatewayError):
     status_code = 503
-    error_code = "ai_service_unavailable"   # same code as the contract example
+    error_code = "ai_service_unavailable"
     default_message = "The AI service is temporarily unavailable."
 
 
@@ -64,13 +63,11 @@ class UpstreamTimeoutError(GatewayError):
     default_message = "The AI service did not respond in time. Please retry later."
 
 
-def map_upstream_status(status_code: int, request_id: str, message: str | None = None) -> GatewayError:
-    """Translate an ai-service HTTP status into a gateway error."""
+def map_upstream_status(status_code: int, request_id: str) -> GatewayError:
     if status_code == 422:
-        return RequestValidationError(request_id=request_id, message=message)
+        return RequestValidationError(request_id)
     if status_code == 503:
-        return UpstreamUnavailableError(request_id=request_id, message=message)
+        return UpstreamUnavailableError(request_id)
     if status_code == 504:
-        return UpstreamTimeoutError(request_id=request_id, message=message)
-    # 502 and anything else unexpected from upstream
-    return UpstreamBadResponseError(request_id=request_id, message=message)
+        return UpstreamTimeoutError(request_id)
+    return UpstreamBadResponseError(request_id)

@@ -77,7 +77,6 @@ async def trace(request: Request, call_next):
         request_id = str(uuid4())
     request.state.request_id = request_id
     try:
-        # Authenticate before FastAPI parses potentially malformed JSON.
         if request.method == "POST" and request.url.path == "/v1/ask":
             await authorize(request)
         response = await call_next(request)

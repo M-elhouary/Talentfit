@@ -2,13 +2,14 @@
   "index_patterns": [
     "logstash-nginx-*",
     "logstash-ai-service-*",
+    "logstash-ai-gateway-*",
     "logstash-backend-*",
     "logstash-frontend-*",
     "logstash-postgres-*",
     "logstash-redis-*"
   ],
   "priority": 320,
-  "version": 3,
+  "version": 4,
   "_meta": {
     "description": "Shared mappings for Talentfit nginx, application, PostgreSQL, and Redis logs"
   },

@@ -1,192 +1,41 @@
-# files path
-COMPOSE_FILE_PROD  = compose.prod.yaml
-MON_COMPOSE        = infrastructure/monitoring/compose.monitoring.yml
-ELK_COMPOSE        = infrastructure/elk-stack/compose.elk.yml
-ENV_FILE           = .env
+PROJECT_NAME = talentfit_prod
+COMPOSE = docker compose -p $(PROJECT_NAME) -f compose.prod.yaml \
+	-f infrastructure/monitoring/compose.monitoring.yml \
+	-f infrastructure/elk-stack/compose.elk.yml
 
+.PHONY: up elk-up net-create down ps logs clean re net v
 
-# short cmd
-DC                     = docker compose --project-directory $(CURDIR)
-DN                     = docker network
-DV                     = docker volume
-PROJECT_NAME_PROD      = talentfit_prod
-PROMETHEUS_NET         = $(DN) inspect talentfit-prometheus-net >/dev/null 2>&1 || $(DN) create talentfit-prometheus-net
-SHARED_NET             =  $(DN) inspect talentfit-shared-net >/dev/null 2>&1 || $(DN) create talentfit-shared-net
-APP_NET                =  $(DN) inspect talentfit-app-net >/dev/null 2>&1 || $(DN) create talentfit-app-net
-.DEFAULT_GOAL          := help
+up: net-create
+	$(COMPOSE) up --build --wait
 
-# all files together = one compose project
-PROD_COMPOSE_FILES = -f $(COMPOSE_FILE_PROD) -f $(MON_COMPOSE) -f $(ELK_COMPOSE)
+net-create:
+	docker network inspect talentfit-prometheus-net >/dev/null 2>&1 || docker network create talentfit-prometheus-net
+	docker network inspect talentfit-app-net >/dev/null 2>&1 || docker network create talentfit-app-net
+	docker network inspect talentfit-shared-net >/dev/null 2>&1 || docker network create talentfit-shared-net
 
+elk-up: net-create
+	$(COMPOSE) up --wait --wait-timeout 180 elasticsearch
+	$(COMPOSE) run --rm --no-deps elasticsearch-setup
+	$(COMPOSE) up --wait --wait-timeout 120 kibana logstash
+	$(COMPOSE) run --rm --no-deps kibana-setup
 
-PROD_COMPOSE  = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) $(PROD_COMPOSE_FILES)
-PROD_APP      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(COMPOSE_FILE_PROD)
-PROD_MON      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(MON_COMPOSE)
-PROD_ELK      = $(DC) --env-file $(ENV_FILE) -p $(PROJECT_NAME_PROD) -f $(ELK_COMPOSE)
+down:
+	$(COMPOSE) down
 
-define init-elk
-@$(1) up -d --wait --wait-timeout 180 elasticsearch
-@$(1) --profile init run --rm --no-deps elasticsearch-setup
-@$(1) up -d --wait --wait-timeout 120 kibana logstash
-@$(1) --profile init run --rm --no-deps kibana-setup
-endef
+ps:
+	$(COMPOSE) ps
 
+logs:
+	$(COMPOSE) logs -f
 
-# ============================== HELP ==============================
-help: ## Show this help message
-	@echo "╔══════════════════════════════════════════════════════════════════╗"
-	@printf '║ %-64s ║\n' "Talentfit Docker Management"
-	@echo "╠══════════════════════════════════════════════════════════════════╣"
-	@printf '║ %-64s ║\n' ""
-	@printf '║ %-64s ║\n' "PRODUCTION - FULL STACK"
-	@printf '║ %-64s ║\n' "make prod-up         Build and start app, monitoring, and ELK"
-	@printf '║ %-64s ║\n' "make prod-down       Stop all production services"
-	@printf '║ %-64s ║\n' "make prod-clean      Remove containers, volumes, images, orphans"
-	@printf '║ %-64s ║\n' "make prod-re         Clean and rebuild the full stack"
-	@printf '║ %-64s ║\n' "make prod-logs       Follow logs from all production services"
-	@printf '║ %-64s ║\n' "make prod-ps         Show status of all production services"
-	@printf '║ %-64s ║\n' "make prod-net-create Create shared networks (app/prom/shared)"
-	@printf '║ %-64s ║\n' "make prod-net        List production Docker networks"
-	@printf '║ %-64s ║\n' "make prod-v          List production Docker volumes"
-	@printf '║ %-64s ║\n' ""
-	@printf '║ %-64s ║\n' "PRODUCTION - PER LAYER"
-	@printf '║ %-64s ║\n' "Targets use the make prod-<layer>-<action> naming pattern:"
-	@printf '║ %-64s ║\n' "  app: up, down, clean, re, logs, ps"
-	@printf '║ %-64s ║\n' "  mon: up, down, clean, re, logs, ps, net, v"
-	@printf '║ %-64s ║\n' "  elk: up, down, logs, ps"
-	@printf '║ %-64s ║\n' ""
-	@printf '║ %-64s ║\n' "NOTES"
-	@printf '║ %-64s ║\n' "Full-stack targets include all three compose layers."
-	@printf '║ %-64s ║\n' "Per-layer targets operate on only the named layer."
-	@printf '║ %-64s ║\n' "clean targets delete volumes (-v) and their data; per-layer"
-	@printf '║ %-64s ║\n' "cleans affect only that layer, so use them with care."
-	@printf '║ %-64s ║\n' "A project-root .env file is required."
-	@printf '║ %-64s ║\n' ""
-	@echo "╚══════════════════════════════════════════════════════════════════╝"
-	@echo ""
+clean:
+	$(COMPOSE) down --volumes --remove-orphans --rmi all
 
+re: clean
+	$(MAKE) up
 
-# ------------------------------ production part ------------------------
+net:
+	docker network ls --filter label=com.docker.compose.project=$(PROJECT_NAME)
 
-.PHONY: help \
-	prod-up prod-down prod-clean prod-re prod-logs prod-ps prod-net prod-net-create prod-v \
-	prod-app-up prod-app-down prod-app-logs prod-app-ps \
-	prod-mon-up prod-mon-down prod-mon-logs prod-mon-ps \
-	prod-elk-up prod-elk-down prod-elk-logs prod-elk-ps
-
-# Shared external networks used across layers; created once here and
-# depended on by every prod-*-up target instead of duplicating the commands.
-prod-net-create:
-	@echo "+++++++++++++++++++ create shared network ++++++++++++++++++++"
-	$(PROMETHEUS_NET)
-	$(APP_NET)
-	$(SHARED_NET)
-	@echo "=============================================================="
-
-prod-up: prod-net-create
-	@echo "═════════════════════════════════════════════ "
-	@echo "production + monitoring + elk is starting..."
-	@echo "═════════════════════════════════════════════ "
-	$(call init-elk,$(PROD_COMPOSE))
-	@$(PROD_COMPOSE) up --build -d --wait
-
-prod-down:
-	@echo "═════════════════════════════════════════════ "
-	@echo "production + monitoring + elk is stopping..."
-	@echo "═════════════════════════════════════════════ "
-	@$(PROD_COMPOSE) down
-
-prod-ps:
-	@echo "═════════════════════════════════════════════ "
-	@echo "production + monitoring + elk container status"
-	@echo "═════════════════════════════════════════════ "
-	@$(PROD_COMPOSE) ps
-
-prod-logs:
-	@echo "═════════════════════════════════════════════ "
-	@echo "production + monitoring + elk logs"
-	@echo "═════════════════════════════════════════════ "
-	@$(PROD_COMPOSE) logs -f
-
-prod-clean:
-	@echo "═══════════════════════════════════════════════════"
-	@echo "WARNING: removing all prod + monitoring + elk volumes..."
-	@echo "═══════════════════════════════════════════════════ "
-	@$(PROD_COMPOSE) down -v --remove-orphans --rmi all
-
-prod-net:
-	@echo "═══════════════════════════════════════════════════"	
-	@echo "production + monitoring + elk network list"
-	@echo "═══════════════════════════════════════════════════"	
-	@$(DN) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_PROD)
-
-prod-v:
-	@echo "════════════════════════════════════════════════════"
-	@echo "production + monitoring + elk volume list"
-	@echo "════════════════════════════════════════════════════"
-	@$(DV) ls --filter label=com.docker.compose.project=$(PROJECT_NAME_PROD)
-
-prod-re: prod-clean prod-up
-
-# app only
-prod-app-up: prod-net-create
-	@$(PROD_APP) up --build -d --wait
-
-prod-app-down:
-	@$(PROD_APP) down
-
-prod-app-logs:
-	@$(PROD_APP) logs -f
-
-prod-app-ps:
-	@$(PROD_APP) ps
-
-# No --remove-orphans on per-layer cleans: all layers share
-# PROJECT_NAME_PROD, so other layers look like orphans to this compose file.
-prod-app-clean:
-	@echo "═════════════════════════════════════════════ "
-	@echo "WARNING: removing app containers/images and app volumes (data loss)..."
-	@$(PROD_APP) down -v --rmi all
-	
-prod-app-re: prod-app-clean prod-app-up
-
-# monitoring only
-prod-mon-up: prod-net-create
-	@$(PROD_MON) up --build -d --wait
-
-prod-mon-down:
-	@$(PROD_MON) down
-
-prod-mon-logs:
-	@$(PROD_MON) logs -f
-
-prod-mon-ps:
-	@$(PROD_MON) ps
-
-# No --remove-orphans (see prod-app-clean): layers share one project name.
-prod-mon-clean:
-	@echo "═════════════════════════════════════════════ "
-	@echo "WARNING: removing monitoring containers/images and volumes (data loss)..."
-	@$(PROD_MON) down -v --rmi all
-
-
-prod-mon-net:
-	@$(DN) ls --filter 'name=talentfit-prometheus-net' --filter 'name=talentfit-monitoring-net' --filter 'name=talentfit-app-net' --filter 'name=talentfit-shared-net'
-prod-mon-v:
-	@$(DV) ls --filter 'name=^$(PROJECT_NAME_PROD)_prometheus_data$$' --filter 'name=^$(PROJECT_NAME_PROD)_alertmanager_data$$' --filter 'name=^$(PROJECT_NAME_PROD)_grafana_data$$'
-
-prod-mon-re: prod-mon-clean prod-mon-up
-
-# elk only
-prod-elk-up:
-	$(call init-elk,$(PROD_ELK))
-	@$(PROD_ELK) up -d --wait
-
-prod-elk-down:
-	@$(PROD_ELK) down
-
-prod-elk-logs:
-	@$(PROD_ELK) logs -f
-
-prod-elk-ps:
-	@$(PROD_ELK) ps
+v:
+	docker volume ls --filter label=com.docker.compose.project=$(PROJECT_NAME)

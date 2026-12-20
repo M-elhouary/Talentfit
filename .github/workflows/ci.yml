@@ -25,8 +25,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m pip install pytest "fakeredis[lua]" \
-            -r apps/ai-service/requirements.txt 
+          python -m pip install pytest \
+            -r apps/ai-service/requirements.txt
 
       - name: Test AI service
         working-directory: apps/ai-service
@@ -53,9 +53,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-        credentials:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
     steps:
       - name: Checkout repository
@@ -91,7 +88,7 @@ jobs:
     name: Docker smoke tests
     env:
       COMPOSE_PROJECT_NAME: talentfit_ci
-      COMPOSE_FILE: compose.prod.yaml:infrastructure/monitoring/compose.monitoring.yml
+      COMPOSE_FILE: compose.prod.yaml:infrastructure/monitoring/compose.monitoring.yml:.github/ci/compose.ci.yml
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -112,7 +109,7 @@ jobs:
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }} 
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Create placeholder Alertmanager webhook secret
@@ -122,7 +119,7 @@ jobs:
             > infrastructure/monitoring/prometheus/secrets/discord_webhook_url.txt
 
       - name: Create Docker networks
-        run: make prod-net-create
+        run: make net-create
 
       - name: Build and start containers
         run: docker compose up --build -d --wait --wait-timeout 1200
@@ -172,6 +169,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
+      COMPOSE_PROJECT_NAME: talentfit_elk_ci
+      COMPOSE_FILE: infrastructure/elk-stack/compose.elk.yml
       ELASTIC_PASSWORD: ci-elastic-only
       KIBANA_PASSWORD: ci-kibana-only
     steps:
@@ -181,15 +180,14 @@ jobs:
         id: elk_config
         run: |
           cp .env.example .env
-          for key in TF_WRITER_PASSWORD XPACK_SECURITY_ENCRYPTIONKEY \
-            XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY XPACK_REPORTING_ENCRYPTIONKEY; do
-            sed -i "s/^${key}=$/${key}=$(openssl rand -hex 32)/" .env
-          done
-          docker compose --project-directory . -p talentfit_elk_ci \
-            -f infrastructure/elk-stack/compose.elk.yml --profile init config -q
+          docker compose --project-directory . --profile init config -q
 
       - name: Start Elasticsearch, Logstash and Kibana
-        run: make prod-elk-up PROJECT_NAME_PROD=talentfit_elk_ci
+        run: |
+          docker compose --project-directory . up --wait --wait-timeout 180 elasticsearch
+          docker compose --project-directory . --profile init run --rm --no-deps elasticsearch-setup
+          docker compose --project-directory . up --wait --wait-timeout 120 kibana logstash
+          docker compose --project-directory . --profile init run --rm --no-deps kibana-setup
 
       - name: Verify Kibana and index a Docker log through Logstash
         run: |
@@ -217,12 +215,8 @@ jobs:
 
       - name: Show ELK logs on failure
         if: failure() && steps.elk_config.outcome == 'success'
-        run: |
-          docker compose --project-directory . -p talentfit_elk_ci \
-            -f infrastructure/elk-stack/compose.elk.yml logs --tail=60 --no-color
+        run: docker compose --project-directory . logs --tail=60 --no-color
 
       - name: Remove ELK test containers and volumes
         if: always() && steps.elk_config.outcome == 'success'
-        run: |
-          docker compose --project-directory . -p talentfit_elk_ci \
-            -f infrastructure/elk-stack/compose.elk.yml down --volumes
+        run: docker compose --project-directory . down --volumes

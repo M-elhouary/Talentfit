@@ -1,7 +1,6 @@
 ARG STACK_VERSION=9.0.0
 FROM docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
 
-# Docker copies these permissions into a new named volume on first mount.
 USER root
 RUN mkdir -p /mnt/snapshot && chown elasticsearch:root /mnt/snapshot
 USER elasticsearch

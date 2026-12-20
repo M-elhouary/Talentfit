@@ -223,7 +223,7 @@
     {
       "id": 3,
       "title": "CPU used per container (cores)",
-      "type": "timeseries",
+      "type": "bargauge",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -231,8 +231,8 @@
       "gridPos": {
         "x": 0,
         "y": 6,
-        "w": 8,
-        "h": 7
+        "w": 12,
+        "h": 18
       },
       "fieldConfig": {
         "defaults": {
@@ -241,23 +241,20 @@
           "color": {
             "mode": "palette-classic"
           },
-          "custom": {
-            "fillOpacity": 12,
-            "lineWidth": 2,
-            "showPoints": "never",
-            "drawStyle": "line"
-          }
+          "min": 0
         },
         "overrides": []
       },
       "options": {
-        "legend": {
-          "showLegend": true,
-          "placement": "bottom",
-          "displayMode": "list"
-        },
-        "tooltip": {
-          "mode": "multi"
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
         }
       },
       "targets": [
@@ -269,105 +266,47 @@
           },
           "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\"}[5m]))",
           "legendFormat": "{{name}}",
-          "instant": false,
-          "range": true
+          "instant": true,
+          "range": false
         }
       ],
       "description": "CPU usage per container in cores (5m rate), one line per container (legend = container name). A flat-topped line at its limit usually means the cgroup quota is throttling it."
     },
     {
-      "id": 4,
-      "title": "Working memory per container (bytes)",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 6,
-        "w": 8,
-        "h": 7
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "bytes",
-          "decimals": 2,
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "fillOpacity": 12,
-            "lineWidth": 2,
-            "showPoints": "never",
-            "drawStyle": "line"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "showLegend": true,
-          "placement": "bottom",
-          "displayMode": "list"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (name) (container_memory_working_set_bytes{name!=\"\"})",
-          "legendFormat": "{{name}}",
-          "instant": false,
-          "range": true
-        }
-      ],
-      "description": "Working-set memory per container (bytes, humanised by Grafana). Absolute size only \u2014 use the next panel to see how close each container is to its own limit."
-    },
-    {
       "id": 6,
-      "title": "Memory used per container (% of limit)",
-      "type": "timeseries",
+      "title": "Memory used per container (MiB)",
+      "type": "bargauge",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 6,
-        "w": 8,
-        "h": 7
+        "w": 12,
+        "h": 18
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
+          "unit": "suffix: MiB",
           "decimals": 1,
           "color": {
             "mode": "palette-classic"
           },
-          "custom": {
-            "fillOpacity": 12,
-            "lineWidth": 2,
-            "showPoints": "never",
-            "drawStyle": "line"
-          }
+          "min": 0
         },
         "overrides": []
       },
       "options": {
-        "legend": {
-          "showLegend": true,
-          "placement": "bottom",
-          "displayMode": "list"
-        },
-        "tooltip": {
-          "mode": "multi"
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
         }
       },
       "targets": [
@@ -377,16 +316,16 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * container_memory_working_set_bytes{name!=\"\"} / (container_spec_memory_limit_bytes{name!=\"\"} > 0 and container_spec_memory_limit_bytes{name!=\"\"} < 1e15)",
+          "expr": "sum by (name) (container_memory_working_set_bytes{name!=\"\"}) / 1024 / 1024",
           "legendFormat": "{{name}}",
-          "instant": false,
-          "range": true
+          "instant": true,
+          "range": false
         }
       ],
-      "description": "Working-set memory as a percentage of each container's memory limit. Alert ContainerHighMemoryUsage fires above 85%, ContainerMemoryCritical above 95% \u2014 past 100% the kernel OOM-kills the container. Containers with no limit set are excluded."
+      "description": "Working-set memory per container in MiB, including containers without memory limits."
     }
   ],
-  "description": "Per-container CPU and memory from cAdvisor: exporter health, containers seen, total/per-container CPU cores, working-set memory, and memory as % of each container's limit. This is the per-container view; the Host dashboard shows whole-machine totals.",
+  "description": "cAdvisor health, container count, CPU usage in cores, and working-set memory per container in MiB.",
   "editable": true,
   "links": [
     {

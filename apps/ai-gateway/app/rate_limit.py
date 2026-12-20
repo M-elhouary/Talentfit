@@ -20,7 +20,6 @@ async def check_limit(
     window: int,
     request_id: str,
 ) -> None:
-    """Increment a counter and reject requests exceeding the limit."""
 
     count, ttl = await redis.eval(RATE_LIMIT_SCRIPT, 1, key, window)
     if count > limit:
