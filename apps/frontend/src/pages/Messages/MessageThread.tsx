@@ -7,7 +7,6 @@ import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/messagesApi";
 import { displayTime, ParticipantAvatar } from "./messageDisplay";
 import { messageStyles as styles } from "./messageStyles";
-import PresenceStatus from "./PresenceStatus";
 
 function mergeMessages(previous: Message[], incoming: Message[]) {
   const messages = new Map(previous.map((message) => [message.id, message]));
@@ -15,12 +14,11 @@ function mergeMessages(previous: Message[], incoming: Message[]) {
   return [...messages.values()].sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
 }
 
-export default function MessageThread({ conversation, update, liveMessages, lastReadAt, online, onSent, onRead, onPeerRead, onBack, autoFocusComposer }: {
+export default function MessageThread({ conversation, update, liveMessages, lastReadAt, onSent, onRead, onPeerRead, onBack, autoFocusComposer }: {
   conversation: Conversation;
   update: number;
   liveMessages: EventTarget;
   lastReadAt?: string;
-  online?: boolean;
   onSent: (id: string, message: Message) => void;
   onRead: (id: string) => void;
   onPeerRead: (id: string, readAt: string | null) => void;
@@ -166,10 +164,9 @@ export default function MessageThread({ conversation, update, liveMessages, last
         </button>
         <Link to={talentRoutes.publicProfile(conversation.participant.id)} state={{ fromTalent: true }}
           className="flex min-w-0 grow items-center gap-3 rounded-lg p-1.5 hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
-          <ParticipantAvatar person={conversation.participant} online={online} />
+          <ParticipantAvatar person={conversation.participant} />
           <div className="min-w-0">
             <h2 className="text-[15px]/[22px] font-semibold tracking-[-0.1px]">{conversation.participant.name}</h2>
-            <PresenceStatus online={online} />
           </div>
         </Link>
         <span className="hidden shrink-0 items-center gap-2 text-xs text-muted sm:inline-flex">
