@@ -1,8 +1,6 @@
 ---
 title: Databases & SQL Fundamentals
 topic: databases-sql
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Databases & SQL Fundamentals — A Complete Guide

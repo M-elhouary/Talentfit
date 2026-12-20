@@ -1,8 +1,6 @@
 ---
 title: Frontend Security
 topic: frontend-security
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # Frontend Security — A Complete Guide

@@ -1,8 +1,6 @@
 ---
 title: Microservices vs Monolith
 topic: microservices-vs-monolith
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Microservices vs Monolith — A Complete Guide

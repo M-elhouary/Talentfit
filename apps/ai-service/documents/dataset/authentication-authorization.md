@@ -1,8 +1,6 @@
 ---
 title: Authentication & Authorization
 topic: auth
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Authentication & Authorization — A Complete Guide
