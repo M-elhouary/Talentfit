@@ -381,7 +381,7 @@
       "gridPos": {
         "x": 0,
         "y": 14,
-        "w": 12,
+        "w": 24,
         "h": 7
       },
       "fieldConfig": {
@@ -422,114 +422,9 @@
         }
       ],
       "description": "95% of AI requests to each endpoint finished within this upstream time (seconds, 5m rate). Slow is normal for LLM inference; alert AiHighLatency fires above 15s (10m window). No line = no completed requests in the window."
-    },
-    {
-      "id": 7,
-      "title": "AI health-probe latency \u00b7 p95",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 14,
-        "w": 12,
-        "h": 7
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "decimals": 3
-        },
-        "overrides": []
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi"
-        },
-        "legend": {
-          "showLegend": true,
-          "placement": "bottom",
-          "displayMode": "list"
-        },
-        "showPoints": "auto"
-      },
-      "targets": [
-        {
-          "expr": "histogram_quantile(0.95, sum by (service, le) (rate(app_service_ping_seconds_bucket{service=~\"ai.*\"}[5m])))",
-          "refId": "A",
-          "legendFormat": "{{service}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "description": "How long the health probes themselves took (p95, seconds). 5\u201310ms is healthy here; rising probe latency with UP status means the AI containers are overloaded or stuck, even before they fail."
-    },
-    {
-      "id": 203,
-      "type": "row",
-      "title": "Response-time distribution",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 21,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 8,
-      "title": "AI upstream duration distribution (heatmap, all endpoints)",
-      "type": "heatmap",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 22,
-        "w": 24,
-        "h": 7
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "options": {
-        "tooltip": {
-          "mode": "single"
-        },
-        "color": {
-          "scheme": "interpolateInferno"
-        },
-        "exactValue": "upstream_seconds",
-        "legend": {
-          "showLegend": false,
-          "placement": "bottom",
-          "displayMode": "list"
-        }
-      },
-      "targets": [
-        {
-          "expr": "sum by (le) (rate(app_http_upstream_duration_seconds_bucket{layer=\"ai\"}[10m]))",
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "description": "Distribution of all AI upstream response times: each cell is requests/sec finishing within that duration bucket (10m rate). Brighter = more requests. Use it to see whether slowness is a few outliers or everything shifting slower; per-endpoint p95 is the chart above."
     }
   ],
-  "description": "AI layer health (ai-service, ai-gateway, Ollama), per-endpoint request/error rates, upstream p95 latency, probe latency, and the response-time distribution. LLM slowness is expected \u2014 judge against the 15s p95 alert, not web-app norms.",
+  "description": "AI service, gateway, and Ollama health, request and error rates by endpoint, and upstream p95 latency.",
   "editable": true,
   "links": [
     {

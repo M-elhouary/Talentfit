@@ -2,7 +2,6 @@ groups:
   - name: Talentfit_db_alerts
     rules:
 
-      # 1. Postgres exporter unreachable — database or exporter is down
       - alert: PostgresDown
         expr: |
           up{job="postgres"} == 0
@@ -15,8 +14,6 @@ groups:
           summary: "Postgres monitoring failed on {{ $labels.instance }}"
           description: "Check exporter availability and its connection to PostgreSQL."
 
-      # 2. Connection pool exhaustion
-      # datid!="0" excludes background workers so the percentage reflects real client sessions.
       - alert: PostgresHighConnectionUsage
         expr: |
           (
@@ -31,7 +28,6 @@ groups:
           summary: "Postgres connection usage is high on {{ $labels.instance }}"
           description: "Active connections are at {{ $value | printf \"%.1f\" }}% of max_connections. New connections may be rejected."
 
-      # 3. Poor cache hit ratio — queries are hitting disk instead of shared_buffers
       - alert: PostgresLowCacheHitRatio
         expr: |
           (
@@ -49,8 +45,6 @@ groups:
           summary: "Postgres cache hit ratio is low on {{ $labels.instance }}"
           description: "Cache hit ratio dropped below 90%. Current ratio: {{ $value | printf \"%.1f\" }}%. Consider raising shared_buffers or checking slow queries."
 
-      # 4. Transaction ID wraparound risk
-      # Hard limit is 2147483648 (2^31). 1.5 billion gives early warning before forced autovacuum freezes slow the database.
       - alert: PostgresHighXidAge
         expr: |
           max(pg_database_wraparound_age_datfrozenxid) > 1.5e9
@@ -62,7 +56,6 @@ groups:
           summary: "Postgres transaction ID age is approaching wraparound on {{ $labels.instance }}"
           description: "Oldest transaction ID age is {{ $value | printf \"%.0f\" }}. Long-running transactions or idle-in-transaction sessions are blocking vacuum."
 
-      # 5. Many dead tuples — autovacuum may not be keeping up
       - alert: PostgresHighDeadTuples
         expr: |
           sum(pg_stat_user_tables_n_dead_tup) > 100000
@@ -74,7 +67,6 @@ groups:
           summary: "Postgres has many dead tuples on {{ $labels.instance }}"
           description: "Dead tuple count is {{ $value | printf \"%.0f\" }}. Autovacuum may not be keeping up; bloat can slow queries."
 
-      # 6. Long-running transactions — can block vacuum and cause bloat
       - alert: PostgresLongRunningTransactions
         expr: |
           sum(pg_stat_activity_count{state="idle in transaction"}) > 10
