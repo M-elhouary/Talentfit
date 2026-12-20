@@ -290,7 +290,7 @@
           "range": false
         }
       ],
-      "description": "Rate of HTTP 4xx responses from Nginx over 5m (req/s), including 404s for missing assets/routes. Alert FrontendHigh404Rate fires above 1 req/s of 404s \u2014 usually a broken build asset or missing file."
+      "description": "Rate of HTTP 4xx responses from Nginx over 5m (req/s), including 404s for missing assets/routes. FrontendAssetErrors covers sustained 4xx and 5xx responses."
     },
     {
       "id": 101,

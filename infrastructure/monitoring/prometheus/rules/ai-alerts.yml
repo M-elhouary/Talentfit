@@ -2,7 +2,6 @@ groups:
   - name: Talentfit_ai_alerts
     rules:
 
-      # 1. AI service liveness probe failing — service is down or unreachable
       - alert: AiServiceDown
         expr: |
           app_service_up{service="ai"} == 0
@@ -14,7 +13,6 @@ groups:
           summary: "AI service is down"
           description: "The /health probe on ai-service no longer returns 2xx. AI chat/assistant features are unavailable."
 
-      # 2. AI gateway or dependency unavailable
       - alert: AiGatewayDown
         expr: |
           app_service_up{service="ai_gateway"} == 0
@@ -26,7 +24,6 @@ groups:
           summary: "AI gateway is unavailable"
           description: "Check the gateway /health response and its connections to Redis and ai-service."
 
-      # 3. Ollama unreachable — local model inference is down
       - alert: OllamaDown
         expr: |
           app_service_up{service="ollama"} == 0
@@ -38,24 +35,21 @@ groups:
           summary: "Ollama is down"
           description: "Ollama metrics endpoint is unreachable. Local model inference is unavailable."
 
-      # 4. AI requests failing — 5xx on the public AI route
-      # AI traffic is low volume, so any failure in the window is significant.
       - alert: AiHighErrorRate
         expr: |
-          sum(rate(app_http_requests_total{layer="ai", endpoint="/api/ai/ask", status=~"5.."}[5m])) > 0
+          sum(rate(app_http_requests_total{layer="ai", endpoint="/api/v1/interview/topics/:topicId/training/messages", status=~"5.."}[5m])) > 0
         for: 5m
         labels:
           severity: warning
           layer: ai
         annotations:
           summary: "AI requests are failing"
-          description: "Requests to /api/ai/ask returned 5xx responses. Check the backend, gateway and AI service logs."
+          description: "Requests to /api/v1/interview/topics/:topicId/training/messages returned 5xx responses. Check the backend, gateway and AI service logs."
 
-      # 5. Slow AI responses — p95 upstream time is high
       - alert: AiHighLatency
         expr: |
           histogram_quantile(0.95,
-            sum(rate(app_http_upstream_duration_seconds_bucket{layer="ai", endpoint="/api/ai/ask"}[10m])) by (le)
+            sum(rate(app_http_upstream_duration_seconds_bucket{layer="ai", endpoint="/api/v1/interview/topics/:topicId/training/messages"}[10m])) by (le)
           ) > 15
         for: 10m
         labels:

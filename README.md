@@ -1,6 +1,8 @@
 # TalentFit
 
-TalentFit is a Talent-first interview preparation platform. The confirmed UX and API direction comes from the Stitch remix in `stitch_remix_of_talentfit_interview_platform/`; the design system is defined in `talentfit_design_system.md`.
+## Description
+
+TalentFit is an interview preparation platform for job candidates.
 
 ## Product scope
 
@@ -24,7 +26,6 @@ apps/
 packages/
   contracts/      Shared types and API contracts
 infrastructure/   Docker, proxy, database, and monitoring configuration
-documents/        Product, architecture, and database documentation
 ```
 
 ## Confirmed routes
@@ -53,32 +54,28 @@ documents/        Product, architecture, and database documentation
 - Desktop app navigation is compact and horizontal.
 - Mobile layouts collapse to a single column.
 
-## Production deployment
-## Production deployment
+## Instructions
 
-Copy the root `.env.example` to `.env` for shared Compose settings, then copy
-each service's example to its `.env`:
+Install Docker with Compose v2, GNU Make, and OpenSSL. Run these commands from the repository root on first setup. Skip any copy command if the destination already exists.
 
 ```bash
 cp .env.example .env
 cp apps/backend/.env.example apps/backend/.env
 cp apps/ai-gateway/.env.example apps/ai-gateway/.env
 cp apps/ai-service/.env.example apps/ai-service/.env
-cp apps/ai-gateway/.env.example apps/ai-gateway/.env
+mkdir -p infrastructure/monitoring/prometheus/secrets
 ```
 
-Use the root `.env` for Compose settings and [ELK credentials](docs/elk-status.md#start). Configure the ELK section before running `make prod-up`. Keep application credentials in each service's `.env`.
-Replace example passwords, set `APP_PUBLIC_URL` to your HTTPS URL and configure
-your production SMTP provider. Generate both backend keys with `openssl rand -hex 32`
-and keep them stable. Configure the Alertmanager webhook secret described in
-[the monitoring guide](infrastructure/monitoring/README.md).
+- In the root `.env`, set `GRAFANA_ADMIN_PASSWORD` and replace the example database and ELK credentials. Generate each ELK password and encryption key separately with `openssl rand -hex 32`. Preserve existing keys on upgrades.
+- In the backend environment, configure `DATABASE_URL`, `APP_PUBLIC_URL` and SMTP. Generate the two backend keys separately with `openssl rand -hex 32` and keep them stable.
+- In the AI service environment, use the same `DATABASE_URL` as the backend and set `OPENROUTER_API_KEY` for interview replies.
+- Save the Discord webhook URL in `infrastructure/monitoring/prometheus/secrets/discord_webhook_url.txt`. Keep credentials out of Git.
+
+Start the stack and check its status.
 
 ```bash
-make prod-up
-make prod-ps
+make
+make ps
 ```
 
-Open [TalentFit](https://localhost) and [Kibana](http://localhost:5601).
-See [the ELK guide](docs/elk-status.md) for logging and dashboard setup.
-
-See [Stitch Remix Product Specification](documents/product/stitch-remix-spec.md) for the source-of-truth feature scope.
+Open [TalentFit](https://localhost), [Grafana](http://127.0.0.1:3001), or [Kibana](http://localhost:5601). Run `make down` to stop the stack and keep its data.

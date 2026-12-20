@@ -1,27 +1,50 @@
-# Dependencies
+.env
+.env.*
+*.env
+!.env.example
+!.env.*.example
+.aws/
+.docker/
+.agents/
+.codex/
+*.key
+/infrastructure/reverse-proxy/certs/
+/infrastructure/monitoring/prometheus/secrets/
+/infrastructure/elk-stack/.runtime/
+
 node_modules/
 .pnpm-store/
-
-# Build output
+.npm/
 dist/
 build/
 *.tsbuildinfo
+.vite/
+.turbo/
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+coverage/
+.nyc_output/
+*.lcov
 
-# Environment - never commit secrets
-.env
-**/.env
-.env.*
-!.env.example
-!.env.*.example
+__pycache__/
+*.py[cod]
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
 
-# Logs
 logs/
 *.log
-npm-debug.log*
-
-
-
-# Runtime / private data
+*.pid
 *.sqlite
 *.sqlite3
 *.db
@@ -29,56 +52,17 @@ backups/
 workspaces/
 submissions/
 evidence/
-
-# Editor
-.vscode/
-Thumbs.db
-
-# Local infra volumes
 docker-data/
 elasticsearch-data/
 prometheus-data/
 grafana-data/
+/.elk-snapshots/
 
-# IDE / temp
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.local
 *.swp
 *.swo
 *~
-# Docker
-.docker/
-
-# Misc
-*.local
-
-# Keep devops docs but don't commit infra/devops_docs per existing rule
-/infrastructure/docs
-/infrastructure/docs
-
-.venv/
-/infrastructure/monitoring/prometheus/secrets/*
-
-
-
-/apps/ai-gateway/.env
-/apps/ai-gateway/*.env
-/apps/ai-gateway/__pycache__/
-/apps/ai-gateway/*.py[c]
-/apps/ai-gateway/*.pyo
-/apps/ai-gateway/*.pyd
-/apps/ai-gateway/*.Python
-/apps/ai-gateway/.venv
-/apps/ai-gateway/env/
-/apps/ai-gateway/venv/
-/apps/ai-gateway/.idea/
-/apps/ai-gateway/.vscode/
-/apps/ai-gateway/.ipynb_checkpoints/
-/apps/ai-gateway/.coverage
-/apps/ai-gateway/htmlcov/
-/apps/ai-gateway/.pytest_cache/
-/apps/ai-gateway/.mypy_cache/
-/apps/ai-gateway/*.log
-/infrastructure/elk-stack/.runtime/
-/.elk-snapshots/
-.agents
-.aws
-.codex

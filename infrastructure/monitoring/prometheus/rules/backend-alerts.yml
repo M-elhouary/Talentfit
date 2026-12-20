@@ -1,8 +1,6 @@
 groups:
   - name: Talentfit_backend_alerts
     rules:
-
-      # 1. Backend liveness probe failing — service is down or unreachable
       - alert: BackendDown
         expr: |
           app_service_up{service="backend"} == 0
@@ -14,8 +12,6 @@ groups:
           summary: "Backend service is down"
           description: "The /health/live probe on the backend has stopped returning 2xx. The service is likely unreachable or crashing."
 
-      # 2. Backend readiness failing — a dependency (Postgres or Redis) is down
-      # The exporter maps a 503 from /health/ready to readiness failure.
       - alert: BackendNotReady
         expr: |
           app_service_up{service="backend_ready"} == 0
@@ -27,7 +23,6 @@ groups:
           summary: "Backend is not ready"
           description: "The /health/ready probe on the backend is failing. A dependency (Postgres or Redis) may be down or unreachable."
 
-      # 3. Elevated 5xx error rate on backend API routes
       - alert: BackendHighErrorRate
         expr: |
           (
@@ -43,8 +38,6 @@ groups:
           summary: "High backend error rate"
           description: "More than 10% of backend API requests are returning 5xx. Current error rate: {{ $value | printf \"%.1f\" }}%. Use the routes panel to find the failing endpoint."
 
-      # 4. Slow backend responses — p95 upstream time is high
-      # Uses upstream time so nginx overhead is excluded.
       - alert: BackendHighLatency
         expr: |
           histogram_quantile(0.95,
@@ -58,7 +51,6 @@ groups:
           summary: "High backend latency"
           description: "p95 backend upstream response time is {{ $value | printf \"%.2f\" }}s (threshold 1.0s). Check database query times and Redis latency."
 
-      # 5. High 4xx error rate — client errors may indicate bad frontend builds or API misuse
       - alert: BackendHighClientErrorRate
         expr: |
           (
@@ -73,17 +65,3 @@ groups:
         annotations:
           summary: "High backend client error rate"
           description: "More than 20% of backend API requests are returning 4xx. Current rate: {{ $value | printf \"%.1f\" }}%. Check for frontend build issues or invalid client requests."
-
-      # 6. Backend probe latency — health checks themselves are slow
-      - alert: BackendProbeSlow
-        expr: |
-          histogram_quantile(0.95,
-            sum(rate(app_service_ping_seconds_bucket{service="backend"}[5m])) by (le)
-          ) > 2.0
-        for: 5m
-        labels:
-          severity: warning
-          layer: backend
-        annotations:
-          summary: "Backend health probe is slow"
-          description: "p95 backend probe latency is {{ $value | printf \"%.2f\" }}s. The service may be overloaded or stuck."

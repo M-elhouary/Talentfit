@@ -7,7 +7,7 @@ class AskRequest(BaseModel):
     topic: str = Field(min_length=1, max_length=100)
     question: str = Field(min_length=1, max_length=4000)
 
-    @field_validator("role", "topic", "question", mode="after")
+    @field_validator("role", "topic", "question")
     @classmethod
     def strip_and_check_not_blank(cls, v: str) -> str:
         v = v.strip()

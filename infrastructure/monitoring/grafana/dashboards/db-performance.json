@@ -16,7 +16,7 @@
     {
       "id": 300,
       "type": "row",
-      "title": "Status & capacity \u2014 up, connections, cache",
+      "title": "Status & capacity",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -37,7 +37,7 @@
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 6,
+        "w": 8,
         "h": 4
       },
       "fieldConfig": {
@@ -111,9 +111,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 6,
+        "x": 8,
         "y": 1,
-        "w": 6,
+        "w": 8,
         "h": 4
       },
       "fieldConfig": {
@@ -166,69 +166,6 @@
       "description": "Open connections as a percentage of max_connections (live calculation). Orange at 80%, red at 95%; alert PostgresHighConnectionUsage fires above 80% for 5m \u2014 the backend connection pool is close to exhaustion."
     },
     {
-      "id": 3,
-      "title": "Cache hit ratio (%)",
-      "type": "gauge",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 6,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "decimals": 1,
-          "min": 0,
-          "max": 100,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 90
-              },
-              {
-                "color": "green",
-                "value": 99
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "displayMode": "color"
-      },
-      "targets": [
-        {
-          "expr": "100 * sum(pg_stat_database_blks_hit) / (sum(pg_stat_database_blks_hit) + sum(pg_stat_database_blks_read))",
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "description": "Share of block reads served from cache (live calculation). Green \u226599%, orange 90\u201399%, red <90% (PostgresLowCacheHitRatio) \u2014 below that, queries increasingly hit disk."
-    },
-    {
       "id": 4,
       "title": "Active connections (sessions)",
       "type": "timeseries",
@@ -237,9 +174,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 18,
+        "x": 16,
         "y": 1,
-        "w": 6,
+        "w": 8,
         "h": 4
       },
       "fieldConfig": {
@@ -393,264 +330,9 @@
         }
       ],
       "description": "Rollbacks as a percentage of all transactions (5m rate) \u2014 replaces the old duplicate 'Rollback Rate' panel, which replotted the rollback series from the panel on its left. Sustained values above ~1% deserve a look at failing writes."
-    },
-    {
-      "id": 302,
-      "type": "row",
-      "title": "Cache & table bloat",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 12,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 7,
-      "title": "Cache blocks hit vs read from disk / sec",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 13,
-        "w": 12,
-        "h": 6
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi"
-        },
-        "legend": {
-          "showLegend": true,
-          "placement": "bottom",
-          "displayMode": "list",
-          "displayName": "{{metric}}"
-        },
-        "showPoints": "auto"
-      },
-      "targets": [
-        {
-          "expr": "rate(pg_stat_database_blks_hit[5m])",
-          "refId": "A",
-          "legendFormat": "blocks hit",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        },
-        {
-          "expr": "rate(pg_stat_database_blks_read[5m])",
-          "refId": "B",
-          "legendFormat": "blocks read (disk)",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "description": "Buffer blocks served from cache (hit) vs read from disk (read) per second. Disk reads dominate when the cache hit ratio drops; see the gauge above."
-    },
-    {
-      "id": 8,
-      "title": "Dead tuples (all tables, total)",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 13,
-        "w": 12,
-        "h": 6
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "tooltip": {
-          "mode": "single"
-        },
-        "showPoints": "auto",
-        "thresholds": [
-          {
-            "mode": "absolute",
-            "value": 100000,
-            "color": "orange",
-            "operator": ">"
-          },
-          {
-            "mode": "absolute",
-            "value": 500000,
-            "color": "red",
-            "operator": ">"
-          }
-        ],
-        "legend": {
-          "showLegend": false,
-          "placement": "bottom",
-          "displayMode": "list"
-        }
-      },
-      "targets": [
-        {
-          "expr": "sum(pg_stat_user_tables_n_dead_tup)",
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "description": "Total dead (deleted/updated, not yet vacuumed) tuples across user tables. Alert fires above 100,000 sustained \u2014 autovacuum is falling behind writes."
-    },
-    {
-      "id": 303,
-      "type": "row",
-      "title": "Sessions & wraparound risk",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 19,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 9,
-      "title": "Idle-in-transaction sessions",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 20,
-        "w": 12,
-        "h": 6
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "tooltip": {
-          "mode": "single"
-        },
-        "showPoints": "auto",
-        "thresholds": [
-          {
-            "mode": "absolute",
-            "value": 10,
-            "color": "orange",
-            "operator": ">"
-          },
-          {
-            "mode": "absolute",
-            "value": 50,
-            "color": "red",
-            "operator": ">"
-          }
-        ],
-        "legend": {
-          "showLegend": false,
-          "placement": "bottom",
-          "displayMode": "list"
-        }
-      },
-      "targets": [
-        {
-          "expr": "sum(pg_stat_activity_count{state=\"idle in transaction\"})",
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "description": "Sessions idle inside an open transaction. They hold snapshots that block vacuum and grow tables; alert fires above 10 sustained. A few lingering is normal, a growing count is an app-side transaction leak."
-    },
-    {
-      "id": 10,
-      "title": "Transaction ID wraparound age (max)",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 20,
-        "w": 12,
-        "h": 6
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "tooltip": {
-          "mode": "single"
-        },
-        "showPoints": "auto",
-        "thresholds": [
-          {
-            "mode": "absolute",
-            "value": 1500000000,
-            "color": "orange",
-            "operator": ">"
-          },
-          {
-            "mode": "absolute",
-            "value": 2000000000,
-            "color": "red",
-            "operator": ">"
-          }
-        ],
-        "legend": {
-          "showLegend": false,
-          "placement": "bottom",
-          "displayMode": "list"
-        }
-      },
-      "targets": [
-        {
-          "expr": "max(pg_database_wraparound_age_datfrozenxid)",
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          }
-        }
-      ],
-      "description": "Age of the oldest unfrozen transaction ID across databases (pg_database_wraparound_age_datfrozenxid). Approaching ~2 billion risks forced shutdown; alert fires above 1.5e9. Long-running transactions stop autovacuum from freezing rows."
     }
   ],
-  "description": "PostgreSQL health, connection usage, cache effectiveness, transaction throughput, dead tuples, idle-in-transaction sessions, and XID wraparound age. Check this first when Backend readiness is DOWN or backend p95 latency rises.",
+  "description": "PostgreSQL availability, connection usage, transactions, and rollbacks.",
   "editable": true,
   "links": [
     {

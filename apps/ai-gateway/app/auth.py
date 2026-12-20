@@ -1,4 +1,3 @@
-
 from secrets import compare_digest
 
 from .config import settings
@@ -10,7 +9,6 @@ def authenticate(
     user_id: str | None,
     request_id: str,
 ) -> str:
-
     if not internal_token or settings.internal_token.strip() in ("", "replace-with-strong-secret"):
         raise UnauthorizedError(request_id=request_id)
 

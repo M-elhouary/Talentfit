@@ -10,17 +10,15 @@ services:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile
     container_name: frontend
-    labels:
-      talentfit_service: frontend
     restart: unless-stopped
     ports:
       - "127.0.0.1:${HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
       - "127.0.0.1:${HTTPS_HOST_PORT}:${RV_PRX_HTTPS_PORT}"
     depends_on:
       backend:
-        condition: service_healthy    
+        condition: service_healthy
     networks:
-      - talentfit-app-net 
+      - talentfit-app-net
     volumes:
       - logstash_nginx_logs:/var/log/nginx
       - nginx_certs:/etc/nginx/certs
@@ -34,31 +32,17 @@ services:
     environment:
       DATABASE_URL: ""
       OPENROUTER_API_KEY: ""
-    entrypoint: ["/bin/sh", "-ec"]
-    command:
-      - |
-        : "$${OLLAMA_EMBEDDING_MODEL:?Set OLLAMA_EMBEDDING_MODEL in apps/ai-service/.env}"
-        ollama serve &
-        pid=$$!
-        trap 'kill "$$pid" 2>/dev/null || true; wait "$$pid" || true' EXIT
-        trap 'exit 0' TERM INT
-        until ollama list >/dev/null 2>&1; do
-          kill -0 "$$pid" || exit 1
-          sleep 2
-        done
-        if ! ollama show "$$OLLAMA_EMBEDDING_MODEL" >/dev/null 2>&1; then
-          ollama pull "$$OLLAMA_EMBEDDING_MODEL"
-        fi
-        wait "$$pid"
+    entrypoint: ["/bin/sh", "/start-ollama.sh"]
     restart: unless-stopped
     volumes:
       - ollama_data:/root/.ollama
+      - ./infrastructure/scripts/start-ollama.sh:/start-ollama.sh:ro
     healthcheck:
       test: ["CMD-SHELL", 'ollama show "$$OLLAMA_EMBEDDING_MODEL" >/dev/null 2>&1']
       interval: 5s
       timeout: 3s
       retries: 10
-      start_period: 5m
+      start_period: 60s
     networks:
       - talentfit-app-net
 
@@ -79,10 +63,8 @@ services:
       - sh
       - -ec
       - |
-        python -u -m app.rag.ingest
+        python -u -m app.rag.ingest &
         exec python -m app.main
-    labels:
-      talentfit_service: ai-service
     env_file:
       - ./apps/ai-service/.env
     init: true
@@ -94,8 +76,8 @@ services:
         - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${AI_SERVICE_PORT}/health')"
       interval: 5s
       timeout: 3s
-      retries: 5
-      start_period: 15m
+      retries: 52
+      start_period: 60s
     restart: unless-stopped
     depends_on:
       db:
@@ -105,7 +87,7 @@ services:
       ollama:
         condition: service_healthy
     networks:
-      - talentfit-app-net 
+      - talentfit-app-net
 
   backend:
     logging:
@@ -118,8 +100,6 @@ services:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile
     container_name: backend
-    labels:
-      talentfit_service: backend
     env_file:
       - ./apps/backend/.env
     init: true
@@ -149,7 +129,6 @@ services:
       - talentfit-app-net
     volumes:
       - backend_uploads:/app/uploads
-      - backend_logs:/var/log/talentfit
 
   db:
     image: pgvector/pgvector:pg18
@@ -199,7 +178,7 @@ services:
       start_period: 10s
     restart: unless-stopped
     networks:
-      - talentfit-app-net 
+      - talentfit-app-net
       - talentfit-shared-net
 
   mailpit:
@@ -212,20 +191,16 @@ services:
       - talentfit-app-net
 
   redis:
-    environment:
-      TALENTFIT_LOG_DIR: /var/log/talentfit/streams
-    # No Docker logging driver: Redis writes redis.log to the redis_logs
-    # volume, which Logstash reads as a file (see compose.elk.yml).
     image: redis:7-alpine
     container_name: redis
-    labels:
-      talentfit_service: redis
-    # Fresh volumes are root-owned when Redis starts without the ELK setup job.
     command:
       - sh
       - -ec
       - |
         chown redis:redis /var/log/talentfit
+        touch /var/log/talentfit/redis.log
+        chown redis:1000 /var/log/talentfit/redis.log
+        chmod 640 /var/log/talentfit/redis.log
         exec docker-entrypoint.sh redis-server --appendonly yes --logfile /var/log/talentfit/redis.log
     volumes:
       - redis_data:/data
@@ -238,18 +213,20 @@ services:
       start_period: 5s
     restart: unless-stopped
     networks:
-      - talentfit-app-net 
+      - talentfit-app-net
       - talentfit-shared-net
 
   ai-gateway:
     logging:
-      driver: local
+      driver: syslog
+      options:
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: tf-prod-ai-gateway
     build:
       context: .
       dockerfile: infrastructure/docker/ai-gateway/dockerfile
     container_name: ai_gateway
-    labels:
-      talentfit_service: ai-gateway
     env_file:
       - ./apps/ai-gateway/.env
     init: true
@@ -283,11 +260,9 @@ networks:
 
 volumes:
   backend_uploads:
-  backend_logs:
   postgres_data:
   redis_data:
   redis_logs:
-  ai_service_logs:
   postgres_logs:
   nginx_certs:
   logstash_nginx_logs:

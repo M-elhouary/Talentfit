@@ -1,9 +1,3 @@
-x-health: &health
-  interval: 10s
-  timeout: 6s
-  retries: 24
-  start_period: 30s
-
 services:
   elasticsearch:
     build:
@@ -20,7 +14,10 @@ services:
       - es_snapshots:/mnt/snapshot
       - ./infrastructure/elk-stack/elasticsearch/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
     healthcheck:
-      <<: *health
+      interval: 10s
+      timeout: 6s
+      retries: 24
+      start_period: 30s
       test: ["CMD-SHELL", 'curl -fsS -u "elastic:$$ELASTIC_PASSWORD" "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s" >/dev/null']
     networks: [elk]
     restart: unless-stopped
@@ -28,7 +25,7 @@ services:
   elasticsearch-setup:
     image: python:3.11-slim
     profiles: [init]
-    command: ["python", "-B", "/scripts/setup.py", "--install-policies"]
+    command: ["python", "-B", "/scripts/setup.py"]
     environment:
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-}
       KIBANA_PASSWORD: ${KIBANA_PASSWORD:-}
@@ -36,8 +33,6 @@ services:
     volumes:
       - ./infrastructure/elk-stack/scripts:/scripts:ro
       - ./infrastructure/elk-stack/elasticsearch/config:/config:ro
-      - redis_logs:/logs/redis
-      - postgres_logs:/logs/postgres
     depends_on:
       elasticsearch: {condition: service_healthy}
     networks: [elk]
@@ -57,7 +52,10 @@ services:
       - postgres_logs:/var/log/postgresql:ro
       - redis_logs:/var/log/redis:ro
     healthcheck:
-      <<: *health
+      interval: 10s
+      timeout: 6s
+      retries: 24
+      start_period: 30s
       test:
         - CMD-SHELL
         - >-
@@ -80,7 +78,10 @@ services:
       - kibana_data:/usr/share/kibana/data
       - ./infrastructure/elk-stack/kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
     healthcheck:
-      <<: *health
+      interval: 10s
+      timeout: 6s
+      retries: 24
+      start_period: 30s
       test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status >/dev/null"]
     depends_on:
       elasticsearch: {condition: service_healthy}

@@ -1,20 +1,13 @@
-# gave the logstash  a name 
 node.name: talentfit-logstash
 
-# path whre the logstash store her status 
 path.data: /usr/share/logstash/talentfit_data
 
-# number of threads 1 for input, filter, output 
 pipeline.workers: 1
 
-# recheck the update conf with out rerun the container 
 config.reload.automatic: true
 
-# check the config evry 5s
 config.reload.interval: 5s
 
-# internal loogs 
 log.level: info
 
-#internal monitoring 
 xpack.monitoring.enabled: false
