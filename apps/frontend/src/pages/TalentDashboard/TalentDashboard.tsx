@@ -6,7 +6,7 @@ import { getTalentDashboard, type TalentDashboardData } from "../../services/tal
 import { PreparationOverview, ProfileStatus } from "./DashboardSections";
 import RoleProgress from "./RoleProgress";
 import { styles } from "./dashboardStyles";
-import { getDashboardTopics } from "./dashboardTopics";
+import { getInterviewCatalog } from "../InterviewPreparation/interviewTopics";
 
 type DashboardState =
   | { status: "loading" }
@@ -30,12 +30,11 @@ function DashboardLoading() {
   );
 }
 
-function DashboardContent({ data, localReviews }: {
+function DashboardContent({ data }: {
   data: TalentDashboardData;
-  localReviews: string[];
 }) {
   const { profile } = data;
-  const { topics } = getDashboardTopics(data);
+  const roles = getInterviewCatalog(data.roles);
   const profileComplete = profile.completion === 100;
 
   return (
@@ -49,19 +48,17 @@ function DashboardContent({ data, localReviews }: {
       <div className={profileComplete ? "grid" : styles.grid}>
         {!profileComplete && <ProfileStatus profile={profile} />}
         <PreparationOverview
-          roles={data.roles}
+          roles={roles}
           understoodTopics={data.understoodTopics}
           aiMentor={data.aiMentor}
         />
       </div>
-      <RoleProgress topics={topics} localReviews={localReviews} />
+      <RoleProgress roles={roles} understoodTopics={data.understoodTopics} />
     </>
   );
 }
 
-export default function TalentDashboard({ localReviews = [] }: {
-  localReviews?: string[];
-}) {
+export default function TalentDashboard() {
   const navigate = useNavigate();
   const [state, setState] = useState<DashboardState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -111,7 +108,7 @@ export default function TalentDashboard({ localReviews = [] }: {
         </section>
       )}
       {state.status === "ready" && (
-        <DashboardContent data={state.data} localReviews={localReviews} />
+        <DashboardContent data={state.data} />
       )}
     </main>
   );

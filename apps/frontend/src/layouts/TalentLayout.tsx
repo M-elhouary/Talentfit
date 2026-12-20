@@ -103,11 +103,11 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
         {session.status === "ready" && (
           <>
             {pathname === talentRoutes.dashboard && (
-              <TalentDashboard localReviews={localReviews} />
+              <TalentDashboard />
             )}
             {pathname === talentRoutes.directory && <TalentDirectory />}
             {pathname === talentRoutes.interview && (
-              <InterviewPreparation key={location.search} initialRole={role} localReviews={localReviews} onLocalReview={saveLocalReview} />
+              <InterviewPreparation key={location.search} initialRole={role} />
             )}
             {pathname === talentRoutes.settings && (
               <Settings

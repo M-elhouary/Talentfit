@@ -4,10 +4,9 @@ import { talentRoutes } from "../../layouts/talentNavigation";
 import type { InterviewTopic } from "../../services/interviewApi";
 import { interviewStyles as styles } from "./interviewStyles";
 
-export default function InterviewTopicRow({ topic, role, atlasAvailable, reviewed, updatingReview, onToggle }: {
+export default function InterviewTopicRow({ topic, role, reviewed, updatingReview, onToggle }: {
   topic: InterviewTopic;
   role: string;
-  atlasAvailable: boolean;
   reviewed: boolean;
   updatingReview: boolean;
   onToggle: (topicId: string) => void;
@@ -31,15 +30,9 @@ export default function InterviewTopicRow({ topic, role, atlasAvailable, reviewe
         </button>
       </div>
       <div className="flex min-w-0 flex-wrap gap-2">
-        {atlasAvailable ? (
-          <Link to={talentRoutes.training(topic.id, role)} aria-label={`Start ${topic.name}`} className={styles.startTraining}>
-            Start <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        ) : (
-          <button type="button" disabled className={styles.unavailableAction} title="This topic is not available on the server yet.">
-            Atlas unavailable
-          </button>
-        )}
+        <Link to={talentRoutes.training(topic.id, role)} aria-label={`Start ${topic.name}`} className={styles.startTraining}>
+          Start <ArrowRight size={14} aria-hidden="true" />
+        </Link>
       </div>
     </article>
   );
