@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
+import { AuthMethodDivider, GoogleAuthButton } from "../../assets/components/GoogleAuthButton";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import { authFieldLabel, authPageFrame, field, primaryButton, textLink } from "../../assets/components/ui";
 import { requestErrorMessage } from "../../services/apiClient";
@@ -139,6 +140,10 @@ export default function SignUp() {
                 {submitting ? "Creating account…" : "Create account"}
               </button>
             </form>
+            <div className="space-y-3">
+              <AuthMethodDivider />
+              <GoogleAuthButton disabled={submitting || !acceptedTerms} />
+            </div>
             <p className="text-sm text-muted">Already have an account? <Link to="/sign-in" className={textLink}>Sign in</Link></p>
           </>
         )}

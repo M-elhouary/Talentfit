@@ -1,17 +1,28 @@
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import AuthCard from "../../assets/components/AuthCard";
+import { AuthMethodDivider, GoogleAuthButton } from "../../assets/components/GoogleAuthButton";
 import { InlineNotice } from "../../assets/components/InlineNotice";
 import { authFieldLabel, authPageFrame, field, primaryButton, textLink } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { requestErrorMessage } from "../../services/apiClient";
 import { signIn } from "../../services/authApi";
+import SignUpTerms from "../SignUp/SignUpTerms";
+
+function googleOAuthErrorMessage(code: string | null) {
+  if (code === "cancelled") return "Google sign-in was cancelled. You can try again.";
+  if (code === "account_exists") return "An account already exists with this email. Sign in using your existing credentials.";
+  if (code) return "Google sign-in failed. Please try again.";
+  return "";
+}
 
 export default function SignIn() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [error, setError] = useState(() => googleOAuthErrorMessage(params.get("googleOAuthError")));
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,6 +65,11 @@ export default function SignIn() {
             {submitting ? "Signing in…" : "Sign in"}
           </button>
         </form>
+        <div className="space-y-3">
+          <AuthMethodDivider />
+          <SignUpTerms id="google-sign-in-terms" accepted={acceptedTerms} onAcceptChange={(event) => setAcceptedTerms(event.target.checked)} />
+          <GoogleAuthButton disabled={submitting || !acceptedTerms} />
+        </div>
         <p className="text-sm text-muted">New to TalentFit? <Link to="/sign-up" className={textLink}>Create an account</Link></p>
       </AuthCard>
     </main>

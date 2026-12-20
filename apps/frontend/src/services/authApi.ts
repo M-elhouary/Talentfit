@@ -1,4 +1,4 @@
-import { ApiRequestError, apiRequest, jsonPost, readJson } from "./apiClient";
+import { ApiRequestError, apiBasePath, apiRequest, jsonPost, readJson } from "./apiClient";
 
 export type AuthUser = {
   id: string;
@@ -23,6 +23,10 @@ export async function signIn(details: SignInDetails) {
   const response = await authRequest("/login", jsonPost(details));
   const { user } = await readJson<{ user: AuthUser }>(response);
   return user;
+}
+
+export function startGoogleSignIn() {
+  window.location.assign(`${apiBasePath}/auth/google`);
 }
 
 export async function verifyEmail(token: string) {
