@@ -7,13 +7,6 @@ export type TalentDashboardData = {
   profile: { completion: number; missingFields: string[] };
   roles: InterviewRole[];
   understoodTopics: string[];
-  aiMentor?: {
-    sessionsCompleted: number;
-    topicsStarted: string[];
-    latestFeedback?: { topicId: string; topicName: string; summary: string; createdAt: string } | null;
-    weakConcepts?: string[];
-    recommendedTopicId?: string | null;
-  };
 };
 
 export async function getTalentDashboard(signal: AbortSignal) {

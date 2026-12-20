@@ -1,6 +1,5 @@
-import { MessageSquare, UserRoundPlus, UserRoundX } from "lucide-react";
+import { UserRoundPlus, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { acceptTalentFriendRequest, dismissTalentFriendRequest, getTalentFriendRequests, getTalentFriends, removeTalentFriend, sendTalentFriendRequest } from "../../services/friendsApi";

@@ -10,11 +10,3 @@ export function LegalLinks() {
     </nav>
   );
 }
-
-export function LegalFooter() {
-  return (
-    <footer className="border-t border-line bg-canvas px-4 py-3 sm:px-6 lg:px-8">
-      <LegalLinks />
-    </footer>
-  );
-}

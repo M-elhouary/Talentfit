@@ -1,11 +1,11 @@
-import { ArrowLeft, MessageSquareText, Paperclip, Send } from "lucide-react";
+import { ArrowLeft, MessageSquareText, Send } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { canvasField, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
-import type { ChatMessage as Message, Conversation } from "../../services/messagesApi";
-import { displayTime, ParticipantAvatar, type Messaging } from "./messageDisplay";
+import { talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/messagesApi";
+import { displayTime, ParticipantAvatar } from "./messageDisplay";
 import { messageStyles as styles } from "./messageStyles";
 import PresenceStatus from "./PresenceStatus";
 
@@ -15,9 +15,8 @@ function mergeMessages(previous: Message[], incoming: Message[]) {
   return [...messages.values()].sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
 }
 
-export default function MessageThread({ conversation, messaging, update, liveMessages, lastReadAt, online, onSent, onRead, onPeerRead, onBack, autoFocusComposer }: {
+export default function MessageThread({ conversation, update, liveMessages, lastReadAt, online, onSent, onRead, onPeerRead, onBack, autoFocusComposer }: {
   conversation: Conversation;
-  messaging: Messaging;
   update: number;
   liveMessages: EventTarget;
   lastReadAt?: string;
@@ -64,7 +63,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
 
   useEffect(() => {
     const controller = new AbortController();
-    messaging.history(conversation.id, controller.signal).then((result) => {
+    talentMessaging.history(conversation.id, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
       setAccessLost(false);
       setMessages((previous) => mergeMessages(previous ?? [], result.messages));
@@ -85,7 +84,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
       setError(requestErrorMessage(err));
     });
     return () => controller.abort();
-  }, [conversation.id, messaging, attempt, update, onPeerRead]);
+  }, [conversation.id, attempt, update, onPeerRead]);
 
   useEffect(() => () => olderRequest.current?.abort(), []);
 
@@ -97,7 +96,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
       if (marking || document.visibilityState !== "visible") return;
       marking = true;
       try {
-        await messaging.markRead(conversation.id);
+        await talentMessaging.markRead(conversation.id);
         if (!cancelled) onRead(conversation.id);
       } catch {
         marking = false;
@@ -109,7 +108,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
       cancelled = true;
       document.removeEventListener("visibilitychange", markVisibleThreadRead);
     };
-  }, [latestIncomingId, conversation.id, conversation.unread, messaging, onRead]);
+  }, [latestIncomingId, conversation.id, conversation.unread, onRead]);
 
   useEffect(() => {
     if (history.current) history.current.scrollTop = history.current.scrollHeight;
@@ -122,7 +121,7 @@ export default function MessageThread({ conversation, messaging, update, liveMes
     setLoadingOlder(true);
     setError("");
     try {
-      const result = await messaging.history(conversation.id, controller.signal, nextCursor);
+      const result = await talentMessaging.history(conversation.id, controller.signal, nextCursor);
       if (controller.signal.aborted) return;
       setMessages((previous) => mergeMessages(previous ?? [], result.messages));
       onPeerRead(conversation.id, result.peerReadAt);
@@ -142,25 +141,10 @@ export default function MessageThread({ conversation, messaging, update, liveMes
     setSending(true);
     setError("");
     try {
-      const message = await messaging.send(conversation.id, draft.trim());
+      const message = await talentMessaging.send(conversation.id, draft.trim());
       setMessages((previous) => mergeMessages(previous ?? [], [message]));
       onSent(conversation.id, message);
       setDraft("");
-    } catch (err) {
-      setError(requestErrorMessage(err));
-    } finally {
-      setSending(false);
-    }
-  }
-
-  async function attach(file: File) {
-    if (!messaging.attach || sending || !messages) return;
-    setSending(true);
-    setError("");
-    try {
-      const message = await messaging.attach(conversation.id, file);
-      setMessages((previous) => mergeMessages(previous ?? [], [message]));
-      onSent(conversation.id, message);
     } catch (err) {
       setError(requestErrorMessage(err));
     } finally {
@@ -220,13 +204,6 @@ export default function MessageThread({ conversation, messaging, update, liveMes
         ))}
       </div>
       <form onSubmit={sendMessage} className="flex shrink-0 items-center gap-2 border-t border-line bg-panel p-3 sm:p-4">
-        {messaging.attach ? <label className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 border border-outline bg-panel hover:bg-inset dark:hover:bg-track h-9 px-2" title="Attach file">
-          <Paperclip size={16} /><input type="file" className="sr-only" aria-label="Attach file" disabled={sending || !messages} onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            if (file) void attach(file);
-            event.currentTarget.value = "";
-          }} />
-        </label> : null}
         <input ref={composer} className={`${canvasField} min-h-11 min-w-0 grow rounded-lg`} aria-label="Write a message" placeholder="Write a message…" maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} disabled={!messages} readOnly={sending} />
         <button type="submit" className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50" disabled={!draft.trim() || sending || !messages}><span className="hidden sm:inline">Send</span><Send size={15} aria-hidden="true" /></button>
       </form>
