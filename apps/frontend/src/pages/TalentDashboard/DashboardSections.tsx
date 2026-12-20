@@ -78,17 +78,14 @@ export function ProfileStatus({ profile }: { profile: TalentDashboardData["profi
   );
 }
 
-export function PreparationOverview({ roles, understoodTopics, aiMentor }: {
+export function PreparationOverview({ roles, understoodTopics }: {
   roles: TalentDashboardData["roles"];
   understoodTopics: string[];
-  aiMentor?: TalentDashboardData["aiMentor"];
 }) {
   const [selectedRoleId, setSelectedRoleId] = useState("");
   const selectedRole = roles.find(({ id }) => id === selectedRoleId);
   const roleId = selectedRole?.id ?? "";
   const stats = getPreparationStats(roles, understoodTopics, roleId);
-  const feedback = aiMentor?.latestFeedback;
-  const showFeedback = feedback && (!selectedRole || selectedRole.topics.some(({ id }) => id === feedback.topicId));
 
   return (
     <section className={styles.overviewCard}>
@@ -124,12 +121,6 @@ export function PreparationOverview({ roles, understoodTopics, aiMentor }: {
           <div className="space-y-1.5 text-sm text-muted">
             <p className="flex items-center justify-between gap-2"><span>Review progress for available topics</span><span className={styles.progressValue}>N/A</span></p>
             <p className="text-xs">No topics are currently available.</p>
-          </div>
-        )}
-        {showFeedback && (
-          <div className="rounded-lg border border-line bg-inset/60 px-3 py-2 text-xs">
-            <p className="font-medium text-ink">Latest feedback · {feedback.topicName}</p>
-            <p className="mt-0.5 text-muted">{feedback.summary}</p>
           </div>
         )}
       </div>
