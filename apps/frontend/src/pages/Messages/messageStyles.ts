@@ -4,8 +4,6 @@ export const messageStyles = {
   frame: "mx-auto flex min-h-0 w-full max-w-[1600px] min-w-0 flex-1 flex-col gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4 lg:px-8",
   hero: "relative shrink-0 overflow-hidden rounded-2xl border border-blue-200/70 bg-surface-accent px-4 py-3 shadow-sm shadow-blue-950/5 sm:px-6 dark:border-blue-400/25",
   heroIcon: "grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-white shadow-sm shadow-blue-900/20",
-  eyebrow: "text-xs font-semibold tracking-[0.12em] text-primary uppercase dark:text-blue-300",
-  muted: "text-sm leading-relaxed text-muted",
   connection: "inline-flex shrink-0 items-center gap-2 rounded-full border border-line bg-panel/80 px-3 py-1.5 text-xs font-medium text-muted",
   connectionDot: "size-2 rounded-full bg-success",
   connectionOffline: "size-2 rounded-full bg-warning",
@@ -14,7 +12,6 @@ export const messageStyles = {
   sidebarHeading: "flex items-center justify-between gap-3 border-b border-line px-4 py-4",
   tabGroup: "flex gap-1 border-b border-line px-2 py-2",
   tab: `inline-flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-medium text-muted transition hover:bg-inset hover:text-ink aria-pressed:bg-primary-tint aria-pressed:text-on-primary-tint aria-pressed:shadow-sm lg:gap-1.5 lg:px-2.5 lg:text-sm dark:aria-pressed:bg-blue-400/15 dark:aria-pressed:text-blue-200 ${focusRing}`,
-  searchBar: "shrink-0 border-b border-line bg-panel p-3",
   searchField: "h-11 w-full rounded-xl border border-outline bg-canvas text-sm text-ink placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15",
   list: "divide-y divide-line",
   listRow: "group relative flex items-center gap-3 p-3.5 transition hover:bg-inset dark:hover:bg-track",
@@ -25,5 +22,4 @@ export const messageStyles = {
   conversationPane: "min-h-0 min-w-0 flex-col bg-canvas md:flex",
   blankState: "grid grow content-center-safe justify-items-center gap-3 overflow-y-auto px-6 py-4 text-center",
   blankIcon: "grid size-12 place-items-center rounded-xl border border-blue-200 bg-surface-accent text-primary dark:border-blue-400/25 dark:text-blue-200",
-  panel: "rounded-xl border border-line bg-panel",
 };

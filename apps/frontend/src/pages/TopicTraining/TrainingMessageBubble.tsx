@@ -1,5 +1,6 @@
 import { UserRound } from "lucide-react";
 import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import lightLogo from "../../assets/talentfit-favicon-light.png";
 import darkLogo from "../../assets/talentfit-favicon-dark.png";
 import type { TrainingMessage } from "../../services/interviewApi";
@@ -45,7 +46,15 @@ export default function TrainingMessageBubble({ message, avatar }: { message: Tr
           return <p key={index} className="text-sm whitespace-pre-wrap wrap-break-word">{paragraph}</p>;
         }) : (
           <div className={styles.markdown}>
-            <Markdown disallowedElements={["img"]}>{message.text}</Markdown>
+            <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]} components={{
+              table: ({ children }) => (
+                <div className={styles.tableWrap} role="region" aria-label="Scrollable table" tabIndex={0}>
+                  <table className={styles.markdownTable}>{children}</table>
+                </div>
+              ),
+            }}>
+              {message.text}
+            </Markdown>
           </div>
         )}
         {Boolean(message.sources?.length) && (

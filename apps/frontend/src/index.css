@@ -21,15 +21,10 @@
   --color-primary: #2563eb;
   --color-primary-tint: #eef0ff;
   --color-on-primary-tint: #003ea8;
-  --color-accent: #8b5cf6;
-  --color-accent-tint: #f6edff;
-  --color-on-accent-tint: #5516be;
   --color-success: #10b981;
   --color-success-tint: #beffdb;
   --color-on-success-tint: #005236;
   --color-warning: #ca8100;
-  --color-warning-tint: #ffeede;
-  --color-on-warning-tint: #653e00;
   --color-error: #de3730;
   --color-error-tint: #ffedea;
   --color-on-error-tint: #93000a;
@@ -38,10 +33,6 @@
   --radius-md: 8px;
   --radius-lg: 12px;
 
-  --text-display: 40px;
-  --text-display--line-height: 48px;
-  --text-display--font-weight: 700;
-  --text-display--letter-spacing: -1px;
   --text-headline: 28px;
   --text-headline--line-height: 34px;
   --text-headline--font-weight: 600;

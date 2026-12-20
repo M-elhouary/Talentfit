@@ -2,7 +2,7 @@ import { secondaryFormAction } from "../../assets/components/ui";
 import { useNavigate } from "react-router";
 import { CheckCircle2, Database, Layers, PanelsTopLeft, Server, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { talentFrame, talentRoutes } from "../../layouts/talentNavigation";
+import { talentFrame } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getInterviewTopics, setTopicUnderstood, type InterviewRole } from "../../services/interviewApi";
 import InterviewTopicRow from "./InterviewTopicRow";

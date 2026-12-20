@@ -1,8 +1,6 @@
 ---
 title: State Management Patterns
 topic: state-management
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # State Management Patterns — A Complete Guide

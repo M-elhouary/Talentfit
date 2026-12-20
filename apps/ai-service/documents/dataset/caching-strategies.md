@@ -1,8 +1,6 @@
 ---
 title: Caching Strategies
 topic: caching
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Caching Strategies — A Complete Guide

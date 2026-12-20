@@ -1,8 +1,6 @@
 ---
 title: Observability for Backend
 topic: observability
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Observability for Backend — A Complete Guide

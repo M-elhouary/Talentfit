@@ -1,8 +1,6 @@
 ---
 title: Data Modeling & Normalization
 topic: data-modeling
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Data Modeling & Normalization — A Complete Guide

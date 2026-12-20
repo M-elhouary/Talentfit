@@ -1,8 +1,6 @@
 ---
 title: Web Performance & Core Web Vitals
 topic: web-performance
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # Web Performance & Core Web Vitals — A Complete Guide

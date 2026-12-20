@@ -1,8 +1,6 @@
 ---
 title: Accessibility (a11y) Fundamentals
 topic: accessibility
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # Accessibility (a11y) Fundamentals — A Complete Guide

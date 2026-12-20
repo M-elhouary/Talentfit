@@ -50,7 +50,6 @@ function DashboardContent({ data }: {
         <PreparationOverview
           roles={roles}
           understoodTopics={data.understoodTopics}
-          aiMentor={data.aiMentor}
         />
       </div>
       <RoleProgress roles={roles} understoodTopics={data.understoodTopics} />

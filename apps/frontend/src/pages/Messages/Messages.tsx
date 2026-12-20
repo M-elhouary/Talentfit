@@ -10,10 +10,8 @@ import FriendsPanel from "./FriendsPanel";
 import FriendRequests from "../TalentDirectory/FriendRequests";
 import MessageThread from "./MessageThread";
 import ConversationRow from "./ConversationRow";
-import { ParticipantAvatar, type Messaging, type Participant } from "./messageDisplay";
+import type { Participant } from "./messageDisplay";
 import { messageStyles as styles } from "./messageStyles";
-
-export type { Messaging } from "./messageDisplay";
 
 const sidebarTabs = [
   { id: "conversations", label: "Chats", Icon: MessageSquare },
@@ -21,11 +19,8 @@ const sidebarTabs = [
   { id: "requests", label: "Requests", Icon: UserPlus },
 ] as const;
 
-export default function Messages({ chat, messaging = talentMessaging, initialConversationId, friends, friendshipVersion = 0, onFriendshipChange }: {
+export default function Messages({ chat, friendshipVersion = 0, onFriendshipChange }: {
   chat: ChatConnection;
-  messaging?: Messaging;
-  initialConversationId?: string;
-  friends?: readonly Participant[];
   friendshipVersion?: number;
   onFriendshipChange?: () => void;
 }) {
@@ -47,7 +42,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
   const knownConversations = useRef(new Set<string>());
   const [readTimes, setReadTimes] = useState<Record<string, string>>({});
   const [participantAvatars, setParticipantAvatars] = useState<Record<string, string | null>>({});
-  const participants = [...(conversations ?? []).map(({ participant }) => participant), ...(friends ?? [])];
+  const participants = (conversations ?? []).map(({ participant }) => participant);
   const missingAvatarIds = [...new Set(participants
     .filter(({ id, avatar }) => avatar === undefined && !(id in participantAvatars))
     .map(({ id }) => id))].sort().join(",");
@@ -61,7 +56,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     participant: participantWithAvatar(conversation.participant),
   }));
   const participantId = params.get("participant");
-  const requestedId = params.get("conversation") ?? initialConversationId;
+  const requestedId = params.get("conversation");
   const active = displayedConversations?.find((item) => requestedId ? item.id === requestedId : item.participant.id === participantId);
   const search = query.trim().toLowerCase();
   const filtered = displayedConversations?.filter(({ participant, preview }) =>
@@ -113,7 +108,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
         let cursor: string | null = null;
         let pages = 0;
         do {
-          const result = await messaging.list(controller.signal, cursor ?? undefined);
+          const result = await talentMessaging.list(controller.signal, cursor ?? undefined);
           for (const conversation of result.conversations) items.set(conversation.id, conversation);
           cursor = result.nextCursor;
           pages += 1;
@@ -138,7 +133,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     }
     void loadConversations();
     return () => controller.abort();
-  }, [messaging, attempt, friendshipVersion, pagesToLoad, requestedId, connectionVersion, pollVersion]);
+  }, [attempt, friendshipVersion, pagesToLoad, requestedId, connectionVersion, pollVersion]);
 
   useEffect(() => {
     const receive = (event: Event) => {
@@ -182,7 +177,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     setStartError("");
     try {
       const existing = conversations?.find(({ participant }) => participant.id === id);
-      const conversation = existing ?? await messaging.start(id);
+      const conversation = existing ?? await talentMessaging.start(id);
       knownConversations.current.add(conversation.id);
       setConversations((items) => items?.some((item) => item.id === conversation.id) ? items : [conversation, ...(items ?? [])]);
       setSidebar("conversations");
@@ -282,30 +277,8 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
           ) : showFriends ? (
             <>
               {startError && <p role="alert" className="px-4 py-3 text-sm text-error">{startError}</p>}
-              {friends === undefined ? (
-                <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation}
-                  messageDisabled={starting} onlineUsers={onlineUsers} />
-              ) : friends.length ? (
-                <ul aria-label="Friends" className={styles.list}>
-                  {friends.map((friend) => (
-                    <li key={friend.id}>
-                      <button type="button" aria-label={`Message ${friend.name}`} disabled={starting}
-                        onClick={() => void startConversation(friend.id)}
-                        className="flex w-full cursor-pointer items-center gap-3 p-4 text-left hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50">
-                        <ParticipantAvatar person={participantWithAvatar(friend)} online={onlineUsers?.has(friend.id)} />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium">{friend.name}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="grid grow content-center justify-items-center gap-2 p-6 text-center">
-                  <Users size={24} className="text-muted" aria-hidden="true" />
-                  <p className="text-sm text-muted">No friends yet.</p>
-                </div>
-              )}
+              <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation}
+                messageDisabled={starting} onlineUsers={onlineUsers} />
             </>
           ) : (
             <>
@@ -320,8 +293,8 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
           )}
         </aside>
         <section aria-label="Conversation" className={`${styles.conversationPane} ${active ? "flex" : "hidden md:flex"}`}>
-          {active ? <MessageThread key={active.id} conversation={active} messaging={messaging} update={connectionVersion + pollVersion}
-            liveMessages={liveMessages} lastReadAt={readTimes[active.id]} online={onlineUsers?.has(active.participant.id)}
+          {active ? <MessageThread key={active.id} conversation={active} update={connectionVersion + pollVersion}
+            liveMessages={liveMessages} lastReadAt={readTimes[active.id]}
             onRead={markConversationRead}
             onPeerRead={updateReadTime}
             onSent={updatePreview}

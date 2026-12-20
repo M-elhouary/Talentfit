@@ -1,8 +1,6 @@
 ---
 title: The Browser & the DOM
 topic: browser-dom
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # The Browser & the DOM — A Complete Guide
