@@ -1,8 +1,6 @@
 ---
 title: Frontend Testing
 topic: frontend-testing
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # Frontend Testing — A Complete Guide

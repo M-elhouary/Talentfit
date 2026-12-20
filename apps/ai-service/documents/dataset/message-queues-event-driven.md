@@ -1,8 +1,6 @@
 ---
 title: Message Queues & Event-Driven Architecture
 topic: message-queues
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Message Queues & Event-Driven Architecture — A Complete Guide

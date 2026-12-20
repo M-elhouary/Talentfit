@@ -1,8 +1,6 @@
 ---
 title: Backend Testing
 topic: backend-testing
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Backend Testing — A Complete Guide

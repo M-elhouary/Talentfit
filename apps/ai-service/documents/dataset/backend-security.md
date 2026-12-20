@@ -1,8 +1,6 @@
 ---
 title: Backend Security
 topic: backend-security
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Backend Security — A Complete Guide

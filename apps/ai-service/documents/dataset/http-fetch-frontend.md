@@ -1,8 +1,6 @@
 ---
 title: HTTP, Fetch, and the Network for Frontend
 topic: http-fetch-frontend
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # HTTP, Fetch, and the Network for Frontend — A Complete Guide

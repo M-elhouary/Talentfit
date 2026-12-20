@@ -1,8 +1,6 @@
 ---
 title: JavaScript Fundamentals
 topic: javascript-fundamentals
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # JavaScript Fundamentals — A Complete Guide

@@ -1,8 +1,6 @@
 ---
 title: HTTP & Web Fundamentals for Backend
 topic: http-web
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # HTTP & Web Fundamentals for Backend — A Complete Guide

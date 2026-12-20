@@ -1,8 +1,6 @@
 ---
 title: Salary Negotiation & Offer Evaluation
 topic: salary-negotiation-offer-evaluation
-role: interview-prep
-license_note: Original interview-preparation handbook material.
 ---
 
 # Salary Negotiation & Offer Evaluation — A Complete Guide

@@ -138,7 +138,7 @@ async def ingest_documents(
         raise IngestionConfigurationError("OLLAMA_EMBEDDING_MODEL is not configured")
 
     if documents_dir is None:
-        documents_dir = Path(__file__).resolve().parents[2] / "documents" / "devops"
+        documents_dir = Path(__file__).resolve().parents[2] / "documents" / "dataset"
     files = _document_files(documents_dir)
     if not files:
         raise IngestionError(f"No Markdown source documents found in {documents_dir}")

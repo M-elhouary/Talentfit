@@ -1,8 +1,6 @@
 ---
 title: Concurrency & Async Programming
 topic: concurrency-async
-role: backend
-license_note: Original engineering handbook material.
 ---
 
 # Concurrency & Async Programming — A Complete Guide

@@ -1,7 +1,6 @@
 ---
 title: HTML & Semantic Web Fundamentals
 topic: html-semantic
-
 ---
 
 # HTML & Semantic Web Fundamentals — A Complete Guide

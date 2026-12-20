@@ -1,8 +1,6 @@
 ---
 title: Frontend Build Tooling
 topic: build-tooling
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # Frontend Build Tooling (Vite, Webpack, Babel) — A Complete Guide

@@ -1,8 +1,6 @@
 ---
 title: React Fundamentals
 topic: react-fundamentals
-role: frontend
-license_note: Original engineering handbook material.
 ---
 
 # React Fundamentals — A Complete Guide
