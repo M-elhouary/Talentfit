@@ -8,6 +8,7 @@ import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getTopicTraining, sendTrainingMessage, setTopicUnderstood } from "../../services/interviewApi";
 import { interviewRoleId, interviewTopicId, additionalBackendTopics, localInterviewRoles, matchesInterviewTopic } from "../InterviewPreparation/interviewTopics";
 import TrainingMessageBubble from "./TrainingMessageBubble";
+import RoleTopicNavigation from "./RoleTopicNavigation";
 import { trainingStyles as styles } from "./trainingStyles";
 
 type Props = {
@@ -170,27 +171,30 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
 
   return (
     <main className={`${styles.frame} bg-canvas text-ink`} tabIndex={-1}>
-      <Link to={back} className={styles.backLink}>
-        <ArrowLeft size={14} aria-hidden="true" /> Back to Interview Preparation
-      </Link>
-      <div className={`${styles.header} flex items-center justify-between gap-2 sm:flex-wrap sm:gap-4`}>
-        <div className="min-w-0 flex-1 space-y-1 sm:flex-auto sm:space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={styles.roleBadge}>{topic?.roleName ?? "Atlas training"}</span>
-            {understood && <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden="true" /> Reviewed</span>}
+      <aside aria-label="Topic details" className={styles.sidebar}>
+        <Link to={back} className={styles.backLink}>
+          <ArrowLeft size={14} aria-hidden="true" /> Back to Interview Preparation
+        </Link>
+        <div className={styles.header}>
+          <div className="min-w-0 flex-1 space-y-1 sm:space-y-2 lg:flex-none lg:space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={styles.roleBadge}>{topic?.roleName ?? "Atlas training"}</span>
+              {understood && <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check size={13} aria-hidden="true" /> Reviewed</span>}
+            </div>
+            <div>
+              <h1 className="text-base font-semibold wrap-anywhere sm:text-xl">{topic?.topic.name ?? "Topic Training"}</h1>
+              {topic && <p className="mt-1 hidden max-w-3xl text-sm leading-relaxed text-muted sm:block">{topic.topic.description}</p>}
+            </div>
           </div>
-          <div>
-            <h1 className="text-base font-semibold sm:text-headline">{topic?.topic.name ?? "Topic Training"}</h1>
-            {topic && <p className="mt-1 hidden max-w-3xl text-base leading-relaxed text-muted sm:block">{topic.topic.description}</p>}
-          </div>
+          {topic && <button type="button" disabled={saving} aria-pressed={understood} onClick={() => void toggleUnderstood()} className={`${secondaryButton} ${styles.understandButton}`}>
+            <Check size={16} aria-hidden="true" /> {understood ? "Reviewed (click to clear)" : "Mark as reviewed"}
+          </button>}
         </div>
-        {topic && <button type="button" disabled={saving} aria-pressed={understood} onClick={() => void toggleUnderstood()} className={`${secondaryButton} ${styles.understandButton}`}>
-          <Check size={16} aria-hidden="true" /> {understood ? "Reviewed (click to clear)" : "Mark as reviewed"}
-        </button>}
-      </div>
-      {statusError && <p role="alert" className="text-sm text-error">{statusError}</p>}
+        {statusError && <p role="alert" className="text-sm text-error">{statusError}</p>}
+        {topic && <RoleTopicNavigation roleId={topic.roleId} roleName={topic.roleName} topicId={topic.topic.id} currentReviewed={training?.understood} />}
+      </aside>
       {mentorUnavailable && topic ? (
-        <section aria-label="Atlas unavailable" className="grid min-h-72 place-items-center rounded-xl border border-line bg-panel p-6 text-center">
+        <section aria-label="Atlas unavailable" className="grid min-h-0 min-w-0 content-center-safe justify-items-center overflow-y-auto rounded-xl border border-line bg-panel p-6 text-center">
           <div className="max-w-lg space-y-3">
             <span className={styles.emptyIcon}><Sparkles size={20} aria-hidden="true" /></span>
             <h2 className="text-lg font-semibold">Atlas backend endpoint unavailable</h2>
@@ -204,11 +208,11 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
           </div>
         </section>
       ) : loadError ? (
-        <div className="space-y-2">
+        <div className="min-h-0 min-w-0 space-y-2 overflow-y-auto rounded-xl border border-line bg-panel p-4">
           <p role="alert" className="text-sm text-error">{loadError}</p>
           <button type="button" className={secondaryButton} onClick={retryTraining}>Try again</button>
         </div>
-      ) : !training ? <div role="status" className="grid min-h-72 place-items-center rounded-xl border border-line bg-panel text-sm text-muted">Loading topic and chat history…</div> : (
+      ) : !training ? <div role="status" className="grid min-h-0 min-w-0 place-items-center rounded-xl border border-line bg-panel p-4 text-center text-sm text-muted">Loading topic and chat history…</div> : (
         <section aria-label="Atlas" className={styles.chat}>
           <div className={styles.mentorBar}>
             <div className="grid grid-cols-2 items-stretch gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
