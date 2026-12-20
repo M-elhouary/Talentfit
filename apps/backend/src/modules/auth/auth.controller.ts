@@ -2,7 +2,104 @@ import type { RequestHandler } from "express";
 import { parseForgotPasswordBody, parseLoginBody, parseRequestEmailChangeBody, parseResetPasswordBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
 import { confirmEmailChange, deactivateAccount, deleteAccount, EmailAlreadyRegisteredError, EmailChangeUnchangedError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidCurrentPasswordError, InvalidEmailChangeTokenError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestEmailChange, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
 import { EmailDeliveryConfigurationError } from "../email/email-config.js";
-import { clearSessionCookie, getSessionToken, setSessionCookie } from "./session-cookie.js";
+import {
+  clearGoogleOAuthStateCookie,
+  clearSessionCookie,
+  getGoogleOAuthStateCookie,
+  getSessionToken,
+  setGoogleOAuthStateCookie,
+  setSessionCookie,
+} from "./session-cookie.js";
+import {
+  GoogleAccountLinkRequiredError,
+  GoogleOAuthAccountUnavailableError,
+  InvalidGoogleOAuthCallbackError,
+  signInWithGoogle,
+  getGoogleAuthorizationUrl,
+} from "./google-oauth.service.js";
+import {
+  getGoogleOAuthConfig,
+  getGoogleOAuthRedirectUrl,
+  GoogleOAuthConfigurationError,
+} from "./google-oauth-config.js";
+
+export const googleOAuthStartController: RequestHandler = async (_req, res, next) => {
+  try {
+    const authorization = await getGoogleAuthorizationUrl();
+    setGoogleOAuthStateCookie(res, authorization.state);
+    res.redirect(302, authorization.url);
+  } catch (error) {
+    if (error instanceof GoogleOAuthConfigurationError) {
+      res.status(503).json({
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: "Google sign-in is not configured.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
+};
+
+export const googleOAuthCallbackController: RequestHandler = async (req, res, next) => {
+  const browserState = getGoogleOAuthStateCookie(req.get("cookie"));
+  clearGoogleOAuthStateCookie(res);
+  try {
+    const config = getGoogleOAuthConfig();
+    const providerError = typeof req.query.error === "string" ? req.query.error : undefined;
+    if (providerError) {
+      const error = providerError === "access_denied" ? "cancelled" : "failed";
+      res.redirect(302, getGoogleOAuthRedirectUrl(config.appPublicUrl, error));
+      return;
+    }
+
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    const state = typeof req.query.state === "string" ? req.query.state : "";
+    const { sessionToken } = await signInWithGoogle(code, state, browserState);
+    setSessionCookie(res, sessionToken);
+    res.redirect(302, getGoogleOAuthRedirectUrl(config.appPublicUrl));
+  } catch (error) {
+    if (
+      error instanceof GoogleAccountLinkRequiredError
+      || error instanceof GoogleOAuthAccountUnavailableError
+      || error instanceof InvalidGoogleOAuthCallbackError
+    ) {
+      try {
+        const config = getGoogleOAuthConfig();
+        const destination = error instanceof GoogleAccountLinkRequiredError
+          ? "account_exists"
+          : "failed";
+        res.redirect(302, getGoogleOAuthRedirectUrl(config.appPublicUrl, destination));
+      } catch (configurationError) {
+        if (configurationError instanceof GoogleOAuthConfigurationError) {
+          res.status(503).json({
+            error: {
+              code: "SERVICE_UNAVAILABLE",
+              message: "Google sign-in is not configured.",
+              requestId: res.locals.requestId,
+            },
+          });
+          return;
+        }
+        next(configurationError);
+      }
+      return;
+    }
+    if (error instanceof GoogleOAuthConfigurationError) {
+      res.status(503).json({
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: "Google sign-in is not configured.",
+          requestId: res.locals.requestId,
+        },
+      });
+      return;
+    }
+    next(error);
+  }
+};
 
 export const registerTalentController: RequestHandler = async (req, res, next) => {
   const parsedBody = parseTalentRegistrationBody(req.body);
