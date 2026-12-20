@@ -294,7 +294,7 @@ export default function Messages({ chat, friendshipVersion = 0, onFriendshipChan
         </aside>
         <section aria-label="Conversation" className={`${styles.conversationPane} ${active ? "flex" : "hidden md:flex"}`}>
           {active ? <MessageThread key={active.id} conversation={active} update={connectionVersion + pollVersion}
-            liveMessages={liveMessages} lastReadAt={readTimes[active.id]} online={onlineUsers?.has(active.participant.id)}
+            liveMessages={liveMessages} lastReadAt={readTimes[active.id]}
             onRead={markConversationRead}
             onPeerRead={updateReadTime}
             onSent={updatePreview}
