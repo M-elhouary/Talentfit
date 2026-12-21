@@ -1,11 +1,11 @@
-PROJECT_NAME = talentfit_prod
+PROJECT_NAME = talentfit
 COMPOSE = docker compose -p $(PROJECT_NAME) -f compose.prod.yaml \
 	-f infrastructure/monitoring/compose.monitoring.yml \
 	-f infrastructure/elk-stack/compose.elk.yml
 
 .PHONY: up elk-up net-create down ps logs clean re net v
 
-up: net-create
+up: elk-up
 	$(COMPOSE) up --build --wait
 
 net-create:

@@ -1,5 +1,9 @@
-import json
+# htajinah f gateway_is_healthy , handle_line 
+import json 
+# env variables 
 import os
+# regular expresions (tay9alb 3la pattern f text)
+# 
 import re
 import socket
 import threading
@@ -7,7 +11,7 @@ import time
 import urllib.request
 from http.client import HTTPException
 
-from prometheus_client import Counter, Gauge, Histogram, start_http_server
+from prometheus_client import Counter, Gauge, Summary, start_http_server
 
 NGINX_HOST = os.getenv("NGINX_HOST", "frontend")
 SYSLOG_PORT = int(os.getenv("SYSLOG_PORT", "5140"))
@@ -17,7 +21,6 @@ PROBE_INTERVAL = int(os.getenv("PROBE_INTERVAL", "10"))
 PROBES = {
     "homepage": f"http://{NGINX_HOST}:80/health/page",
     "nginx": f"http://{NGINX_HOST}:80/health/live",
-    "backend": "http://backend:3000/health/live",
     "backend_ready": "http://backend:3000/health/ready",
     "ai": "http://ai-service:8000/health",
     "ai_gateway": "http://ai-gateway:8003/health",
@@ -30,24 +33,22 @@ SERVICE_UP = Gauge(
     "app_service_up", "1 if HTTP status and any content check passed, else 0", ["service"]
 )
 
-DURATION_BUCKETS = [0.02, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 15.0, 30.0]
-
 HTTP_REQUESTS_TOTAL = Counter(
     "app_http_requests_total",
     "HTTP requests seen by nginx",
     ["layer", "method", "endpoint", "status"],
 )
-HTTP_REQUEST_DURATION = Histogram(
+
+HTTP_REQUEST_DURATION = Summary(
     "app_http_request_duration_seconds",
     "Total request time seen by nginx (excludes WebSocket sessions)",
     ["layer", "endpoint"],
-    buckets=DURATION_BUCKETS,
 )
-HTTP_UPSTREAM_DURATION = Histogram(
+
+HTTP_UPSTREAM_DURATION = Summary(
     "app_http_upstream_duration_seconds",
     "Time spent waiting for the upstream (backend or ai-service)",
     ["layer", "endpoint"],
-    buckets=DURATION_BUCKETS,
 )
 
 NGINX_UP = Gauge("nginx_up", "1 if nginx stub_status is reachable")
