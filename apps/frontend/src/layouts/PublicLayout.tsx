@@ -19,6 +19,7 @@ const homeSectionLinks = [
 ];
 const footerHomeLinks = [{ href: "#top", label: "Home" }, ...homeSectionLinks];
 
+// Displays the home page footer and legal links.
 function HomeFooter() {
   return (
     <footer className={`${homeStyles.frame} ${homeStyles.theme} ${homeStyles.fadeFromAccent} ${homeStyles.shortFade} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 text-xs text-muted`}>
@@ -44,6 +45,7 @@ type PublicLayoutProps = {
   onToggleTheme: () => void;
 };
 
+// Displays public pages and redirects signed-in users to their dashboard.
 export default function PublicLayout({ children, routeAccess, isHome, onToggleTheme }: PublicLayoutProps) {
   const { hash, pathname } = useLocation();
   const [user, setUser] = useState<AuthUser | null>();
@@ -85,6 +87,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
     return () => observer.disconnect();
   }, [isHome, checkingSession]);
 
+  // Signs the user out and updates the public navigation.
   async function handleSignOut() {
     setSigningOut(true);
     setSignOutError("");

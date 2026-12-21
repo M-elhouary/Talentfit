@@ -18,6 +18,7 @@ import { useTalentSession } from "./useTalentSession";
 
 const TopicTraining = lazy(() => import("../pages/TopicTraining/TopicTraining"));
 
+// Reads locally saved topic reviews for the current user.
 function getUnderstoodTopics(userId: string): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(`talentfit-understood-${userId}`) ?? "[]");
@@ -27,6 +28,7 @@ function getUnderstoodTopics(userId: string): string[] {
   }
 }
 
+// Displays signed-in pages and manages shared session and chat state.
 export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; onThemeChange: (theme: Theme) => void }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -34,8 +36,10 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const [avatarUrl, setAvatarUrl] = useState<string | null>();
   const [localReviews, setLocalReviews] = useState<string[]>([]);
   const [friendshipVersion, setFriendshipVersion] = useState(0);
+  // Triggers a refresh of friendship-related data.
   const refreshFriendships = useCallback(() => setFriendshipVersion((version) => version + 1), []);
   const pathname = talentPath(location.pathname);
+  // Loads the selected user's saved local reviews.
   const loadLocalReviews = useCallback((id: string) => setLocalReviews(getUnderstoodTopics(id)), []);
   const { session, userId, handleSignOut, signingOut, signOutError, closeSession, retrySession } =
     useTalentSession(pathname === talentRoutes.settings, loadLocalReviews);
@@ -56,6 +60,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     return () => controller.abort();
   }, [userId]);
 
+  // Adds or removes a topic review in browser storage.
   function saveLocalReview(id: string, understood: boolean) {
     if (!userId) return;
     const reviewed = localReviews.filter((topic) => topic !== id);
@@ -64,6 +69,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
     setLocalReviews(reviewed);
   }
 
+  // Returns to the previous page or the talent directory.
   function returnFromPublicProfile() {
     if (location.state?.fromTalent) {
       navigate(-1);

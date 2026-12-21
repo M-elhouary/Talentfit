@@ -1,5 +1,6 @@
 import LegalDocument, { LegalSection } from "../../assets/components/LegalDocument";
 
+// Displays the platform's terms of service.
 export default function TermsOfService() {
   return (
     <LegalDocument

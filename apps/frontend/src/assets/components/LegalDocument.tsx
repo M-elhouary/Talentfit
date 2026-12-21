@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
+// Displays a titled section of a legal document.
 export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
@@ -10,6 +11,7 @@ export function LegalSection({ title, children }: { title: string; children: Rea
   );
 }
 
+// Displays a legal page with its effective date and version.
 export default function LegalDocument({ title, summary, children, effectiveDate = "2026-12-12", version = "1.0" }: {
   title: string;
   summary: string;

@@ -8,10 +8,12 @@ type SocketUpdate = ChatEvent
   | { type: "presence.snapshot"; onlineUserIds: string[] }
   | { type: "presence.changed"; userId: string; status: "online" | "offline" };
 
+// Checks whether a value is a non-null object.
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+// Validates a WebSocket message and converts it into a chat update.
 export function parseSocketUpdate(data: string, currentUserId: string): SocketUpdate | null {
   let payload: unknown;
   try {

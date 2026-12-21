@@ -13,6 +13,7 @@ const sortOptions: { value: TalentDirectorySort; label: string }[] = [
   { value: "name_desc", label: "Name Z–A" },
 ];
 
+// Displays directory search, filters, sorting and view controls.
 export default function TalentDirectory() {
   const [params, setParams] = useSearchParams();
   const [sortingUnavailable, setSortingUnavailable] = useState(false);
@@ -23,6 +24,7 @@ export default function TalentDirectory() {
   const grid = params.get("view") === "grid";
   const query = search.trim();
 
+  // Updates one search or filter parameter in the URL.
   function updateParam(name: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(name, value);
@@ -30,6 +32,7 @@ export default function TalentDirectory() {
     setParams(next, { replace: true, preventScrollReset: true });
   }
 
+  // Clears the search term and availability filter.
   function clearFilters() {
     const next = new URLSearchParams(params);
     next.delete("q");

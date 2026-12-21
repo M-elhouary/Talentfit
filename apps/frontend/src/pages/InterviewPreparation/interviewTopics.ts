@@ -88,19 +88,23 @@ const legacyTopicIds: Record<string, string> = {
   sre: "sre-basics",
 };
 
+// Converts an old topic identifier to its current identifier.
 export function interviewTopicId(id: string) {
   return Object.hasOwn(legacyTopicIds, id) ? legacyTopicIds[id] : id;
 }
 
+// Checks whether two topic identifiers refer to the same topic.
 export function matchesInterviewTopic(topic: InterviewTopic, id: string) {
   return interviewTopicId(topic.id) === interviewTopicId(id);
 }
 
+// Normalizes learning role identifiers used by the catalog.
 export function interviewRoleId(role: string | null) {
   const id = role?.toLowerCase() ?? null;
   return id === "junior-devops" ? "devops" : id;
 }
 
+// Normalizes server roles and removes duplicate legacy entries.
 export function getInterviewCatalog(serverRoles: InterviewRole[]) {
   const roles = serverRoles.filter((role) => {
     if (role.id === "full-stack") return false;
@@ -127,6 +131,7 @@ export function getInterviewCatalog(serverRoles: InterviewRole[]) {
   });
 }
 
+// Counts reviewed topics and calculates progress for one role.
 export function getRoleStats(role: InterviewRole, understoodTopics: string[]): InterviewRoleStats {
   const topicIds = new Set(role.topics.map(({ id }) => interviewTopicId(id)));
   const reviewed = new Set(understoodTopics.map(interviewTopicId));

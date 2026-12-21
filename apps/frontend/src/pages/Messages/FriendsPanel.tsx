@@ -6,6 +6,7 @@ import { requestErrorMessage } from "../../services/apiClient";
 import { getTalentFriends, type TalentFriend } from "../../services/friendsApi";
 import { messageStyles as styles } from "./messageStyles";
 
+// Displays the friends list and actions to start conversations.
 export default function FriendsPanel({ onMessage, messageDisabled, friendshipVersion, onlineUsers }: {
   onMessage?: (id: string) => void;
   messageDisabled: boolean;

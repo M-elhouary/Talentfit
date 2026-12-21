@@ -4,6 +4,7 @@ import { talentRoutes } from "../../layouts/talentNavigation";
 import type { InterviewTopic } from "../../services/interviewApi";
 import { interviewStyles as styles } from "./interviewStyles";
 
+// Displays a topic, its review status and a link to training.
 export default function InterviewTopicRow({ topic, role, reviewed, updatingReview, onToggle }: {
   topic: InterviewTopic;
   role: string;

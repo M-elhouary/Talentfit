@@ -36,6 +36,7 @@ const idleLink = `border-transparent ${idleControl}`;
 const idleIcon = `border-line ${idleControl}`;
 const accountLink = "flex items-center gap-2 px-4 py-2 text-sm hover:bg-inset aria-[current=page]:bg-primary-tint aria-[current=page]:text-on-primary-tint dark:hover:bg-track dark:aria-[current=page]:bg-blue-400/15 dark:aria-[current=page]:text-blue-200";
 
+// Displays the main navigation, notifications and account menu.
 export default function Navbar({ email, avatarUrl, pathname, onSignOut, signingOut, signOutError, unreadMessages, notifications, friendshipVersion, onFriendshipChange }: Props) {
   const account = useRef<HTMLDetailsElement>(null);
   const notificationMenu = useRef<HTMLDetailsElement>(null);
@@ -53,12 +54,14 @@ export default function Navbar({ email, avatarUrl, pathname, onSignOut, signingO
   }, [pathname]);
 
   useEffect(() => {
+    // Closes open menus when the user clicks outside them.
     function closeOutside(event: PointerEvent) {
       for (const menu of [account.current, notificationMenu.current]) {
         if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
       }
     }
 
+    // Closes open menus and restores focus when Escape is pressed.
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       for (const menu of [account.current, notificationMenu.current]) {

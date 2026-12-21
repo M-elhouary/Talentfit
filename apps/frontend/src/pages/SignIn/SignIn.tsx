@@ -10,6 +10,7 @@ import { requestErrorMessage } from "../../services/apiClient";
 import { signIn } from "../../services/authApi";
 import SignUpTerms from "../SignUp/SignUpTerms";
 
+// Converts a Google callback error code into readable text.
 function googleOAuthErrorMessage(code: string | null) {
   if (code === "cancelled") return "Google sign-in was cancelled. You can try again.";
   if (code === "account_exists") return "An account already exists with this email. Sign in using your existing credentials.";
@@ -17,6 +18,7 @@ function googleOAuthErrorMessage(code: string | null) {
   return "";
 }
 
+// Displays the password and Google sign-in form.
 export default function SignIn() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -24,6 +26,7 @@ export default function SignIn() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState(() => googleOAuthErrorMessage(params.get("googleOAuthError")));
 
+  // Submits the sign-in form and opens the dashboard on success.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);

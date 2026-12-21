@@ -11,6 +11,7 @@ type PasswordRecoveryLayoutProps = {
   onToggleTheme: () => void;
 };
 
+// Displays the forgot-password or reset-password page.
 export default function PasswordRecoveryLayout({ isResetPage, search, onToggleTheme }: PasswordRecoveryLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">

@@ -8,6 +8,7 @@ import type { TalentDashboardData } from "../../services/talentApi";
 import { styles } from "./dashboardStyles";
 import { getPreparationPath, getPreparationStats } from "./preparationStats";
 
+// Displays the heading and icon of a dashboard card.
 function CardHeading({ icon: Icon, title, description, featured = false }: {
   icon: LucideIcon;
   title: string;
@@ -25,6 +26,7 @@ function CardHeading({ icon: Icon, title, description, featured = false }: {
   );
 }
 
+// Displays a progress bar using the supplied percentage.
 function ProgressBar({ value, label, complete = false }: { value: number; label: string; complete?: boolean }) {
   return (
     <div
@@ -40,6 +42,7 @@ function ProgressBar({ value, label, complete = false }: { value: number; label:
   );
 }
 
+// Displays a progress percentage with its label and bar.
 function CardProgress({ value, label, complete }: { value: number; label: string; complete?: boolean }) {
   return (
     <div className="space-y-1.5">
@@ -52,6 +55,7 @@ function CardProgress({ value, label, complete }: { value: number; label: string
   );
 }
 
+// Displays profile completion and missing profile information.
 export function ProfileStatus({ profile }: { profile: TalentDashboardData["profile"] }) {
   return (
     <section className={styles.featuredCard}>
@@ -78,6 +82,7 @@ export function ProfileStatus({ profile }: { profile: TalentDashboardData["profi
   );
 }
 
+// Displays learning progress totals for the selected role.
 export function PreparationOverview({ roles, understoodTopics }: {
   roles: TalentDashboardData["roles"];
   understoodTopics: string[];

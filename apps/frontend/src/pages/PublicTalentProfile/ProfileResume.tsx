@@ -5,6 +5,7 @@ import { ApiRequestError } from "../../services/apiClient";
 import { getPublicTalentProfile, hasTalentResume, talentResumeUrl, type ResumeAvailability } from "../../services/profileApi";
 import ResumePreview from "../TalentProfile/ResumePreview";
 
+// Displays resume availability, preview and download actions.
 export default function ProfileResume({ talentId, friendshipVersion, initialResumeStatus }: {
   talentId: string;
   friendshipVersion: number;
@@ -20,6 +21,7 @@ export default function ProfileResume({ talentId, friendshipVersion, initialResu
     const controller = new AbortController();
     const { signal } = controller;
 
+    // Refreshes resume access using profile metadata or the legacy endpoint.
     async function checkResume(): Promise<ResumeAvailability> {
       if (initialResumeStatus !== undefined) {
         const profile = await getPublicTalentProfile(talentId, signal);

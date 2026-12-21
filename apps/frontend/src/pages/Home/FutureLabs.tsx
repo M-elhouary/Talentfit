@@ -37,6 +37,7 @@ const evaluationReports = [
 
 const iconStyle = "shrink-0 text-muted";
 
+// Displays the planned Labs workflow and evaluation reports.
 export default function FutureLabs() {
   return (
     <section aria-labelledby="labs-title" className={`${styles.frame} bg-canvas ${styles.fadeFromAlternate} ${styles.fadeToAlternate} ${styles.shortFade} py-6 sm:py-7`}>

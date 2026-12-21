@@ -16,14 +16,17 @@ export type TrainingMessage = {
 
 const interviewPath = "/interview/topics";
 
+// Builds the API path for a specific interview topic.
 const interviewTopicPath = (id: string) => `${interviewPath}/${encodeURIComponent(id)}`;
 
+// Loads the interview roles, topics and reviewed topic IDs.
 export async function getInterviewTopics(signal: AbortSignal) {
   return readJson<{ roles: InterviewRole[]; understoodTopics: string[] }>(
     await apiRequest(interviewPath, { signal, cache: "no-store" }),
   );
 }
 
+// Loads training information for a topic and role.
 export async function getTopicTraining(id: string, role: string | null, signal: AbortSignal) {
   const query = role ? `?${new URLSearchParams({ role })}` : "";
   return readJson<{ topic: InterviewTopic; roleId: string; roleName: string; understood: boolean; messages: TrainingMessage[] }>(
@@ -31,12 +34,14 @@ export async function getTopicTraining(id: string, role: string | null, signal: 
   );
 }
 
+// Sends a question to the Atlas training endpoint.
 export async function sendTrainingMessage(topicId: string, role: string, question: string, id: string) {
   return readJson<{ messages: TrainingMessage[] }>(
     await apiRequest(`${interviewTopicPath(topicId)}/training/messages`, jsonPost({ role, question, id })),
   );
 }
 
+// Saves whether an interview topic is marked as reviewed.
 export async function setTopicUnderstood(id: string, understood: boolean) {
   return readJson<{ understood: boolean }>(
     await apiRequest(`${interviewTopicPath(id)}/status`, { ...jsonPost({ understood }), method: "PATCH" }),

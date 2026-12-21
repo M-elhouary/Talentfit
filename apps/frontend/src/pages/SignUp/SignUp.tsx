@@ -14,10 +14,12 @@ const passwordPattern = "(?=.*[A-Z])(?=.*[0-9]).*";
 const passwordRequirements = "Use at least 8 characters, including an uppercase letter and a number.";
 const validPasswordPattern = new RegExp(`^${passwordPattern}$`);
 
+// Checks the password length, uppercase letter and number rules.
 function isValidPassword(password: string) {
   return password.length >= minimumPasswordLength && validPasswordPattern.test(password);
 }
 
+// Displays the registration form and manages its validation.
 export default function SignUp() {
   const [submitting, setSubmitting] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -27,21 +29,25 @@ export default function SignUp() {
   const [error, setError] = useState("");
   const [registeredEmail, setRegisteredEmail] = useState("");
 
+  // Refreshes the registration form validation state.
   function handleFormChange(event: FormEvent<HTMLFormElement>) {
     setFormValid(event.currentTarget.matches(":valid"));
   }
 
+  // Updates the password and its validation feedback.
   function handlePasswordChange(event: ChangeEvent<HTMLInputElement>) {
     const password = event.currentTarget.value;
     setPasswordInvalid(password !== "" && !isValidPassword(password));
   }
 
+  // Updates whether the user has accepted the legal terms.
   function handleTermsChange(event: ChangeEvent<HTMLInputElement>) {
     const checked = event.currentTarget.checked;
     setAcceptedTerms(checked);
     if (checked) setShowTermsError(false);
   }
 
+  // Validates the registration form and creates an account.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!acceptedTerms) {

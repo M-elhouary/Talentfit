@@ -4,6 +4,7 @@ import { getSession, signOut } from "../services/authApi";
 
 type SessionState = { status: "loading" | "signed-out" } | { status: "ready"; email: string; id: string } | { status: "error"; message: string };
 
+// Loads the current session and handles sign-out and retry.
 export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady: (userId: string) => void) {
   const [session, setSession] = useState<SessionState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -31,6 +32,7 @@ export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady:
     if (!userId || !refreshAccountOnFocus) return;
     let request: AbortController | undefined;
 
+    // Refreshes the displayed email from the current session.
     function refreshAccountEmail() {
       request?.abort();
       const controller = new AbortController();
@@ -54,10 +56,12 @@ export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady:
     };
   }, [refreshAccountOnFocus, userId]);
 
+  // Marks the client session as signed out.
   function closeSession() {
     setSession({ status: "signed-out" });
   }
 
+  // Ends the backend session and updates the client state.
   async function handleSignOut() {
     setSigningOut(true);
     setSignOutError("");
@@ -70,6 +74,7 @@ export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady:
     }
   }
 
+  // Retries loading the current session.
   function retrySession() {
     setSession({ status: "loading" });
     setAttempt((value) => value + 1);

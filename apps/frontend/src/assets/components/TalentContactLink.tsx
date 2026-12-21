@@ -5,6 +5,7 @@ import { getPublicTalentProfile, type PublicTalentProfileData } from "../../serv
 import type { TalentFriend } from "../../services/friendsApi";
 import { TalentAvatar } from "./TalentAvatar";
 
+// Displays a contact and links to their public profile.
 export function TalentContactLink({ userId, profile, showTitle, className, online }: {
   userId: string;
   profile?: TalentFriend["profile"];

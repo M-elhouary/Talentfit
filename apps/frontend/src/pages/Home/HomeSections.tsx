@@ -60,6 +60,7 @@ const workflowBadge = "rounded-md border px-2 py-0.5 font-mono text-[11px]";
 const workflowList = `${styles.supportingText} list-decimal space-y-2.5 pl-6 marker:font-mono marker:text-xs marker:text-muted`;
 const headlineWords = "Prepare for Interviews Prove Your Skills".split(" ");
 
+// Displays the ordered steps of a workflow.
 function WorkflowSteps({ steps, start }: { steps: { title: string; description: string }[]; start?: number }) {
   return (
     <ol className={workflowList} start={start}>
@@ -70,6 +71,7 @@ function WorkflowSteps({ steps, start }: { steps: { title: string; description: 
   );
 }
 
+// Displays the main introduction and actions on the home page.
 export function Hero() {
   return (
     <section aria-labelledby="home-title" className={`${styles.frame} ${styles.accentSurface} ${styles.fadeFromCanvas} ${styles.fadeToCanvas} grid items-center gap-8 py-10 [--home-fade-length:2.5rem] [--home-fade-start:var(--panel)] sm:gap-10 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20`}>
@@ -98,6 +100,7 @@ export function Hero() {
   );
 }
 
+// Displays the platform's main features.
 export function Features() {
   return (
     <section id="features" tabIndex={-1} aria-labelledby="features-title" className={`${styles.section} bg-canvas ${styles.fadeFromAccent} ${styles.fadeToAlternate} ${styles.anchor}`}>
@@ -120,6 +123,7 @@ export function Features() {
   );
 }
 
+// Displays the Talent and Company workflows.
 export function HowItWorks() {
   return (
     <section id="how-it-works" tabIndex={-1} aria-labelledby="workflow-title" className={`${styles.section} ${styles.alternateSurface} ${styles.fadeFromCanvas} ${styles.fadeToCanvas} ${styles.anchor}`}>
@@ -151,6 +155,7 @@ export function HowItWorks() {
   );
 }
 
+// Displays the team members, photos and responsibilities.
 export function MeetTheTeam() {
   return (
     <section aria-labelledby="team-title" className={`${styles.section} ${styles.alternateSurface} ${styles.fadeFromCanvas} ${styles.fadeToAccent}`}>
@@ -172,6 +177,7 @@ export function MeetTheTeam() {
   );
 }
 
+// Displays the final invitation to create an account.
 export function FinalCallToAction() {
   return (
     <section aria-labelledby="cta-title" className={`${styles.section} ${styles.accentSurface} ${styles.fadeFromAlternate} ${styles.fadeToCanvas} flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between`}>

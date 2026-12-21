@@ -5,6 +5,7 @@ import { availabilityOptions, parseAvailability } from "./availability";
 import { careerPaths, profileLinks } from "./profileFields";
 import { profileStyles as styles } from "./profileStyles";
 
+// Displays the saved profile information and avatar.
 export default function ProfileOverview({ profile, photo }: { profile: TalentProfileData; photo?: string | null }) {
   const availability = parseAvailability(profile.availability);
   const careerPath = careerPaths.find(([value]) => value === profile.careerPath)?.[1] ?? profile.careerPath;

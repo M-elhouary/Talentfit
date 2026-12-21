@@ -2,6 +2,7 @@ import { startGoogleSignIn } from "../../services/authApi";
 import googleLogo from "../google-logo.png";
 import { secondaryButton } from "./ui";
 
+// Starts Google sign-in when the user clicks the button.
 export function GoogleAuthButton({ disabled = false }: { disabled?: boolean }) {
   return (
     <button type="button" disabled={disabled} onClick={startGoogleSignIn} className={`${secondaryButton} min-h-11 w-full`}>
@@ -11,6 +12,7 @@ export function GoogleAuthButton({ disabled = false }: { disabled?: boolean }) {
   );
 }
 
+// Separates password authentication from Google sign-in.
 export function AuthMethodDivider() {
   return (
     <div aria-hidden="true" className="flex items-center gap-3 text-xs text-muted">

@@ -4,6 +4,7 @@ import { secondaryButton } from "../../assets/components/ui";
 import { requestErrorMessage } from "../../services/apiClient";
 import { getTalentResume, talentResumeUrl } from "../../services/profileApi";
 
+// Loads an authorized PDF into a dialog and releases its temporary URL.
 export default function ResumePreview({ userId, accessWarning, onClose }: {
   userId: string;
   accessWarning?: string;

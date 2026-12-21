@@ -4,6 +4,7 @@ import type { Conversation } from "../../services/messagesApi";
 import { displayTime, ParticipantAvatar } from "./messageDisplay";
 import { messageStyles as styles } from "./messageStyles";
 
+// Displays a conversation, participant and latest message.
 export default function ConversationRow({ item, active, online, onSelect }: {
   item: Conversation;
   active: boolean;

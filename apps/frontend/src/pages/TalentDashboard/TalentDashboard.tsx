@@ -14,6 +14,7 @@ type DashboardState =
   | { status: "forbidden" }
   | { status: "error"; message: string };
 
+// Displays placeholder cards while the dashboard loads.
 function DashboardLoading() {
   return (
     <div role="status" className="space-y-4">
@@ -30,6 +31,7 @@ function DashboardLoading() {
   );
 }
 
+// Displays the dashboard using the received profile and progress data.
 function DashboardContent({ data }: {
   data: TalentDashboardData;
 }) {
@@ -57,6 +59,7 @@ function DashboardContent({ data }: {
   );
 }
 
+// Loads dashboard data and displays loading, error or success states.
 export default function TalentDashboard() {
   const navigate = useNavigate();
   const [state, setState] = useState<DashboardState>({ status: "loading" });
@@ -84,6 +87,7 @@ export default function TalentDashboard() {
     return () => controller.abort();
   }, [attempt, navigate]);
 
+  // Retries loading dashboard data after an error.
   function retry() {
     setState({ status: "loading" });
     setAttempt((value) => value + 1);
