@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireRole } from "../../middleware/auth.js";
+import { requireAuth } from "../../middleware/auth.js";
 import {
   getInterviewTopicsController,
   setInterviewTopicStatusController,
@@ -9,7 +9,7 @@ import {
 
 export const interviewPreparationRouter = Router();
 
-interviewPreparationRouter.use(requireRole("TALENT"));
+interviewPreparationRouter.use(requireAuth);
 interviewPreparationRouter.use((_req, res, next) => {
   res.set("Cache-Control", "private, no-store");
   next();

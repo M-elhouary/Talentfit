@@ -15,7 +15,6 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
     data: {
       email: input.email,
       password: input.passwordHash,
-      role: "TALENT",
       studentProfile: {
         create: {
           firstName: input.firstName,
@@ -39,7 +38,6 @@ export async function createTalentAccount(input: CreateTalentAccountInput) {
     select: {
       id: true,
       email: true,
-      role: true,
     },
   });
 }
@@ -51,7 +49,6 @@ export async function findUserForLogin(email: string) {
       id: true,
       email: true,
       password: true,
-      role: true,
       emailVerified: true,
     },
   });
@@ -63,7 +60,6 @@ export async function findUserByGoogleSubject(googleSubject: string) {
     select: {
       id: true,
       email: true,
-      role: true,
     },
   });
 }
@@ -86,7 +82,6 @@ export async function createGoogleUser(input: {
       email: input.email,
       password: null,
       googleSubject: input.googleSubject,
-      role: "TALENT",
       emailVerified: true,
       ...(input.firstName && input.lastName
         ? {
@@ -102,7 +97,6 @@ export async function createGoogleUser(input: {
     select: {
       id: true,
       email: true,
-      role: true,
     },
   });
 }
@@ -378,7 +372,6 @@ export async function findUserForSession(sessionTokenHash: string, now: Date) {
         select: {
           id: true,
           email: true,
-          role: true,
           isActive: true,
           emailVerified: true,
         },

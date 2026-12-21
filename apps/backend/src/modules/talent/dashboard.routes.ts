@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../../database/client.js";
-import { requireRole } from "../../middleware/auth.js";
+import { requireAuth } from "../../middleware/auth.js";
 import {
   getInterviewRolesWithStats,
   getUnderstoodInterviewTopicIds,
@@ -8,7 +8,7 @@ import {
 import { missingProfileFields, profileFields } from "./profile.shared.js";
 
 export const talentDashboardRouter = Router();
-talentDashboardRouter.use(requireRole("TALENT"));
+talentDashboardRouter.use(requireAuth);
 talentDashboardRouter.use((_req, res, next) => {
   res.set("Cache-Control", "private, no-store");
   next();
