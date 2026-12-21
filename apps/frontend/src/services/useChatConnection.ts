@@ -4,7 +4,7 @@ import { talentMessaging } from "./messagesApi";
 import { parseSocketUpdate, type ChatEvent } from "./chatEvents";
 
 // Manages the WebSocket connection, presence and unread conversations.
-export function useChatConnection(userId: string | null, friendshipVersion: number) {
+export function useChatConnection(userId: string | null, friendshipVersion: number, onSessionRevoked: () => void) {
   const [events] = useState(() => new EventTarget());
   const [connected, setConnected] = useState(false);
   const [connectionVersion, setConnectionVersion] = useState(0);
@@ -124,10 +124,15 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
         if (update.type === "message" && !update.message.sent) updateUnread(update.conversationId, true);
         events.dispatchEvent(new CustomEvent<ChatEvent>("chat", { detail: update }));
       };
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         if (disposed) return;
         setConnected(false);
         setOnlineUsers(null);
+        // The backend uses code 4001 when the session is no longer valid.
+        if (event.code === 4001) {
+          onSessionRevoked();
+          return;
+        }
         retry = window.setTimeout(connect, 3000);
       };
     }
@@ -137,7 +142,7 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
       window.clearTimeout(retry);
       socket.close();
     };
-  }, [events, userId, friendshipRevision, updateUnread]);
+  }, [events, userId, friendshipRevision, updateUnread, onSessionRevoked]);
 
   return { events, connected, connectionVersion, onlineUsers, unreadCount: unreadConversations.size, updateUnread };
 }

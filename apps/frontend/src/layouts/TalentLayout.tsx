@@ -48,7 +48,7 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
   const topicId = trainingTopicId(pathname);
   const viewportLayout = chatLayout || (Boolean(topicId) && session.status === "ready");
   const role = search.get("role");
-  const chat = useChatConnection(userId, friendshipVersion);
+  const chat = useChatConnection(userId, friendshipVersion, closeSession);
   useEffect(() => {
     if (!userId) return;
     const controller = new AbortController();
