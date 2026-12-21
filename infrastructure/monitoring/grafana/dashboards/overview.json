@@ -76,7 +76,7 @@
       "gridPos": {
         "x": 0,
         "y": 1,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "fieldConfig": {
@@ -145,85 +145,6 @@
       "description": "Nginx serving the frontend (/health/live probe). 1 = UP (green), 0 = DOWN (red)."
     },
     {
-      "id": 2,
-      "title": "Backend liveness",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 3,
-        "y": 1,
-        "w": 3,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red"
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green"
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "graphMode": "none",
-        "textMode": "value",
-        "colorMode": "background",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "app_service_up{service=\"backend\"}",
-          "legendFormat": "Backend liveness",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "description": "Backend process responding (/health/live). 1 = UP (green), 0 = DOWN (red)."
-    },
-    {
       "id": 3,
       "title": "Backend readiness",
       "type": "stat",
@@ -232,9 +153,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 6,
+        "x": 4,
         "y": 1,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "fieldConfig": {
@@ -300,7 +221,7 @@
           "range": false
         }
       ],
-      "description": "Backend + its Postgres/Redis dependencies (/health/ready). 1 = UP (green), 0 = DOWN (red). DOWN with liveness UP = a dependency is down."
+      "description": "The /health/ready probe checks the backend, PostgreSQL and Redis. 1 = UP (green), 0 = DOWN (red). If DOWN, check the backend and both dependencies."
     },
     {
       "id": 4,
@@ -311,7 +232,7 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 9,
+        "x": 8,
         "y": 1,
         "w": 3,
         "h": 4
@@ -390,7 +311,7 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
+        "x": 11,
         "y": 1,
         "w": 3,
         "h": 4
@@ -469,9 +390,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 15,
+        "x": 14,
         "y": 1,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "fieldConfig": {
