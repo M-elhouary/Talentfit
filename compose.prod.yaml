@@ -197,14 +197,14 @@ services:
       - sh
       - -ec
       - |
-        chown redis:redis /var/log/talentfit
-        touch /var/log/talentfit/redis.log
-        chown redis:1000 /var/log/talentfit/redis.log
-        chmod 640 /var/log/talentfit/redis.log
-        exec docker-entrypoint.sh redis-server --appendonly yes --logfile /var/log/talentfit/redis.log
+        chown redis:redis /var/log/redis
+        touch /var/log/redis/redis.log
+        chown redis:1000 /var/log/redis/redis.log
+        chmod 640 /var/log/redis/redis.log
+        exec docker-entrypoint.sh redis-server --appendonly yes --logfile /var/log/redis/redis.log
     volumes:
       - redis_data:/data
-      - redis_logs:/var/log/talentfit
+      - redis_logs:/var/log/redis
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
