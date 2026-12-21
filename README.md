@@ -81,7 +81,7 @@ Use `make logs` for service output and `make down` to stop the stack while prese
 
 ## Project Management
 
-The team used Trello to organize tasks by service and track progress across the four areas of ownership. Feature branches and GitHub pull requests into `develop` let contributors communicate changes to routes, schemas and service configuration. [GitHub Actions](.github/workflows/ci.yml) runs backend and AI tests and Docker smoke checks. The [integration review](test-project/message.txt) records cross-service findings, priorities, owners and regression checks.
+The team organized work around frontend, backend, AI and DevOps responsibilities. The Product Owner prioritized features and acceptance criteria, the Project Manager tracked progress and blockers, and the Technical Lead coordinated technical decisions and API contracts. Trello was used to organize tasks and record progress. GitHub pull requests and task updates served as communication channels for reviewing changes to routes, schemas and service configuration, and coordinating integration between developers. Feature branches were merged into `develop` through pull requests. [GitHub Actions](.github/workflows/ci.yml) runs backend and AI tests and Docker smoke checks. The [integration review](test-project/message.txt) records cross-service findings, priorities, owners and regression checks.
 
 ## Technical Stack
 
@@ -99,7 +99,7 @@ The [Prisma schema](apps/backend/prisma/schema.prisma) defines the models and th
 
 | Tables | Key fields and relationships |
 |---|---|
-| `users` | `id UUID` is the primary key. `email String` and `googleSubject String?` are unique. `password String?` stores a hash for password accounts. `role UserRole`, `isActive Boolean` and `emailVerified Boolean` control access. |
+| `users` | `id UUID` is the primary key. `email String` and `googleSubject String?` are unique. `password String?` stores a hash for password accounts. `isActive Boolean` and `emailVerified Boolean` control account access. |
 | `sessions`, `email_verification_tokens`, `email_change_requests`, `email_outbox` | A user can have many sessions, verification tokens and outbox entries, and one pending email change. Sessions have `expiresAt DateTime` and `revokedAt DateTime?`. Verification and change requests use `tokenHash String`. The outbox tracks `status EmailOutboxStatus` and `attempts Int`. |
 | `student_profiles`, `student_projects`, `files` | A unique `userId` links one profile to its owner. Profiles include `careerPath CareerPath?`, `skills String[]` and optional avatar and résumé paths. Users can own many projects (`title String`) and file records (`uploadedBy UUID`, `size Int`, `mimeType String`). |
 | `friend_requests`, `notifications` | Each requester and recipient pair is unique. `status FriendRequestStatus` distinguishes pending and accepted relationships. Notifications belong to a user and include `isRead Boolean` and `data Json?`. |
@@ -114,7 +114,7 @@ The [Prisma schema](apps/backend/prisma/schema.prisma) defines the models and th
 | Public site · `/`, `/privacy`, `/terms` | Explore the platform, switch themes and read the Privacy Policy and Terms of Service. | adzahrao |
 | Authentication · `/sign-up`, `/verify-email`, `/sign-in` | Register, verify an email address, sign in with a password or Google and sign out. The API uses salted scrypt password hashes and revocable sessions. | adzahrao, shrimech |
 | Recovery and settings · `/forgot-password`, `/reset-password`, `/talent/settings` | Recover access by email, verify an email change, adjust appearance, deactivate or delete an account. | adzahrao, shrimech |
-| Profile · `/talent/profile` | Edit skills, experience, projects and links. Upload or remove an avatar and PDF résumé, see upload progress and preview the résumé. | adzahrao, shrimech |
+| Profile · `/talent/profile` | Edit profile information, career path, skills, education, experience, availability and links. Upload or remove an avatar and PDF résumé, see upload progress and preview the résumé. | adzahrao, shrimech |
 | Directory and friends · `/talent/directory`, `/talent/:id` | Search and sort profiles, filter by availability, browse pages, view a peer's profile, manage requests and remove friends. | adzahrao, shrimech |
 | Messaging · `/talent/messages` | Start direct conversations, read earlier messages and see online status, unread conversations and read receipts. | adzahrao, shrimech, mel-houa |
 | Study plan · `/talent/dashboard`, `/talent/interview` | Check profile completion, browse role-specific topics and track which topics you understand. | adzahrao, shrimech, modryouc |
@@ -138,7 +138,7 @@ TalentFit has **14 candidate modules** under ft_transcendence v21.2. The 8 major
 | IV.1 · ORM | Minor | 1 | Prisma migrations and typed queries keep the application and PostgreSQL schema in sync. | shrimech, mel-houa |
 | IV.1 · Custom design system | Minor | 1 | Shared [theme colors and typography](apps/frontend/src/index.css), Inter, JetBrains Mono, Lucide icons and reusable React components keep public and signed-in screens consistent across light and dark themes. | adzahrao |
 | IV.2 · Additional browser support | Minor | 1 | Firefox and Edge let candidates use the same study and chat features as Chrome users. Responsive layouts adapt to screen width and the résumé viewer offers a download when inline PDF viewing is unavailable. See [browser compatibility](#browser-compatibility) for test coverage and limitations. | adzahrao |
-| IV.3 · OAuth 2.0 | Minor | 1 | Google sign-in uses a redirect, state check and callback to link a provider identity to an account. | shrimech, adzahrao |
+| IV.3 · OAuth 2.0 | Minor | 1 | Google sign-in uses a redirect, state check and callback to create or recognize an account by its verified Google identity. | shrimech, adzahrao |
 | IV.1 · File upload and management | Minor | 1 | Profile media uses client and API checks, a persistent upload volume, access controls, previews, progress and deletion. | shrimech, adzahrao, mel-houa |
 | IV.1 · Advanced search | Minor | 1 | Availability filtering, name sorting and cursor pagination help users find peers in a large directory. | shrimech, adzahrao |
 
@@ -184,6 +184,6 @@ Use the [project review](test-project/message.txt) as a baseline and repeat thes
 
 ### How AI was used
 
-The team used AI as an assistant during development and wrote and modified the application code themselves. For this README, AI helped compare the repository with Chapter VI, check setup instructions against the configuration and organize the schema and module descriptions.
+AI was used as a development assistant to clarify React and TypeScript concepts, assist with frontend component refactoring and API integration, investigate browser and build errors, review changes and prepare regression test scenarios. AI also assisted with the project audit by comparing implemented features against the subject and identifying areas requiring further verification. For this README, AI helped compare the repository with Chapter VI, check setup instructions against the configuration and organize the schema and module descriptions. The team reviewed and tested the resulting changes.
 
 Inside TalentFit, Atlas uses AI to answer interview questions. Ollama creates embeddings locally. The AI service sends the question and retrieved context to a model through OpenRouter. Avoid including confidential information in practice questions and verify technical answers against the references above.
