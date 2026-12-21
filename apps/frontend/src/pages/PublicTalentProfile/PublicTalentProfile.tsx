@@ -138,7 +138,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
             </div>
           </section>
 
-          <ProfileResume key={talentId} talentId={talentId} friendshipVersion={friendshipVersion} />
+          <ProfileResume key={talentId} talentId={talentId} friendshipVersion={friendshipVersion} initialResumeStatus={profile.resumeStatus} />
         </>
       )}
     </main>

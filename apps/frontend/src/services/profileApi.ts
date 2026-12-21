@@ -1,6 +1,7 @@
 import { ApiRequestError, apiBasePath, apiError, apiRequest, jsonPost, readJson } from "./apiClient";
 
 export type ProfileAvailability = "open" | "interviewing";
+export type ResumeAvailability = "available" | "missing" | "restricted";
 
 export type TalentProfileData = {
   firstName: string;
@@ -17,11 +18,13 @@ export type TalentProfileData = {
   portfolio: string | null;
   availability: ProfileAvailability | null;
   avatarUrl: string | null;
+  resumeStatus?: "available" | "missing";
 };
 
 export type PublicTalentProfileData = {
   name: string;
   avatarUrl?: string | null;
+  resumeStatus?: ResumeAvailability;
   title: string | null;
   availability: string | null;
   location: string | null;
@@ -33,7 +36,7 @@ export type PublicTalentProfileData = {
   linkedin: string | null;
 };
 
-type TalentProfileUpdate = Omit<TalentProfileData, "education" | "bio" | "avatarUrl"> & {
+type TalentProfileUpdate = Omit<TalentProfileData, "education" | "bio" | "avatarUrl" | "resumeStatus"> & {
   education: string;
   bio: string;
 };

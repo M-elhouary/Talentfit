@@ -37,6 +37,8 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
   const [avatarVersion, setAvatarVersion] = useState(0);
   const avatarUrl = profile?.avatarUrl === undefined ? display?.photo : profile.avatarUrl;
   const photo = avatarUrl && avatarVersion ? `${avatarUrl}?v=${avatarVersion}` : avatarUrl;
+  const profileLoaded = profile !== null;
+  const resumeStatus = profile?.resumeStatus;
 
   useEffect(() => () => {
     const request = saveRequest.current;
@@ -58,6 +60,11 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
   }, [attempt, initialProfile, navigate]);
 
   useEffect(() => {
+    if (!profileLoaded) return;
+    if (resumeStatus !== undefined) {
+      setResume(resumeStatus === "available" ? "present" : "missing");
+      return;
+    }
     const controller = new AbortController();
     hasTalentResume(userId, controller.signal).then((present) => {
       if (!controller.signal.aborted) setResume(present ? "present" : "missing");
@@ -65,7 +72,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
       if (!controller.signal.aborted) setResume("error");
     });
     return () => controller.abort();
-  }, [userId]);
+  }, [userId, profileLoaded, resumeStatus, attempt]);
 
   function setEditMode(next: boolean) {
     setSaveError("");
@@ -91,7 +98,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     try {
       const savedProfile = await saveTalentProfile(details, signal);
       if (signal.aborted) return;
-      setProfile(savedProfile);
+      setProfile((current) => ({ ...savedProfile, resumeStatus: savedProfile.resumeStatus ?? current?.resumeStatus }));
       detailsSaved = true;
 
       for (const kind of ["avatar", "resume"] as const) {
@@ -163,6 +170,9 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
       onAvatarChange?.(avatarUrl ? `${avatarUrl}?v=${version}` : null);
     } else {
       setResume(file ? "present" : "missing");
+      setProfile((current) => current && current.resumeStatus !== undefined
+        ? { ...current, resumeStatus: file ? "available" : "missing" }
+        : current);
     }
     setPendingMedia((current) => ({ ...current, [kind]: undefined }));
     setMediaAction(null);

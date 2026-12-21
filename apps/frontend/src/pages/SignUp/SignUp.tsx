@@ -94,7 +94,7 @@ export default function SignUp() {
           <>
             <div>
               <h1 className="text-headline">Create an account</h1>
-              <p className="mt-2 text-sm leading-6 text-muted">Verify your email address to finish setting up your Talent account.</p>
+              <p className="mt-2 text-sm leading-6 text-muted">Verify your email address to finish setting up your account.</p>
             </div>
             <form
               onSubmit={handleSubmit}

@@ -98,8 +98,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
     }
   }
 
-  if ((isHome || routeAccess) && user?.role === "TALENT") return <Navigate to={talentRoutes.dashboard} replace />;
-  if (routeAccess === "guest" && user) return <Navigate to="/" replace />;
+  if ((isHome || routeAccess) && user) return <Navigate to={talentRoutes.dashboard} replace />;
 
   const content = checkingSession ? (
     <main className="mx-auto w-full max-w-lg px-6 py-12">

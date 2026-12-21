@@ -202,7 +202,7 @@ export default function MessageThread({ conversation, update, liveMessages, last
       </div>
       <form onSubmit={sendMessage} className="flex shrink-0 items-center gap-2 border-t border-line bg-panel p-3 sm:p-4">
         <input ref={composer} className={`${canvasField} min-h-11 min-w-0 grow rounded-lg`} aria-label="Write a message" placeholder="Write a message…" maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} disabled={!messages} readOnly={sending} />
-        <button type="submit" className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50" disabled={!draft.trim() || sending || !messages}><span className="hidden sm:inline">Send</span><Send size={15} aria-hidden="true" /></button>
+        <button type="submit" aria-label="Send message" className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50" disabled={!draft.trim() || sending || !messages}><span className="hidden sm:inline">Send</span><Send size={15} aria-hidden="true" /></button>
       </form>
     </>
   );

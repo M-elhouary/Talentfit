@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { requestErrorMessage } from "../services/apiClient";
 import { getSession, signOut } from "../services/authApi";
 
-type SessionState = { status: "loading" | "signed-out" } | { status: "ready"; email: string; id: string } | { status: "forbidden" } | { status: "error"; message: string };
+type SessionState = { status: "loading" | "signed-out" } | { status: "ready"; email: string; id: string } | { status: "error"; message: string };
 
 export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady: (userId: string) => void) {
   const [session, setSession] = useState<SessionState>({ status: "loading" });
@@ -17,10 +17,6 @@ export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady:
       if (controller.signal.aborted) return;
       if (!user) {
         setSession({ status: "signed-out" });
-        return;
-      }
-      if (user.role !== "TALENT") {
-        setSession({ status: "forbidden" });
         return;
       }
       onSessionReady(user.id);

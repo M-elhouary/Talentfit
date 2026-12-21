@@ -94,8 +94,8 @@ export default function TalentDashboard() {
       {state.status === "loading" && <DashboardLoading />}
       {state.status === "forbidden" && (
         <section className={styles.card}>
-          <h1 className="text-headline">Talent access required</h1>
-          <p className={styles.muted}>The dashboard is available to Talent accounts.</p>
+          <h1 className="text-headline">Access required</h1>
+          <p className={styles.muted}>Your account cannot access this dashboard.</p>
           <Link to="/" className={styles.secondaryAction}>Back to TalentFit</Link>
         </section>
       )}

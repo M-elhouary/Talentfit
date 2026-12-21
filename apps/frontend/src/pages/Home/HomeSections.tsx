@@ -177,7 +177,7 @@ export function FinalCallToAction() {
     <section aria-labelledby="cta-title" className={`${styles.section} ${styles.accentSurface} ${styles.fadeFromAlternate} ${styles.fadeToCanvas} flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between`}>
       <div data-home-reveal="pending" className={`${styles.scrollReveal} space-y-1.5`}>
         <h2 id="cta-title" className={styles.title}>Ready to take the next step?</h2>
-        <p className={styles.muted}>Create a free Talent account and start preparing for your next interview.</p>
+        <p className={styles.muted}>Create a free account and start preparing for your next interview.</p>
       </div>
       <Link to="/sign-up" data-home-reveal="pending" className={`${styles.action} ${styles.scrollReveal}`} style={{ animationDelay: "90ms" }}>
         Get Started <ArrowRight size={16} aria-hidden="true" />
