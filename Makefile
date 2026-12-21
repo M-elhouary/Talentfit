@@ -1,7 +1,7 @@
 PROJECT_NAME = talentfit
 COMPOSE = docker compose -p $(PROJECT_NAME) -f compose.prod.yaml \
 	-f infrastructure/monitoring/compose.monitoring.yml \
-	-f infrastructure/elk-stack/compose.elk.yml
+	-f infrastructure/elk-stack/compose.elk.yml 
 
 .PHONY: up elk-up net-create down ps logs clean re net v
 
@@ -16,7 +16,7 @@ net-create:
 elk-up: net-create
 	$(COMPOSE) up --wait --wait-timeout 180 elasticsearch
 	$(COMPOSE) run --rm --no-deps elasticsearch-setup
-	$(COMPOSE) up --wait --wait-timeout 120 kibana logstash
+	$(COMPOSE) up  --wait --wait-timeout 120 kibana logstash
 	$(COMPOSE) run --rm --no-deps kibana-setup
 
 down:
