@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { requestErrorMessage } from "../services/apiClient";
 import { getSession, signOut } from "../services/authApi";
 
@@ -57,9 +57,9 @@ export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady:
   }, [refreshAccountOnFocus, userId]);
 
   // Marks the client session as signed out.
-  function closeSession() {
+  const closeSession = useCallback(() => {
     setSession({ status: "signed-out" });
-  }
+  }, []);
 
   // Ends the backend session and updates the client state.
   async function handleSignOut() {
