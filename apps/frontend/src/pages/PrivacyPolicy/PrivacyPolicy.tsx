@@ -29,7 +29,7 @@ export default function PrivacyPolicy() {
         <p>Account, profile, learning, and messaging records are stored in PostgreSQL and accessed through Prisma. Uploaded avatars and resumes are stored as files in the server’s media storage. Redis is used for authentication rate limiting and temporary Google sign-in verification data.</p>
       </LegalSection>
       <LegalSection title="Who can see your data">
-        <p>Other signed-in Talents can see profile details such as your name, skills, avatar, and shared links. Your account email and learning records are outside those public profile fields. Your resume can be downloaded by you, accepted Talent friends, and authenticated administrators.</p>
+        <p>Other signed-in users can see profile details such as your name, skills, avatar, and shared links. Your account email and learning records are outside those public profile fields. Your resume can be downloaded by you and accepted friends.</p>
         <p>The messaging routes allow access to a conversation’s participants while they are accepted friends. The people you message receive and can read the content you send them.</p>
       </LegalSection>
       <LegalSection title="Email and AI services">
@@ -41,7 +41,7 @@ export default function PrivacyPolicy() {
         <p>Your Google password is entered on Google's sign-in page. TalentFit verifies the identity token received from Google and creates its own session. Google access and refresh tokens are not stored in TalentFit's account records. Google processes the authentication request under its own privacy policy.</p>
       </LegalSection>
       <LegalSection title="Security">
-        <p>TalentFit stores salted password hashes for accounts with passwords, along with hashed session tokens. The API checks account roles and conversation membership, limits authentication attempts, and validates avatar and resume uploads. Treat links in your profile and information you share with others as visible to the people authorized to access them.</p>
+        <p>TalentFit stores salted password hashes for accounts with passwords, along with hashed session tokens. The API checks session validity and conversation membership, limits authentication attempts, and validates avatar and resume uploads. Treat links in your profile and information you share with others as visible to the people authorized to access them.</p>
       </LegalSection>
       <LegalSection title="Retention and deletion">
         <p>Sessions expire, and you can end your current session by signing out. You can replace or remove your avatar and resume from your profile. A file someone already downloaded is outside TalentFit’s media storage.</p>

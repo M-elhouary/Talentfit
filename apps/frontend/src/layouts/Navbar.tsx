@@ -80,7 +80,7 @@ export default function Navbar({ email, avatarUrl, pathname, onSignOut, signingO
     <header className={stickyNavbar}>
       <div className={`${navbarFrame} flex-wrap max-sm:px-3 sm:flex-nowrap`}>
         <BrandLink href={talentRoutes.dashboard} label="TalentFit dashboard" />
-        <nav aria-label="Talent navigation" className="ml-auto flex items-center justify-end gap-1 text-sm font-medium sm:gap-2">
+        <nav aria-label="Main navigation" className="ml-auto flex items-center justify-end gap-1 text-sm font-medium sm:gap-2">
           <Link to={talentRoutes.messages} aria-current={activeMessages ? "page" : undefined}
             aria-label={unreadMessages ? `Messages, ${unreadMessages} unread ${unreadMessages === 1 ? "conversation" : "conversations"}` : "Messages"}
             className={`${navLink} ${activeMessages ? navbarCurrent : idleLink}`}>

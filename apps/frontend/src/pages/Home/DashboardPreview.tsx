@@ -23,7 +23,7 @@ export default function DashboardPreview() {
       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-inset px-4 py-3 sm:px-5">
         <span className="flex items-center gap-2 font-mono text-xs font-medium">
           <span className="size-2 rounded-full bg-success" aria-hidden="true" />
-          Talent Dashboard
+          Dashboard
           <span className={styles.previewMeta}>(Illustrative preview)</span>
         </span>
       </figcaption>

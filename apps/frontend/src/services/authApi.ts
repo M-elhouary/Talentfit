@@ -3,7 +3,6 @@ import { ApiRequestError, apiBasePath, apiRequest, jsonPost, readJson } from "./
 export type AuthUser = {
   id: string;
   email: string;
-  role: "TALENT" | "ADMIN";
 };
 
 type SignInDetails = { email: string; password: string };
@@ -56,10 +55,10 @@ export async function resetPassword(token: string, newPassword: string): Promise
   }
 }
 
-export async function getSession(signal: AbortSignal) {
+export async function getSession(signal: AbortSignal): Promise<AuthUser | null> {
   try {
     const response = await authRequest("/session", { cache: "no-store", signal });
-    const { user } = await readJson<{ user: AuthUser }>(response);
+    const { user } = await readJson<{ user: AuthUser | null }>(response);
     return user;
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 401) return null;

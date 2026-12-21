@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { BrandLink } from "../assets/components/BrandLink";
 import type { Theme } from "../assets/components/ThemeButton";
 import { navbarFrame, secondaryButton, stickyNavbar } from "../assets/components/ui";
@@ -87,12 +87,6 @@ export default function TalentLayout({ theme, onThemeChange }: { theme: Theme; o
 
       <div className={viewportLayout ? "flex min-h-0 flex-1 flex-col" : "grow"}>
         {session.status === "loading" && <main className={`${talentFrame} py-8`}><p role="status" className="text-muted">Loading…</p></main>}
-        {session.status === "forbidden" && (
-          <main className={`${talentFrame} space-y-4 py-8`}>
-            <h1 className="text-headline">Talent access required</h1>
-            <Link to="/" className={secondaryButton}>Back to TalentFit</Link>
-          </main>
-        )}
         {session.status === "error" && (
           <main className={`${talentFrame} space-y-4 py-8`}>
             <h1 className="text-headline">Could not load your session</h1>

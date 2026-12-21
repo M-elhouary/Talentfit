@@ -31,11 +31,11 @@ export default function SignIn() {
     setSubmitting(true);
 
     try {
-      const user = await signIn({
+      await signIn({
         email: String(values.get("email")).trim(),
         password: String(values.get("password")),
       });
-      navigate(user.role === "TALENT" ? talentRoutes.dashboard : "/", { replace: true });
+      navigate(talentRoutes.dashboard, { replace: true });
     } catch (requestError) {
       setError(requestErrorMessage(requestError));
     } finally {
