@@ -9,7 +9,6 @@ export type TalentProfileUpdateData = {
   skills: string[];
   education: string | null;
   bio: string | null;
-  isComplete: boolean;
   professionalTitle?: string | null;
   location?: string | null;
   experience?: string | null;
@@ -35,7 +34,6 @@ export async function updateTalentProfileByUserId(userId: string, profile: Talen
       skills: profile.skills,
       education: profile.education,
       bio: profile.bio,
-      isComplete: profile.isComplete,
       ...(profile.professionalTitle !== undefined ? { professionalTitle: profile.professionalTitle } : {}),
       ...(profile.location !== undefined ? { location: profile.location } : {}),
       ...(profile.experience !== undefined ? { experience: profile.experience } : {}),
