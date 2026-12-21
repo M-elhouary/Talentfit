@@ -248,14 +248,35 @@ def test_ask_marks_missing_context_as_ungrounded(
     assert response.json()["sources"] == []
 
 
-def test_ask_rejects_blank_question() -> None:
+def test_ask_leaves_blank_question_validation_to_gateway(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    received: dict[str, str] = {}
+
+    async def fake_answer_question(
+        role: str,
+        topic: str,
+        question: str,
+        *_: object,
+    ) -> RagAnswer:
+        received.update(role=role, topic=topic, question=question)
+        return RagAnswer(answer=None, chunks=[])
+
+    monkeypatch.setattr(main, "answer_question", fake_answer_question)
+    monkeypatch.setattr(main, "settings", settings())
+
     with TestClient(main.app) as client:
         response = client.post(
             "/v1/ask",
             json={"role": "junior-devops", "topic": "linux", "question": "   "},
         )
 
-    assert response.status_code == 422
+    assert response.status_code == 200
+    assert received == {
+        "role": "junior-devops",
+        "topic": "linux",
+        "question": "   ",
+    }
 
 
 @pytest.mark.anyio
