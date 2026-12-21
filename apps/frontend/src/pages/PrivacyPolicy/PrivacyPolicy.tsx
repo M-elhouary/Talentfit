@@ -1,5 +1,6 @@
 import LegalDocument, { LegalSection } from "../../assets/components/LegalDocument";
 
+// Displays the platform's privacy policy.
 export default function PrivacyPolicy() {
   return (
     <LegalDocument

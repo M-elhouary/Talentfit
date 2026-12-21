@@ -8,6 +8,7 @@ import { getInterviewTopics } from "../../services/interviewApi";
 import { getInterviewCatalog, interviewRoleId, interviewTopicId } from "../InterviewPreparation/interviewTopics";
 import { trainingStyles as styles } from "./trainingStyles";
 
+// Displays topics for the current role and links to their training pages.
 export default function RoleTopicNavigation({ roleId, roleName, topicId, currentReviewed }: {
   roleId: string;
   roleName: string;

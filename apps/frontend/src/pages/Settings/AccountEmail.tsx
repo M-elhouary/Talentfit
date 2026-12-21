@@ -12,9 +12,11 @@ type EmailChange =
   | { status: "error"; message: string }
   | { status: "sent"; email: string };
 
+// Displays the current email and the email change form.
 export default function AccountEmail({ email, signingOut }: { email: string; signingOut: boolean }) {
   const [emailChange, setEmailChange] = useState<EmailChange>({ status: "idle" });
 
+  // Requests verification of a new email address.
   async function handleEmailChange(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (emailChange.status === "sending" || signingOut) return;

@@ -20,6 +20,7 @@ type Props = {
   onMediaChange: (kind: ProfileMediaKind, file: File | null | undefined) => void;
 };
 
+// Displays a selected file or pending removal with an undo action.
 function PendingFileChange({ file, label, onUndo }: { file: File | null; label: string; onUndo: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -29,6 +30,7 @@ function PendingFileChange({ file, label, onUndo }: { file: File | null; label: 
   );
 }
 
+// Displays a file picker and passes the chosen file to the parent.
 function ChooseFile({ label, accept, hintId, disabled, onSelect }: {
   label: string;
   accept: string;
@@ -54,12 +56,14 @@ function ChooseFile({ label, accept, hintId, disabled, onSelect }: {
   );
 }
 
+// Prevents Enter in a text input from submitting the profile form.
 function preventEnterSubmit(event: KeyboardEvent<HTMLFormElement>) {
   if (event.key === "Enter" && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement) {
     event.preventDefault();
   }
 }
 
+// Displays the editable profile fields and media controls.
 export default function ProfileEditor({ profile, photo, resume, pendingMedia, saving, resumeActions, onSave, onMediaChange }: Props) {
   return (
     <form id="talent-profile-form" onSubmit={onSave} onKeyDown={preventEnterSubmit} className={styles.overviewGrid}>

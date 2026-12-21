@@ -41,21 +41,25 @@ type TalentProfileUpdate = Omit<TalentProfileData, "education" | "bio" | "avatar
   bio: string;
 };
 
+// Loads the signed-in user's profile.
 export async function getTalentProfile(signal: AbortSignal) {
   return readJson<TalentProfileData>(await apiRequest("/talent/profile", { signal, cache: "no-store" }));
 }
 
+// Loads another user's public profile.
 export async function getPublicTalentProfile(userId: string, signal: AbortSignal) {
   const response = await apiRequest(`/talent/profiles/${encodeURIComponent(userId)}`, { signal, cache: "no-store" });
   return readJson<PublicTalentProfileData>(response);
 }
 
+// Saves updated profile details through the API.
 export async function saveTalentProfile(profile: TalentProfileUpdate, signal?: AbortSignal) {
   return readJson<TalentProfileData>(await apiRequest("/talent/profile", { ...jsonPost(profile), method: "PUT", signal }));
 }
 
 export type ProfileMediaKind = "avatar" | "resume";
 
+// Uploads an avatar or PDF with progress updates and cancellation.
 export function uploadTalentProfileMedia(kind: ProfileMediaKind, file: File, { signal, onProgress }: {
   signal: AbortSignal;
   onProgress: (progress: number | null | "confirming") => void;
@@ -70,6 +74,7 @@ export function uploadTalentProfileMedia(kind: ProfileMediaKind, file: File, { s
     }
 
     const request = new XMLHttpRequest();
+    // Cancels the active file upload request.
     const abort = () => request.abort();
     request.upload.onprogress = ({ lengthComputable, loaded, total }) => {
       onProgress(lengthComputable && total > 0 ? Math.floor(100 * loaded / total) : null);
@@ -97,23 +102,28 @@ export function uploadTalentProfileMedia(kind: ProfileMediaKind, file: File, { s
   });
 }
 
+// Removes the selected profile file through the API.
 export async function deleteTalentProfileMedia(kind: ProfileMediaKind, signal: AbortSignal) {
   await apiRequest(`/talent/profile/${kind}`, { method: "DELETE", signal });
 }
 
+// Builds the API path for a user's PDF resume.
 function talentResumePath(userId: string) {
   return `/talent/profiles/${encodeURIComponent(userId)}/resume`;
 }
 
+// Builds the authenticated resume download URL.
 export function talentResumeUrl(userId: string) {
   return apiBasePath + talentResumePath(userId);
 }
 
+// Downloads a resume as a Blob for preview.
 export async function getTalentResume(userId: string, signal: AbortSignal) {
   const response = await apiRequest(talentResumePath(userId), { cache: "no-store", signal });
   return response.blob();
 }
 
+// Checks resume availability using the legacy HEAD request.
 export async function hasTalentResume(userId: string, signal: AbortSignal) {
   try {
     await apiRequest(talentResumePath(userId), { method: "HEAD", cache: "no-store", signal });

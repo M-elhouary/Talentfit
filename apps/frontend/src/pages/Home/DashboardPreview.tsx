@@ -9,6 +9,7 @@ const previewTopics = [
 const reviewedCount = previewTopics.filter(({ reviewed }) => reviewed).length;
 const reviewProgress = Math.round(reviewedCount / previewTopics.length * 100);
 
+// Displays an illustrative progress bar for the home page preview.
 function PreviewProgress({ value, success = false }: { value: number; success?: boolean }) {
   return (
     <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-track">
@@ -17,6 +18,7 @@ function PreviewProgress({ value, success = false }: { value: number; success?: 
   );
 }
 
+// Shows an example of the dashboard on the home page.
 export default function DashboardPreview() {
   return (
     <figure className={`${styles.outlinedPanel} min-w-0 overflow-hidden motion-safe:animate-home-reveal motion-safe:[animation-delay:620ms]`}>

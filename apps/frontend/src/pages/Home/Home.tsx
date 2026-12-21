@@ -2,6 +2,7 @@ import { Features, FinalCallToAction, Hero, HowItWorks, MeetTheTeam } from "./Ho
 import FutureLabs from "./FutureLabs";
 import { homeStyles } from "./homeStyles";
 
+// Displays the public landing page sections.
 export default function Home() {
   return (
     <main className={`grow ${homeStyles.theme}`}>

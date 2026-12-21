@@ -7,6 +7,7 @@ import { talentRoutes } from "../../layouts/talentNavigation";
 import { requestErrorMessage } from "../../services/apiClient";
 import { confirmEmailChange, verifyEmail } from "../../services/authApi";
 
+// Removes the verification token and purpose from the browser URL.
 function clearVerificationLink(changingEmail: boolean) {
   const url = new URL(window.location.href);
   url.searchParams.delete("token");
@@ -14,6 +15,7 @@ function clearVerificationLink(changingEmail: boolean) {
   window.history.replaceState(window.history.state, "", url);
 }
 
+// Displays email verification and email change confirmation.
 export default function VerifyEmail() {
   const [params] = useState(() => new URLSearchParams(window.location.search));
   const token = params.get("token") ?? "";
@@ -22,6 +24,7 @@ export default function VerifyEmail() {
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState("");
 
+  // Verifies the email token and displays the result.
   async function handleVerify() {
     if (!token || submitting) return;
     setError("");

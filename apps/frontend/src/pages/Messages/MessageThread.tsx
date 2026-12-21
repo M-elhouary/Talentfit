@@ -8,12 +8,14 @@ import { talentMessaging, type ChatMessage as Message, type Conversation } from 
 import { displayTime, ParticipantAvatar } from "./messageDisplay";
 import { messageStyles as styles } from "./messageStyles";
 
+// Combines messages by ID and sorts them by time.
 function mergeMessages(previous: Message[], incoming: Message[]) {
   const messages = new Map(previous.map((message) => [message.id, message]));
   for (const message of incoming) messages.set(message.id, message);
   return [...messages.values()].sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
 }
 
+// Displays message history, live updates and the message composer.
 export default function MessageThread({ conversation, update, liveMessages, lastReadAt, onSent, onRead, onPeerRead, onBack, autoFocusComposer }: {
   conversation: Conversation;
   update: number;
@@ -51,6 +53,7 @@ export default function MessageThread({ conversation, update, liveMessages, last
   const latestMessageId = messages?.at(-1)?.id;
 
   useEffect(() => {
+    // Adds an incoming live message to the current conversation.
     const receive = (event: Event) => {
       const message = (event as CustomEvent<Message>).detail;
       setMessages((previous) => mergeMessages(previous ?? [], [message]));
@@ -90,6 +93,7 @@ export default function MessageThread({ conversation, update, liveMessages, last
     if (!latestIncomingId || !conversation.unread) return;
     let cancelled = false;
     let marking = false;
+    // Marks a visible conversation as read through the API.
     async function markVisibleThreadRead() {
       if (marking || document.visibilityState !== "visible") return;
       marking = true;
@@ -112,6 +116,7 @@ export default function MessageThread({ conversation, update, liveMessages, last
     if (history.current) history.current.scrollTop = history.current.scrollHeight;
   }, [latestMessageId]);
 
+  // Loads older messages using the previous page cursor.
   async function loadOlder() {
     if (!nextCursor || olderRequest.current) return;
     const controller = new AbortController();
@@ -132,6 +137,7 @@ export default function MessageThread({ conversation, update, liveMessages, last
     }
   }
 
+  // Sends the draft message and updates the conversation.
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.trim() || sending || !messages) return;
@@ -150,6 +156,7 @@ export default function MessageThread({ conversation, update, liveMessages, last
     }
   }
 
+  // Retries loading the message history.
   function retryHistory() {
     setError("");
     setAttempt((value) => value + 1);

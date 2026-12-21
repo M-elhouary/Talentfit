@@ -2,6 +2,7 @@ import type { InterviewRole } from "../../services/interviewApi";
 import { getRoleStats, interviewTopicId } from "../InterviewPreparation/interviewTopics";
 import { talentRoutes } from "../../layouts/talentNavigation";
 
+// Calculates total, reviewed and remaining topics for a role or all roles.
 export function getPreparationStats(roles: InterviewRole[], understoodTopics: string[], selectedRoleId: string) {
   const selectedRole = roles.find(({ id }) => id === selectedRoleId);
   const selectedRoles = selectedRole ? [selectedRole] : roles;
@@ -25,6 +26,7 @@ export function getPreparationStats(roles: InterviewRole[], understoodTopics: st
   };
 }
 
+// Builds the preparation URL for the selected role.
 export function getPreparationPath(roleId: string) {
   return roleId ? `${talentRoutes.interview}?role=${encodeURIComponent(roleId)}` : talentRoutes.interview;
 }

@@ -22,6 +22,7 @@ const publicPages = {
   "/terms": TermsOfService,
 } as const;
 
+// Chooses the correct page and layout based on the current URL.
 export default function App() {
   const location = useLocation();
   const { theme, setTheme, toggleTheme } = useTheme();

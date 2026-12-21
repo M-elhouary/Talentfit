@@ -10,6 +10,7 @@ const bubble = styles.bubble;
 const avatarStyle = "grid size-8 shrink-0 place-items-center rounded-full";
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
+// Displays a user or Atlas message with formatted content and sources.
 export default function TrainingMessageBubble({ message, avatar }: { message: TrainingMessage; avatar?: string | null }) {
   const fromTalent = message.author === "talent";
   return (
@@ -47,6 +48,7 @@ export default function TrainingMessageBubble({ message, avatar }: { message: Tr
         }) : (
           <div className={styles.markdown}>
             <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]} components={{
+              // Wraps a Markdown table in a keyboard-accessible scrollable area.
               table: ({ children }) => (
                 <div className={styles.tableWrap} role="region" aria-label="Scrollable table" tabIndex={0}>
                   <table className={styles.markdownTable}>{children}</table>

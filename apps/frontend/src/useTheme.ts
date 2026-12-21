@@ -3,6 +3,7 @@ import type { Theme } from "./assets/components/ThemeButton";
 
 const themeStorageKey = "talentfit-theme";
 
+// Reads the saved theme from browser storage.
 function readSavedTheme(): Theme {
   try {
     const savedTheme = localStorage.getItem(themeStorageKey);
@@ -17,12 +18,14 @@ function readSavedTheme(): Theme {
   return "light";
 }
 
+// Manages the theme preference and applies it to the page.
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(readSavedTheme);
 
   useEffect(() => {
     const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 
+    // Applies the dark class based on the selected or system theme.
     function applyTheme() {
       const useDarkTheme = theme === "dark" || (theme === "system" && systemTheme.matches);
       document.documentElement.classList.toggle("dark", useDarkTheme);
@@ -40,6 +43,7 @@ export function useTheme() {
     return () => systemTheme.removeEventListener("change", applyTheme);
   }, [theme]);
 
+  // Switches between the currently displayed light and dark themes.
   function toggleTheme() {
     const isDark = document.documentElement.classList.contains("dark");
     setTheme(isDark ? "light" : "dark");

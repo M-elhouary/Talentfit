@@ -12,6 +12,7 @@ import { getInterviewCatalog, getRoleStats, interviewRoleId, interviewTopicId } 
 const roleIcons = { devops: Server, backend: Database, frontend: PanelsTopLeft, "rh-interview": UsersRound };
 const workflowSteps = ["1. Choose Topic", "2. Learn with Atlas", "3. Practice & Feedback", "4. Track Progress"];
 
+// Displays learning roles and lets the user select one.
 function RoleSelector({ roles, selectedRole, understoodTopics, onSelect }: {
   roles: InterviewRole[];
   selectedRole: string | null;
@@ -48,6 +49,7 @@ type Props = {
   initialRole: string | null;
 };
 
+// Displays learning roles, topics and saved review progress.
 export default function InterviewPreparation({ initialRole }: Props) {
   const navigate = useNavigate();
   const [serverRoles, setServerRoles] = useState<InterviewRole[] | null>(null);
@@ -76,10 +78,12 @@ export default function InterviewPreparation({ initialRole }: Props) {
     return () => controller.abort();
   }, [initialRole, retry, navigate]);
 
+  // Checks if a topic is already marked as reviewed.
   function isReviewed(id: string) {
     return serverReviews.some((review) => interviewTopicId(review) === interviewTopicId(id));
   }
 
+  // Changes a topic's reviewed status and saves it through the API.
   async function toggleReviewed(id: string) {
     if (savingTopic) return;
     setSavingTopic(id);
@@ -103,10 +107,12 @@ export default function InterviewPreparation({ initialRole }: Props) {
   const topics = selectedRole?.topics ?? [];
   const stats = selectedRole ? getRoleStats(selectedRole, serverReviews) : null;
 
+  // Selects a learning role or clears the current selection.
   function chooseRole(id: string) {
     setRole(id === role ? null : id);
   }
 
+  // Retries loading the interview topic catalog.
   function retryTopics() {
     setLoadError("");
     setRetry((value) => value + 1);

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { acceptTalentFriendRequest, dismissTalentFriendRequest, getTalentFriendRequests, type TalentFriendRequest } from "../services/friendsApi";
 import { requestErrorMessage } from "../services/apiClient";
 
+// Loads friend requests and manages their actions in the navbar.
 export function useNavbarRequests(friendshipVersion: number, onFriendshipChange: () => void) {
   const [requests, setRequests] = useState<TalentFriendRequest[] | null>(null);
   const [refresh, setRefresh] = useState(0);
@@ -10,11 +11,13 @@ export function useNavbarRequests(friendshipVersion: number, onFriendshipChange:
   const [requestActionError, setRequestActionError] = useState("");
   const [requestNotice, setRequestNotice] = useState("");
 
+  // Triggers another request for incoming invitations.
   function refreshRequests() {
     setRefresh((value) => value + 1);
   }
 
   useEffect(() => {
+    // Refreshes friendship data while the page is visible.
     function refreshVisibleRequests() {
       if (document.visibilityState !== "visible") return;
       onFriendshipChange();
@@ -42,6 +45,7 @@ export function useNavbarRequests(friendshipVersion: number, onFriendshipChange:
     return () => controller.abort();
   }, [refresh, pendingRequestId, friendshipVersion]);
 
+  // Accepts or declines an incoming friend request.
   async function respondToRequest(requestId: string, accept: boolean) {
     if (pendingRequestId) return;
     setRequestActionError("");

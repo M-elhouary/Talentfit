@@ -32,6 +32,7 @@ const hrPrompts = [
   "Review and give feedback on my answer",
 ];
 
+// Generates a unique identifier for a training question.
 function messageId() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -41,6 +42,7 @@ function messageId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+// Finds a topic in the local catalog when the server is unavailable.
 function getLocalTopic(topicId: string, role: string | null) {
   const roleId = interviewRoleId(role);
   for (const entry of localInterviewRoles) {
@@ -52,6 +54,7 @@ function getLocalTopic(topicId: string, role: string | null) {
   return null;
 }
 
+// Displays Atlas training, topic navigation and review controls.
 export default function TopicTraining({ topicId, role, avatar, localReviewed, onLocalReview }: Props) {
   const navigate = useNavigate();
   const [training, setTraining] = useState<Training | null>(null);
@@ -69,6 +72,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
 
   useEffect(() => {
     const controller = new AbortController();
+    // Loads training data and retries with the current topic identifier if needed.
     async function loadTraining() {
       const roleId = interviewRoleId(role);
       try {
@@ -102,6 +106,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   }, [training?.messages, sending, sendError]);
 
+  // Sends a question to Atlas and displays the user's message and reply.
   async function sendMessage(text: string) {
     const question = text.trim();
     if (!question || !training || sendingNow.current) return;
@@ -128,6 +133,7 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
     }
   }
 
+  // Changes the review status on the server or in local storage.
   async function toggleUnderstood() {
     if (!topic || saving) return;
     setSaving(true);
@@ -147,17 +153,20 @@ export default function TopicTraining({ topicId, role, avatar, localReviewed, on
     }
   }
 
+  // Retries loading the training page.
   function retryTraining() {
     setLoadError("");
     setRetry((value) => value + 1);
   }
 
+  // Submits a question with Enter and allows Shift+Enter for a new line.
   function handleComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
     event.currentTarget.form?.requestSubmit();
   }
 
+  // Prevents page reload and sends the current draft question.
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void sendMessage(draft);

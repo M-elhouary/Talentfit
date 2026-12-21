@@ -19,6 +19,7 @@ const sidebarTabs = [
   { id: "requests", label: "Requests", Icon: UserPlus },
 ] as const;
 
+// Displays the inbox, friends and selected conversation.
 export default function Messages({ chat, friendshipVersion = 0, onFriendshipChange }: {
   chat: ChatConnection;
   friendshipVersion?: number;
@@ -47,6 +48,7 @@ export default function Messages({ chat, friendshipVersion = 0, onFriendshipChan
     .filter(({ id, avatar }) => avatar === undefined && !(id in participantAvatars))
     .map(({ id }) => id))].sort().join(",");
 
+  // Fills in a participant's avatar from cached profile data.
   function participantWithAvatar(person: Participant): Participant {
     return { ...person, avatar: person.avatar === undefined ? participantAvatars[person.id] : person.avatar };
   }
@@ -69,6 +71,7 @@ export default function Messages({ chat, friendshipVersion = 0, onFriendshipChan
     if (!missingAvatarIds) return;
     const controller = new AbortController();
 
+    // Loads missing participant avatars from public profiles.
     async function loadAvatars() {
       const entries = await Promise.allSettled(missingAvatarIds.split(",").map(async (id) => {
         const profile = await getPublicTalentProfile(id, controller.signal);
@@ -85,11 +88,13 @@ export default function Messages({ chat, friendshipVersion = 0, onFriendshipChan
     return () => controller.abort();
   }, [missingAvatarIds, friendshipVersion]);
 
+  // Keeps the latest read-receipt timestamp for a conversation.
   const updateReadTime = useCallback((id: string, readAt: string | null) => {
     if (!readAt) return;
     setReadTimes((times) => readAt > (times[id] ?? "") ? { ...times, [id]: readAt } : times);
   }, []);
 
+  // Updates the conversation preview when a newer message arrives.
   const updatePreview = useCallback((id: string, message: Message) => {
     setConversations((items) => {
       const conversation = items?.find((item) => item.id === id);
@@ -102,6 +107,7 @@ export default function Messages({ chat, friendshipVersion = 0, onFriendshipChan
   useEffect(() => {
     const controller = new AbortController();
     setLoadingList(true);
+    // Loads the conversation list from the API across pages.
     async function loadConversations() {
       try {
         const items = new Map<string, Conversation>();
@@ -136,6 +142,7 @@ export default function Messages({ chat, friendshipVersion = 0, onFriendshipChan
   }, [attempt, friendshipVersion, pagesToLoad, requestedId, connectionVersion, pollVersion]);
 
   useEffect(() => {
+    // Handles live chat events and updates the inbox or thread.
     const receive = (event: Event) => {
       const chatEvent = (event as CustomEvent<ChatEvent>).detail;
       if (chatEvent.type === "read") {
@@ -157,20 +164,24 @@ export default function Messages({ chat, friendshipVersion = 0, onFriendshipChan
     return () => window.clearInterval(interval);
   }, [connected]);
 
+  // Clears the unread indicator for a conversation.
   const markConversationRead = useCallback((id: string) => {
     setConversations((items) => items?.map((item) => item.id === id ? { ...item, unread: false } : item) ?? null);
     updateUnread(id, false);
   }, [updateUnread]);
 
+  // Retries loading the conversation list.
   function retryConversations() {
     setListError("");
     setAttempt((value) => value + 1);
   }
 
+  // Opens the selected conversation using the URL.
   function selectConversation(id: string) {
     setParams({ conversation: id });
   }
 
+  // Opens an existing conversation or creates a new one.
   async function startConversation(id: string) {
     if (starting) return;
     setStarting(true);
@@ -189,6 +200,7 @@ export default function Messages({ chat, friendshipVersion = 0, onFriendshipChan
     }
   }
 
+  // Clears the active conversation and returns to the inbox.
   function returnToInbox() {
     setParams((current) => {
       const next = new URLSearchParams(current);
@@ -199,6 +211,7 @@ export default function Messages({ chat, friendshipVersion = 0, onFriendshipChan
     setSidebar("conversations");
   }
 
+  // Displays the conversation list, loading state or error state.
   function renderConversations() {
     if (listError) {
       return (

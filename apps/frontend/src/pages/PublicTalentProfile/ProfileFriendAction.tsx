@@ -14,6 +14,7 @@ type FriendState =
 
 
 
+// Displays friendship actions and the message button for a profile.
 export default function ProfileFriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
   talentId: string;
   friendshipVersion: number;
@@ -47,11 +48,13 @@ export default function ProfileFriendAction({ talentId, friendshipVersion, onFri
     return () => controller.abort();
   }, [talentId, attempt, friendshipVersion, submitting]);
 
+  // Retries checking the friendship status.
   function reload() {
     setConnection({ status: "loading" });
     setAttempt((value) => value + 1);
   }
 
+  // Sends, accepts, declines, cancels or removes a friendship.
   async function updateRequest(response?: "accept" | "decline") {
     if (submitting) return;
     setActionError("");
@@ -99,6 +102,7 @@ export default function ProfileFriendAction({ talentId, friendshipVersion, onFri
   const navigate = useNavigate();
   const [openingChat, setOpeningChat] = useState(false);
 
+  // Starts a conversation with the viewed user and opens the inbox.
   async function openConversation() {
     if(openingChat) return;
 

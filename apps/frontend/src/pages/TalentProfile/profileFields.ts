@@ -19,11 +19,13 @@ export const mediaFormats = {
   resume: { label: "Resume", allowed: "PDF", extensions: { "application/pdf": [".pdf"] } },
 };
 
+// Builds the file picker's accepted MIME types and extensions.
 export function mediaAccept(kind: ProfileMediaKind) {
   const extensions = mediaFormats[kind].extensions;
   return [...Object.keys(extensions), ...Object.values(extensions).flat()].join(",");
 }
 
+// Checks file size, MIME type and extension before upload.
 export function validateMedia(kind: ProfileMediaKind, file: File) {
   if (file.size === 0) return "The selected file is empty.";
   if (file.size > maxFileBytes) return "File must be no larger than 5 MB.";
@@ -39,8 +41,10 @@ export function validateMedia(kind: ProfileMediaKind, file: File) {
 export type PendingMedia = Partial<Record<ProfileMediaKind, File | null>>;
 export type ResumeStatus = "loading" | "present" | "missing" | "error";
 
+// Reads and normalizes the profile form into an API payload.
 export function readProfileForm(form: HTMLFormElement) {
   const fields = new FormData(form);
+  // Reads and trims one text field from the profile form.
   const text = (name: string) => String(fields.get(name) ?? "").trim();
   const skills = text("skills").split(",").map((skill) => skill.trim()).filter(Boolean);
 

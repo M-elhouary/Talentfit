@@ -10,6 +10,7 @@ type SignUpTermsProps = {
   onInvalid?: () => void;
 };
 
+// Displays the legal consent checkbox and document links.
 export default function SignUpTerms({ id = "sign-up-terms", accepted, showError = false, onAcceptChange, onInvalid }: SignUpTermsProps) {
   return (
     <div>

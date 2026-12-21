@@ -15,6 +15,7 @@ type MediaAction = { kind: ProfileMediaKind } & (
   { status: "uploading"; percent: number | null } | { status: "confirming" | "deleting" }
 );
 
+// Loads, edits and saves the signed-in user's profile and media.
 export default function TalentProfile({ userId, initialProfile, display, onAvatarChange }: {
   userId: string;
   initialProfile?: TalentProfileData;
@@ -74,6 +75,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     return () => controller.abort();
   }, [userId, profileLoaded, resumeStatus, attempt]);
 
+  // Enters or leaves profile editing and clears pending changes.
   function setEditMode(next: boolean) {
     setSaveError("");
     setSaveNotice("");
@@ -81,6 +83,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     setEditing(next);
   }
 
+  // Validates and saves profile details followed by pending media changes.
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile || !editing || saveRequest.current) return;
@@ -136,6 +139,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     }
   }
 
+  // Validates a selected file or schedules its removal for the next save.
   function stageMedia(kind: ProfileMediaKind, file: File | null | undefined) {
     if (saveRequest.current) return;
     const label = mediaFormats[kind].label;
@@ -146,6 +150,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     if (!validationError) setPendingMedia((current) => ({ ...current, [kind]: file }));
   }
 
+  // Uploads or removes a file and updates the displayed profile state.
   async function saveMedia(kind: ProfileMediaKind, file: File | null, signal: AbortSignal) {
     signal.throwIfAborted();
     let avatarUrl: string | null = null;
@@ -153,6 +158,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
       setMediaAction({ kind, status: "uploading", percent: null });
       avatarUrl = await uploadTalentProfileMedia(kind, file, {
         signal,
+        // Updates the upload progress or server confirmation state.
         onProgress: (progress) => setMediaAction(progress === "confirming"
           ? { kind, status: "confirming" }
           : { kind, status: "uploading", percent: progress }),
@@ -178,6 +184,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     setMediaAction(null);
   }
 
+  // Retries loading the signed-in user's profile.
   function retryProfile() {
     setLoadError("");
     setAttempt((value) => value + 1);
@@ -192,6 +199,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     </a>
   </>;
 
+  // Displays the profile editor, overview or loading and error states.
   function renderProfileBody() {
     if (loadError) {
       return (

@@ -5,6 +5,7 @@ export const availabilityOptions: Record<ProfileAvailability, string> = {
   interviewing: "Interviewing",
 };
 
+// Returns a supported availability value or an empty filter.
 export function parseAvailability(value: string | null): ProfileAvailability | "" {
   return value === "open" || value === "interviewing" ? value : "";
 }

@@ -15,6 +15,7 @@ type ProfileState =
   | { status: "error"; message: string }
   | { status: "ready"; profile: PublicTalentProfileData };
 
+// Checks that a social link uses HTTPS and the expected domain.
 function socialLink(url: string | null | undefined, domain: string) {
   if (!url) return undefined;
   try {
@@ -25,6 +26,7 @@ function socialLink(url: string | null | undefined, domain: string) {
   }
 }
 
+// Loads and displays another user's public profile.
 export default function PublicTalentProfile({ talentId, canAddFriend, friendshipVersion, onFriendshipChange, onBack }: {
   talentId: string;
   canAddFriend: boolean;
@@ -55,6 +57,7 @@ export default function PublicTalentProfile({ talentId, canAddFriend, friendship
     return () => controller.abort();
   }, [talentId, attempt]);
 
+  // Retries loading the viewed user's profile.
   function retryProfile() {
     setState({ status: "loading" });
     setAttempt((value) => value + 1);

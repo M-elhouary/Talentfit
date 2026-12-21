@@ -9,6 +9,7 @@ export type TalentDashboardData = {
   understoodTopics: string[];
 };
 
+// Loads and validates dashboard data returned by the API.
 export async function getTalentDashboard(signal: AbortSignal) {
   const response = await apiRequest("/talent/dashboard", { signal, cache: "no-store" });
   const data = await readJson<TalentDashboardData>(response);
@@ -52,6 +53,7 @@ export type TalentDirectoryPage = {
   totalCount?: number;
 };
 
+// Requests directory results with search, filters, sorting and cursor.
 export async function searchTalentDirectory(
   filters: { query: string; availability: ProfileAvailability | ""; sort: TalentDirectorySort | null; cursor: string | null },
   signal: AbortSignal,

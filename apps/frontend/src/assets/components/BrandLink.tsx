@@ -9,6 +9,7 @@ type BrandLinkProps = {
   onClick?: MouseEventHandler<HTMLAnchorElement>;
 };
 
+// Displays the TalentFit logo as a navigation link.
 export function BrandLink({ href = "/", label = "TalentFit home", onClick }: BrandLinkProps) {
   const imageClass = "pointer-events-none absolute top-1/2 left-1/2 w-40 max-w-none -translate-1/2";
   return (

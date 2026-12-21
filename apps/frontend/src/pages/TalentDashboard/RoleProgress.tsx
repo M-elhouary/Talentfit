@@ -6,6 +6,7 @@ import { getRoleStats } from "../InterviewPreparation/interviewTopics";
 import type { InterviewRole } from "../../services/interviewApi";
 import { styles } from "./dashboardStyles";
 
+// Displays review progress for each learning role.
 export default function RoleProgress({ roles, understoodTopics }: {
   roles: InterviewRole[];
   understoodTopics: string[];

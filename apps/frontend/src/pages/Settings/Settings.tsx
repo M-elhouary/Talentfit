@@ -39,6 +39,7 @@ type Props = {
   onAccountClosed: () => void;
 };
 
+// Displays account, security, appearance and legal settings.
 export default function Settings({ email, theme, onThemeChange, onSignOut, signingOut, signOutError, onAccountClosed }: Props) {
   const [passwordReset, setPasswordReset] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [notice, setNotice] = useState("");
@@ -57,11 +58,13 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
+  // Changes the selected theme and displays a confirmation.
   function chooseTheme(nextTheme: Theme) {
     onThemeChange(nextTheme);
     setNotice("Theme updated on this device");
   }
 
+  // Requests a password reset email for the signed-in user.
   async function sendPasswordReset() {
     if (passwordReset === "sending") return;
     setPasswordReset("sending");
@@ -73,6 +76,7 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
     }
   }
 
+  // Closes the account confirmation dialog and clears errors.
   function closeAccountDialog() {
     if (updatingAccount) return;
     accountDialog.current?.close();
@@ -80,6 +84,7 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
     setAccountError("");
   }
 
+  // Submits the confirmed account deactivation or deletion.
   async function confirmAccountAction() {
     if (!accountAction || updatingAccount) return;
     setUpdatingAccount(true);
