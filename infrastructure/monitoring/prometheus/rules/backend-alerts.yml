@@ -1,17 +1,6 @@
 groups:
   - name: Talentfit_backend_alerts
     rules:
-      - alert: BackendDown
-        expr: |
-          app_service_up{service="backend"} == 0
-        for: 1m
-        labels:
-          severity: critical
-          layer: backend
-        annotations:
-          summary: "Backend service is down"
-          description: "The /health/live probe on the backend has stopped returning 2xx. The service is likely unreachable or crashing."
-
       - alert: BackendNotReady
         expr: |
           app_service_up{service="backend_ready"} == 0
@@ -21,7 +10,7 @@ groups:
           layer: backend
         annotations:
           summary: "Backend is not ready"
-          description: "The /health/ready probe on the backend is failing. A dependency (Postgres or Redis) may be down or unreachable."
+          description: "The /health/ready probe on the backend is failing. Check the backend, Postgres and Redis."
 
       - alert: BackendHighErrorRate
         expr: |
