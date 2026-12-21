@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { privateNoStore } from "../../middleware/private-no-store.js";
 import {
   acceptFriendRequestController,
   cancelOrDeclineFriendRequestController,
@@ -13,10 +14,7 @@ import {
 export const friendsRouter = Router();
 
 friendsRouter.use(requireAuth);
-friendsRouter.use((_req, res, next) => {
-  res.set("Cache-Control", "private, no-store");
-  next();
-});
+friendsRouter.use(privateNoStore);
 
 friendsRouter.get("/friends", getFriendsController);
 friendsRouter.get("/friends/requests/incoming", getIncomingFriendRequestsController);

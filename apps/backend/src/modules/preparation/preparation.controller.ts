@@ -11,6 +11,7 @@ import {
   normalizeInterviewTopicId,
 } from "./interview-topics.js";
 import { parseTopicStatusBody, parseTrainingMessageBody } from "./preparation.schemas.js";
+import { getAuthenticatedUserId, respondError } from "../../shared/http.js";
 
 type TrainingMessage = {
   id: string;
@@ -20,28 +21,6 @@ type TrainingMessage = {
   grounded?: boolean;
   sources?: { title: string; section: string | null }[];
 };
-
-function respondError(
-  res: Parameters<RequestHandler>[1],
-  status: number,
-  code: string,
-  message: string,
-  details?: { field: string; message: string }[],
-): void {
-  res.status(status).json({
-    error: {
-      code,
-      message,
-      requestId: res.locals.requestId,
-      ...(details ? { details } : {}),
-    },
-  });
-}
-
-function getAuthenticatedUserId(req: Parameters<RequestHandler>[0]): string {
-  if (!req.user) throw new Error("Interview preparation requires an authenticated Talent.");
-  return req.user.id;
-}
 
 function resolveRole(topicId: string, requestedRole: unknown) {
   if (typeof requestedRole === "string") {
@@ -70,7 +49,7 @@ async function getTopicUnderstood(userId: string, topicId: string): Promise<bool
 export const getInterviewTopicsController: RequestHandler = async (req, res, next) => {
   try {
     const reviews = await prisma.interviewTopicReview.findMany({
-      where: { userId: getAuthenticatedUserId(req) },
+      where: { userId: getAuthenticatedUserId(req, "Interview preparation") },
       select: { topicId: true, understood: true, updatedAt: true },
     });
     const understoodTopics = getUnderstoodInterviewTopicIds(reviews);
@@ -102,7 +81,7 @@ export const setInterviewTopicStatusController: RequestHandler = async (req, res
   }
 
   try {
-    const userId = getAuthenticatedUserId(req);
+    const userId = getAuthenticatedUserId(req, "Interview preparation");
     await prisma.interviewTopicReview.upsert({
       where: {
         userId_topicId: { userId, topicId },
@@ -148,7 +127,7 @@ export const getTopicTrainingController: RequestHandler = async (req, res, next)
       topic,
       roleId: role.id,
       roleName: role.name,
-      understood: await getTopicUnderstood(getAuthenticatedUserId(req), topicId),
+      understood: await getTopicUnderstood(getAuthenticatedUserId(req, "Interview preparation"), topicId),
       messages: [],
     });
   } catch (error) {
@@ -190,7 +169,7 @@ export const sendTopicTrainingMessageController: RequestHandler = async (req, re
     return;
   }
 
-  const userId = getAuthenticatedUserId(req);
+  const userId = getAuthenticatedUserId(req, "Interview preparation");
   const requestId = typeof res.locals.requestId === "string" ? res.locals.requestId : randomUUID();
   let upstream: Response;
   try {

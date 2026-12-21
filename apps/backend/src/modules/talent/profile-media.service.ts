@@ -132,13 +132,17 @@ async function readStoredMedia(mediaKey: string, contentType: string): Promise<S
   }
 }
 
-export async function uploadTalentAvatar(userId: string, file: UploadedProfileFile) {
-  const extension = validateProfileFile(file, "avatar");
+async function replaceUploadedMedia(
+  userId: string,
+  field: "avatarPath" | "resumePath",
+  file: UploadedProfileFile,
+  kind: "avatar" | "resume",
+): Promise<void> {
+  const extension = validateProfileFile(file, kind);
   const mediaKey = await storeMedia(file.buffer, extension);
-
   let replacement;
   try {
-    replacement = await replaceTalentProfileMedia(userId, "avatarPath", mediaKey);
+    replacement = await replaceTalentProfileMedia(userId, field, mediaKey);
   } catch (error) {
     await removeStoredMedia(mediaKey);
     throw error;
@@ -151,7 +155,10 @@ export async function uploadTalentAvatar(userId: string, file: UploadedProfileFi
   if (replacement.previousPath && replacement.previousPath !== mediaKey) {
     await removeStoredMedia(replacement.previousPath);
   }
+}
 
+export async function uploadTalentAvatar(userId: string, file: UploadedProfileFile) {
+  await replaceUploadedMedia(userId, "avatarPath", file, "avatar");
   return { avatarUrl: talentAvatarUrl(userId) };
 }
 
@@ -177,25 +184,7 @@ export async function getTalentAvatar(userId: string): Promise<StoredMedia> {
 }
 
 export async function uploadTalentResume(userId: string, file: UploadedProfileFile) {
-  const extension = validateProfileFile(file, "resume");
-  const mediaKey = await storeMedia(file.buffer, extension);
-
-  let replacement;
-  try {
-    replacement = await replaceTalentProfileMedia(userId, "resumePath", mediaKey);
-  } catch (error) {
-    await removeStoredMedia(mediaKey);
-    throw error;
-  }
-
-  if (!replacement.found) {
-    await removeStoredMedia(mediaKey);
-    throw new ProfileMediaNotFoundError();
-  }
-  if (replacement.previousPath && replacement.previousPath !== mediaKey) {
-    await removeStoredMedia(replacement.previousPath);
-  }
-
+  await replaceUploadedMedia(userId, "resumePath", file, "resume");
   return { filename: "resume.pdf", mimeType: "application/pdf", size: file.size };
 }
 

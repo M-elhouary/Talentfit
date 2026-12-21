@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { privateNoStore } from "../../middleware/private-no-store.js";
 import {
   getInterviewTopicsController,
   setInterviewTopicStatusController,
@@ -10,10 +11,7 @@ import {
 export const interviewPreparationRouter = Router();
 
 interviewPreparationRouter.use(requireAuth);
-interviewPreparationRouter.use((_req, res, next) => {
-  res.set("Cache-Control", "private, no-store");
-  next();
-});
+interviewPreparationRouter.use(privateNoStore);
 
 interviewPreparationRouter.get("/topics", getInterviewTopicsController);
 interviewPreparationRouter.patch("/topics/:topicId/status", setInterviewTopicStatusController);

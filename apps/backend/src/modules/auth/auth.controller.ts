@@ -22,6 +22,10 @@ import {
   getGoogleOAuthRedirectUrl,
   GoogleOAuthConfigurationError,
 } from "./google-oauth-config.js";
+import {
+  respondError,
+  respondUnauthenticated,
+} from "../../shared/http.js";
 
 export const googleOAuthStartController: RequestHandler = async (_req, res, next) => {
   try {
@@ -30,13 +34,7 @@ export const googleOAuthStartController: RequestHandler = async (_req, res, next
     res.redirect(302, authorization.url);
   } catch (error) {
     if (error instanceof GoogleOAuthConfigurationError) {
-      res.status(503).json({
-        error: {
-          code: "SERVICE_UNAVAILABLE",
-          message: "Google sign-in is not configured.",
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 503, "SERVICE_UNAVAILABLE", "Google sign-in is not configured.");
       return;
     }
     next(error);
@@ -74,13 +72,7 @@ export const googleOAuthCallbackController: RequestHandler = async (req, res, ne
         res.redirect(302, getGoogleOAuthRedirectUrl(config.appPublicUrl, destination));
       } catch (configurationError) {
         if (configurationError instanceof GoogleOAuthConfigurationError) {
-          res.status(503).json({
-            error: {
-              code: "SERVICE_UNAVAILABLE",
-              message: "Google sign-in is not configured.",
-              requestId: res.locals.requestId,
-            },
-          });
+          respondError(res, 503, "SERVICE_UNAVAILABLE", "Google sign-in is not configured.");
           return;
         }
         next(configurationError);
@@ -88,13 +80,7 @@ export const googleOAuthCallbackController: RequestHandler = async (req, res, ne
       return;
     }
     if (error instanceof GoogleOAuthConfigurationError) {
-      res.status(503).json({
-        error: {
-          code: "SERVICE_UNAVAILABLE",
-          message: "Google sign-in is not configured.",
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 503, "SERVICE_UNAVAILABLE", "Google sign-in is not configured.");
       return;
     }
     next(error);
@@ -104,14 +90,7 @@ export const googleOAuthCallbackController: RequestHandler = async (req, res, ne
 export const registerTalentController: RequestHandler = async (req, res, next) => {
   const parsedBody = parseTalentRegistrationBody(req.body);
   if (!parsedBody.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Request body is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedBody.details,
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", "Request body is invalid.", parsedBody.details);
     return;
   }
 
@@ -120,23 +99,11 @@ export const registerTalentController: RequestHandler = async (req, res, next) =
     res.status(201).json({ user, emailVerificationRequired: true });
   } catch (error) {
     if (error instanceof EmailAlreadyRegisteredError) {
-      res.status(409).json({
-        error: {
-          code: "CONFLICT",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 409, "CONFLICT", error.message);
       return;
     }
     if (error instanceof EmailDeliveryConfigurationError) {
-      res.status(503).json({
-        error: {
-          code: "SERVICE_UNAVAILABLE",
-          message: "Email verification delivery is unavailable.",
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 503, "SERVICE_UNAVAILABLE", "Email verification delivery is unavailable.");
       return;
     }
     next(error);
@@ -146,14 +113,7 @@ export const registerTalentController: RequestHandler = async (req, res, next) =
 export const forgotPasswordController: RequestHandler = async (req, res, next) => {
   const parsedBody = parseForgotPasswordBody(req.body);
   if (!parsedBody.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Request body is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedBody.details,
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", "Request body is invalid.", parsedBody.details);
     return;
   }
 
@@ -165,13 +125,7 @@ export const forgotPasswordController: RequestHandler = async (req, res, next) =
     });
   } catch (error) {
     if (error instanceof EmailDeliveryConfigurationError) {
-      res.status(503).json({
-        error: {
-          code: "SERVICE_UNAVAILABLE",
-          message: "Password reset email delivery is unavailable.",
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 503, "SERVICE_UNAVAILABLE", "Password reset email delivery is unavailable.");
       return;
     }
     next(error);
@@ -181,14 +135,7 @@ export const forgotPasswordController: RequestHandler = async (req, res, next) =
 export const resetPasswordController: RequestHandler = async (req, res, next) => {
   const parsedBody = parseResetPasswordBody(req.body);
   if (!parsedBody.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Request body is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedBody.details,
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", "Request body is invalid.", parsedBody.details);
     return;
   }
 
@@ -200,13 +147,7 @@ export const resetPasswordController: RequestHandler = async (req, res, next) =>
     });
   } catch (error) {
     if (error instanceof InvalidPasswordResetTokenError) {
-      res.status(400).json({
-        error: {
-          code: "BAD_REQUEST",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 400, "BAD_REQUEST", error.message);
       return;
     }
     next(error);
@@ -216,14 +157,7 @@ export const resetPasswordController: RequestHandler = async (req, res, next) =>
 export const loginController: RequestHandler = async (req, res, next) => {
   const parsedBody = parseLoginBody(req.body);
   if (!parsedBody.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Request body is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedBody.details,
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", "Request body is invalid.", parsedBody.details);
     return;
   }
 
@@ -233,23 +167,11 @@ export const loginController: RequestHandler = async (req, res, next) => {
     res.status(200).json({ user });
   } catch (error) {
     if (error instanceof InvalidCredentialsError) {
-      res.status(401).json({
-        error: {
-          code: "UNAUTHENTICATED",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 401, "UNAUTHENTICATED", error.message);
       return;
     }
     if (error instanceof EmailNotVerifiedError) {
-      res.status(403).json({
-        error: {
-          code: "EMAIL_NOT_VERIFIED",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 403, "EMAIL_NOT_VERIFIED", error.message);
       return;
     }
     next(error);
@@ -259,14 +181,7 @@ export const loginController: RequestHandler = async (req, res, next) => {
 export const verifyEmailController: RequestHandler = async (req, res, next) => {
   const parsedBody = parseVerifyEmailBody(req.body);
   if (!parsedBody.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Request body is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedBody.details,
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", "Request body is invalid.", parsedBody.details);
     return;
   }
 
@@ -275,13 +190,7 @@ export const verifyEmailController: RequestHandler = async (req, res, next) => {
     res.status(200).json({ message: "Email address verified." });
   } catch (error) {
     if (error instanceof InvalidEmailVerificationTokenError) {
-      res.status(400).json({
-        error: {
-          code: "BAD_REQUEST",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 400, "BAD_REQUEST", error.message);
       return;
     }
     next(error);
@@ -291,24 +200,11 @@ export const verifyEmailController: RequestHandler = async (req, res, next) => {
 export const requestEmailChangeController: RequestHandler = async (req, res, next) => {
   const parsedBody = parseRequestEmailChangeBody(req.body);
   if (!parsedBody.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Request body is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedBody.details,
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", "Request body is invalid.", parsedBody.details);
     return;
   }
   if (!req.user) {
-    res.status(401).json({
-      error: {
-        code: "UNAUTHENTICATED",
-        message: "A valid session is required.",
-        requestId: res.locals.requestId,
-      },
-    });
+    respondUnauthenticated(res);
     return;
   }
 
@@ -320,33 +216,15 @@ export const requestEmailChangeController: RequestHandler = async (req, res, nex
     });
   } catch (error) {
     if (error instanceof InvalidCurrentPasswordError) {
-      res.status(401).json({
-        error: {
-          code: "INVALID_CREDENTIALS",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 401, "INVALID_CREDENTIALS", error.message);
       return;
     }
     if (error instanceof EmailAlreadyRegisteredError || error instanceof EmailChangeUnchangedError) {
-      res.status(409).json({
-        error: {
-          code: "CONFLICT",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 409, "CONFLICT", error.message);
       return;
     }
     if (error instanceof EmailDeliveryConfigurationError) {
-      res.status(503).json({
-        error: {
-          code: "SERVICE_UNAVAILABLE",
-          message: "Email change confirmation is unavailable.",
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 503, "SERVICE_UNAVAILABLE", "Email change confirmation is unavailable.");
       return;
     }
     next(error);
@@ -356,14 +234,7 @@ export const requestEmailChangeController: RequestHandler = async (req, res, nex
 export const confirmEmailChangeController: RequestHandler = async (req, res, next) => {
   const parsedBody = parseVerifyEmailBody(req.body);
   if (!parsedBody.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Request body is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedBody.details,
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", "Request body is invalid.", parsedBody.details);
     return;
   }
 
@@ -375,23 +246,11 @@ export const confirmEmailChangeController: RequestHandler = async (req, res, nex
     });
   } catch (error) {
     if (error instanceof InvalidEmailChangeTokenError) {
-      res.status(400).json({
-        error: {
-          code: "BAD_REQUEST",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 400, "BAD_REQUEST", error.message);
       return;
     }
     if (error instanceof EmailAlreadyRegisteredError) {
-      res.status(409).json({
-        error: {
-          code: "CONFLICT",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 409, "CONFLICT", error.message);
       return;
     }
     next(error);
@@ -409,20 +268,13 @@ export const logoutController: RequestHandler = async (req, res, next) => {
 };
 
 export const deleteAccountController: RequestHandler = async (req, res, next) => {
-  try {
-    const authenticatedUser = (req as typeof req & { user?: { id: string } }).user;
-    if (!authenticatedUser) {
-      res.status(401).json({
-        error: {
-          code: "UNAUTHENTICATED",
-          message: "A valid session is required.",
-          requestId: res.locals.requestId,
-        },
-      });
-      return;
-    }
+  if (!req.user) {
+    respondUnauthenticated(res);
+    return;
+  }
 
-    await deleteAccount(authenticatedUser.id);
+  try {
+    await deleteAccount(req.user.id);
     clearSessionCookie(res);
     res.status(204).end();
   } catch (error) {
@@ -431,20 +283,13 @@ export const deleteAccountController: RequestHandler = async (req, res, next) =>
 };
 
 export const deactivateAccountController: RequestHandler = async (req, res, next) => {
-  try {
-    const authenticatedUser = (req as typeof req & { user?: { id: string } }).user;
-    if (!authenticatedUser) {
-      res.status(401).json({
-        error: {
-          code: "UNAUTHENTICATED",
-          message: "A valid session is required.",
-          requestId: res.locals.requestId,
-        },
-      });
-      return;
-    }
+  if (!req.user) {
+    respondUnauthenticated(res);
+    return;
+  }
 
-    await deactivateAccount(authenticatedUser.id);
+  try {
+    await deactivateAccount(req.user.id);
     clearSessionCookie(res);
     res.status(204).end();
   } catch (error) {
@@ -456,13 +301,7 @@ export const getSessionController: RequestHandler = async (req, res, next) => {
   try {
     const user = await getSessionUser(getSessionToken(req.get("cookie")));
     if (!user) {
-      res.status(401).json({
-        error: {
-          code: "UNAUTHENTICATED",
-          message: "A valid session is required.",
-          requestId: res.locals.requestId,
-        },
-      });
+      respondUnauthenticated(res);
       return;
     }
 
