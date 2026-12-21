@@ -101,10 +101,10 @@ The [Prisma schema](apps/backend/prisma/schema.prisma) defines the models and th
 |---|---|
 | `users` | `id UUID` is the primary key. `email String` and `googleSubject String?` are unique. `password String?` stores a hash for password accounts. `isActive Boolean` and `emailVerified Boolean` control account access. |
 | `sessions`, `email_verification_tokens`, `email_change_requests`, `email_outbox` | A user can have many sessions, verification tokens and outbox entries, and one pending email change. Sessions have `expiresAt DateTime` and `revokedAt DateTime?`. Verification and change requests use `tokenHash String`. The outbox tracks `status EmailOutboxStatus` and `attempts Int`. |
-| `student_profiles`, `student_projects`, `files` | A unique `userId` links one profile to its owner. Profiles include `careerPath CareerPath?`, `skills String[]` and optional avatar and résumé paths. Users can own many projects (`title String`) and file records (`uploadedBy UUID`, `size Int`, `mimeType String`). |
-| `friend_requests`, `notifications` | Each requester and recipient pair is unique. `status FriendRequestStatus` distinguishes pending and accepted relationships. Notifications belong to a user and include `isRead Boolean` and `data Json?`. |
+| `student_profiles` | A unique `userId` links one profile to its owner. Profiles include `careerPath CareerPath?`, `skills String[]`, `avatarPath String?` and `resumePath String?`. |
+| `friend_requests` | Each requester and recipient pair is unique. `status FriendRequestStatus` distinguishes pending and accepted relationships. |
 | `direct_conversations`, `direct_conversation_participants`, `direct_messages` | A unique participant pair identifies a conversation. The participant key is `(conversationId, userId)` with `lastReadAt DateTime?`. Each message references a conversation and sender and stores `body String` and `createdAt DateTime`. |
-| `interview_topic_reviews`, `talent_practice_sessions` | Reviews store `understood Boolean` per `(userId, topicId)`. Practice records have a composite `(userId, id)` key, `score Int` and `completedAt DateTime`. Topic IDs are strings from the [topic catalog](apps/backend/src/modules/preparation/interview-topics.ts). |
+| `interview_topic_reviews` | Reviews store `understood Boolean` per `(userId, topicId)`. Topic IDs are strings from the [topic catalog](apps/backend/src/modules/preparation/interview-topics.ts). |
 | `rag_documents`, `rag_chunks` | Each document has a unique title/topic pair and a `contentHash String`. Its chunks are unique by `(documentId, chunkIndex)` and store `content String`, `metadata Json` and an `embedding vector(768)`. |
 
 ## Features List
