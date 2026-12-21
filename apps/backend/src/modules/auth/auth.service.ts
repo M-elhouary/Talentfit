@@ -20,6 +20,7 @@ import {
 import { EmailDeliveryConfigurationError, getEmailDeliveryConfig } from "../email/email-config.js";
 import { createPasswordResetEmailPayload } from "../email/password-reset-email.js";
 import { createEmailChangeEmailPayload, createVerificationEmailPayload } from "../email/verification-email.js";
+import { removeTalentProfileMediaFiles } from "../talent/profile-media.service.js";
 import {
   createPasswordResetToken,
   getPasswordResetTokenKey,
@@ -308,7 +309,11 @@ export async function signOut(sessionToken: string | undefined): Promise<void> {
 }
 
 export async function deleteAccount(userId: string): Promise<boolean> {
-  return deleteUserById(userId);
+  const media = await deleteUserById(userId);
+  if (!media) return false;
+
+  await removeTalentProfileMediaFiles(media.avatarPath, media.resumePath);
+  return true;
 }
 
 export async function deactivateAccount(userId: string): Promise<boolean> {

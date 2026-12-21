@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, test } from "node:test";
 import express from "express";
 import { decryptEmailPayload } from "../src/modules/email/email-outbox-crypto.js";
@@ -180,7 +183,16 @@ if (!authTestDatabaseUrl) {
   process.env.EMAIL_OUTBOX_ENCRYPTION_KEY = "a".repeat(64);
   process.env.PASSWORD_RESET_TOKEN_SECRET = "b".repeat(64);
 
-  const [{ prisma }, authRepository, authService, googleOAuthService, passwordResetTokens, authController, authMiddleware] = await Promise.all([
+  const [
+    { prisma },
+    authRepository,
+    authService,
+    googleOAuthService,
+    passwordResetTokens,
+    authController,
+    authMiddleware,
+    profileMediaService,
+  ] = await Promise.all([
     import("../src/database/client.js"),
     import("../src/modules/auth/auth.repository.js"),
     import("../src/modules/auth/auth.service.js"),
@@ -188,6 +200,7 @@ if (!authTestDatabaseUrl) {
     import("../src/modules/auth/password-reset-token.js"),
     import("../src/modules/auth/auth.controller.js"),
     import("../src/middleware/auth.js"),
+    import("../src/modules/talent/profile-media.service.js"),
   ]);
   const { createTalentAccount } = authRepository;
   const { findOrCreateGoogleUser, GoogleAccountLinkRequiredError } = googleOAuthService;
@@ -212,6 +225,7 @@ if (!authTestDatabaseUrl) {
   } = authService;
   const { getPasswordResetTokenKey, verifyPasswordResetToken } = passwordResetTokens;
   const { createPasswordResetToken } = passwordResetTokens;
+  const { uploadTalentAvatar, uploadTalentResume } = profileMediaService;
   const {
     deactivateAccountController,
     forgotPasswordController,
@@ -330,10 +344,19 @@ if (!authTestDatabaseUrl) {
     );
   });
 
-  test("account deletion removes the user and cascading account records immediately", async (context) => {
+  test("account deletion removes account records and uploaded profile media", async (context) => {
+    const mediaDirectory = await mkdtemp(join(tmpdir(), "talentfit-account-delete-"));
+    const originalMediaDirectory = process.env.MEDIA_STORAGE_DIR;
+    process.env.MEDIA_STORAGE_DIR = mediaDirectory;
     const email = uniqueEmail();
     context.after(async () => {
-      await prisma.user.deleteMany({ where: { email } });
+      try {
+        await prisma.user.deleteMany({ where: { email } });
+      } finally {
+        if (originalMediaDirectory === undefined) delete process.env.MEDIA_STORAGE_DIR;
+        else process.env.MEDIA_STORAGE_DIR = originalMediaDirectory;
+        await rm(mediaDirectory, { recursive: true, force: true });
+      }
     });
 
     const user = await prisma.user.create({
@@ -356,10 +379,69 @@ if (!authTestDatabaseUrl) {
       },
     });
 
+    await uploadTalentAvatar(user.id, {
+      buffer: Buffer.from([0xff, 0xd8, 0xff, 0x00]),
+      mimetype: "image/jpeg",
+      size: 4,
+    });
+    await uploadTalentResume(user.id, {
+      buffer: Buffer.from("%PDF-1.7\nresume"),
+      mimetype: "application/pdf",
+      size: Buffer.byteLength("%PDF-1.7\nresume"),
+    });
+    assert.equal((await readdir(mediaDirectory)).length, 2);
+
     assert.equal(await deleteAccount(user.id), true);
     assert.equal(await prisma.user.findUnique({ where: { id: user.id } }), null);
     assert.equal(await prisma.studentProfile.count({ where: { userId: user.id } }), 0);
     assert.equal(await prisma.session.count({ where: { userId: user.id } }), 0);
+    assert.deepEqual(await readdir(mediaDirectory), []);
+  });
+
+  test("concurrent resume replacements remove superseded uploads", async (context) => {
+    const mediaDirectory = await mkdtemp(join(tmpdir(), "talentfit-media-replacement-"));
+    const originalMediaDirectory = process.env.MEDIA_STORAGE_DIR;
+    process.env.MEDIA_STORAGE_DIR = mediaDirectory;
+    const email = uniqueEmail();
+    context.after(async () => {
+      try {
+        await prisma.user.deleteMany({ where: { email } });
+      } finally {
+        if (originalMediaDirectory === undefined) delete process.env.MEDIA_STORAGE_DIR;
+        else process.env.MEDIA_STORAGE_DIR = originalMediaDirectory;
+        await rm(mediaDirectory, { recursive: true, force: true });
+      }
+    });
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: "existing-password-hash",
+        emailVerified: true,
+        studentProfile: {
+          create: {
+            firstName: "Ada",
+            lastName: "Lovelace",
+          },
+        },
+      },
+    });
+
+    await Promise.all(Array.from({ length: 16 }, (_, index) => {
+      const buffer = Buffer.from(`%PDF-1.7\nresume-${index}`);
+      return uploadTalentResume(user.id, {
+        buffer,
+        mimetype: "application/pdf",
+        size: buffer.length,
+      });
+    }));
+
+    const profile = await prisma.studentProfile.findUniqueOrThrow({
+      where: { userId: user.id },
+      select: { resumePath: true },
+    });
+    assert.ok(profile.resumePath);
+    assert.deepEqual(await readdir(mediaDirectory), [profile.resumePath]);
   });
 
   test("account deactivation disables the user and revokes sessions without deleting account data", async (context) => {

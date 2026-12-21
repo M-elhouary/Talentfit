@@ -121,6 +121,22 @@ async function removeStoredMedia(mediaKey: string | null): Promise<void> {
   }
 }
 
+export async function removeTalentProfileMediaFiles(
+  avatarPath: string | null,
+  resumePath: string | null,
+): Promise<void> {
+  const results = await Promise.allSettled([
+    removeStoredMedia(avatarPath),
+    removeStoredMedia(resumePath),
+  ]);
+  const failures = results.flatMap((result) =>
+    result.status === "rejected" ? [result.reason] : [],
+  );
+  if (failures.length > 0) {
+    throw new AggregateError(failures, "Failed to remove profile media after account deletion.");
+  }
+}
+
 async function readStoredMedia(mediaKey: string, contentType: string): Promise<StoredMedia> {
   try {
     return { buffer: await readFile(getMediaPath(mediaKey)), contentType };
