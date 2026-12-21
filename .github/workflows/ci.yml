@@ -106,12 +106,6 @@ jobs:
           grep '^DATABASE_URL=' apps/backend/.env >> apps/ai-service/.env
           cp apps/ai-gateway/.env.example apps/ai-gateway/.env
 
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
       - name: Create placeholder Alertmanager webhook secret
         run: |
           mkdir -p infrastructure/monitoring/prometheus/secrets

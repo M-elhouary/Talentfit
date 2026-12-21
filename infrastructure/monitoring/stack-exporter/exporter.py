@@ -1,9 +1,5 @@
-# htajinah f gateway_is_healthy , handle_line 
 import json 
-# env variables 
 import os
-# regular expresions (tay9alb 3la pattern f text)
-# 
 import re
 import socket
 import threading
