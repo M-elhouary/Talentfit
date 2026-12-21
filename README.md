@@ -14,12 +14,6 @@ TalentFit helps job candidates prepare for interviews with other candidates and 
 
 Use Docker Engine with the Compose plugin supporting `up --wait` (configuration checked with v5.8.1), GNU Make, OpenSSL, a POSIX shell and current stable Google Chrome. Check your tools with `docker info`, `docker compose version`, `make --version` and `openssl version`. Docker builds the frontend and backend and installs the Python dependencies. The first run needs internet access for images, packages and the Ollama embedding model.
 
-For the default local deployment, map `talentfit.tech` to loopback in your hosts file (on Linux, `/etc/hosts`). This keeps the browser, email links, OAuth callback and Nginx redirects on the same origin.
-
-```text
-127.0.0.1 talentfit.tech
-```
-
 Keep TCP ports 80, 443, 3001, 5432, 5601, 8025, 9090, 9093 and 9200 and UDP port 5514 available with the default configuration.
 
 ### 2. Configure the services
@@ -38,11 +32,11 @@ Generate a fresh value with `openssl rand -hex 32` for each password, secret and
 | File | Settings |
 |---|---|
 | [.env](.env.example) | Set `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD`. Replace `ELASTIC_PASSWORD`, `KIBANA_PASSWORD`, `TF_WRITER_PASSWORD` and all three `XPACK_*` encryption keys. |
-| [apps/backend/.env](apps/backend/.env.example) | Set separate `POSTGRES_PASSWORD` and `APP_DB_PASSWORD` values. With the default names, set `DATABASE_URL` to `postgresql://talentfit_api:APP_PASSWORD@db:5432/talentfit`, replacing `APP_PASSWORD` with the value of `APP_DB_PASSWORD`. Set `EMAIL_OUTBOX_ENCRYPTION_KEY`, `PASSWORD_RESET_TOKEN_SECRET` and `INTERNAL_TOKEN`. Keep `APP_PUBLIC_URL=https://talentfit.tech` and the Mailpit SMTP defaults for local testing. |
+| [apps/backend/.env](apps/backend/.env.example) | Set separate `POSTGRES_PASSWORD` and `APP_DB_PASSWORD` values. With the default names, set `DATABASE_URL` to `postgresql://talentfit_api:APP_PASSWORD@db:5432/talentfit`, replacing `APP_PASSWORD` with the value of `APP_DB_PASSWORD`. Set `EMAIL_OUTBOX_ENCRYPTION_KEY`, `PASSWORD_RESET_TOKEN_SECRET` and `INTERNAL_TOKEN` (the example file only contains placeholders). Keep `TRUSTED_PROXY_CIDRS=uniquelocal` (or the reverse-proxy subnet) so rate limiting sees the real client IP behind nginx, `APP_PUBLIC_URL=https://localhost` and the Mailpit SMTP defaults for local testing. |
 | [apps/ai-gateway/.env](apps/ai-gateway/.env.example) | Copy the backend's `INTERNAL_TOKEN`. Keep the Compose service names for Redis and the AI service. |
 | [apps/ai-service/.env](apps/ai-service/.env.example) | Copy the backend's complete `DATABASE_URL`. Supply an OpenRouter API key in `OPENROUTER_API_KEY` for Atlas replies. Keep `OLLAMA_EMBEDDING_MODEL=nomic-embed-text:v1.5` for the 768-dimensional index. |
 
-For Google sign-in, configure `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` in the backend and register the exact `GOOGLE_OAUTH_REDIRECT_URI` (`https://talentfit.tech/api/v1/auth/google/callback`) with Google. Email sign-in works independently.
+For Google sign-in, configure `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` in the backend and register the exact `GOOGLE_OAUTH_REDIRECT_URI` (`https://localhost/api/v1/auth/google/callback`) with Google. Email sign-in works independently.
 
 Alertmanager needs a file at `infrastructure/monitoring/prometheus/secrets/discord_webhook_url.txt` containing a Discord webhook URL. For local runs without alert delivery, use the same placeholder as CI.
 
@@ -59,11 +53,11 @@ make
 
 The [Makefile](Makefile) creates Docker networks, initializes Elasticsearch and Kibana, then builds and starts the stack. The backend applies Prisma migrations before starting. The AI service indexes the [interview materials](apps/ai-service/documents/dataset/) in the background. Use `make ps` to check containers and `docker logs -f ai_service` to look for `Ingestion complete` before testing retrieval.
 
-Open [TalentFit](https://talentfit.tech). Nginx generates a self-signed development certificate on first start. To inspect and trust it locally, copy the public certificate with `docker cp frontend:/etc/nginx/certs/localhost.crt "$HOME/talentfit-local.crt"` and import it into your local test browser's trust store. Keep the private key in the container volume.
+Open [TalentFit](https://localhost). Nginx generates a self-signed development certificate on first start. To inspect and trust it locally, copy the public certificate with `docker cp frontend:/etc/nginx/certs/localhost.crt "$HOME/talentfit-local.crt"` and import it into your local test browser's trust store. Keep the private key in the container volume.
 
 ### 4. Try the main flows
 
-1. [Register](https://talentfit.tech/sign-up), open the verification email in [Mailpit](http://127.0.0.1:8025) and sign in.
+1. [Register](https://localhost/sign-up), open the verification email in [Mailpit](http://127.0.0.1:8025) and sign in.
 2. Complete your profile, choose an interview topic and ask Atlas a question. Mark the topic as understood and check your dashboard after reloading.
 3. Register a second user in a separate Chrome profile. Find the other candidate in the directory, send and accept a friend request, then exchange messages. Check presence, read receipts and message history after reconnecting.
 4. Inspect [Grafana](http://127.0.0.1:3001) with the configured admin account and [Kibana](http://127.0.0.1:5601) with `elastic` and `ELASTIC_PASSWORD`.

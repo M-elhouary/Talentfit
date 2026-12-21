@@ -29,6 +29,9 @@ services:
     container_name: alertmanager
     command:
       - --config.file=/etc/prometheus/alertmanager.yml
+    environment:
+      # Optional outbound proxy for Discord delivery (see root .env).
+      - HTTPS_PROXY=${ALERTMANAGER_HTTPS_PROXY:-}
     ports:
       - "127.0.0.1:9093:9093"
     secrets:
