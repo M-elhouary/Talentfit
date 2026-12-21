@@ -53,14 +53,13 @@ test("media validation rejects uploads above the configured size limit", () => {
   }, "resume"), ProfileMediaValidationError);
 });
 
-test("resume download authorization allows owners, admins, and accepted Talent friends", () => {
+test("resume download authorization allows owners and accepted Talent friends", () => {
   const profileUserId = randomUUID();
   const friendId = randomUUID();
 
-  assert.equal(canDownloadTalentResume(profileUserId, { id: profileUserId, role: "TALENT" }, false), true);
-  assert.equal(canDownloadTalentResume(profileUserId, { id: randomUUID(), role: "ADMIN" }, false), true);
-  assert.equal(canDownloadTalentResume(profileUserId, { id: friendId, role: "TALENT" }, true), true);
-  assert.equal(canDownloadTalentResume(profileUserId, { id: friendId, role: "TALENT" }, false), false);
+  assert.equal(canDownloadTalentResume(profileUserId, { id: profileUserId }, false), true);
+  assert.equal(canDownloadTalentResume(profileUserId, { id: friendId }, true), true);
+  assert.equal(canDownloadTalentResume(profileUserId, { id: friendId }, false), false);
 });
 
 test("multipart upload rejects unbounded text fields but accepts the file field", async () => {

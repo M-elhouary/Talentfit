@@ -62,10 +62,6 @@ async function authenticateUpgrade(
       rejectUpgrade(socket, 401, "Unauthorized");
       return;
     }
-    if (user.role !== "TALENT") {
-      rejectUpgrade(socket, 403, "Forbidden");
-      return;
-    }
     const friends = await listFriends(user.id);
     const friendIds = friends.map((friend) => friend.userId);
 

@@ -249,7 +249,6 @@ if (!authTestDatabaseUrl) {
         emailOutbox: true,
       },
     });
-    assert.equal(talent.role, "TALENT");
     assert.equal(talent.studentProfile?.firstName, "Ada");
     assert.equal(talent.studentProfile?.lastName, "Lovelace");
     assert.equal(talent.studentProfile?.careerPath, null);
@@ -297,7 +296,6 @@ if (!authTestDatabaseUrl) {
       where: { id: googleUser.id },
       include: { studentProfile: true },
     });
-    assert.equal(storedGoogleUser.role, "TALENT");
     assert.equal(storedGoogleUser.emailVerified, true);
     assert.equal(storedGoogleUser.password, null);
     assert.equal(storedGoogleUser.googleSubject, googleSubject);

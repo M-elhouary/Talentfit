@@ -61,7 +61,7 @@ export async function findTalentAvatar(userId: string) {
   return prisma.studentProfile.findFirst({
     where: {
       userId,
-      user: { is: { role: "TALENT", isActive: true } },
+      user: { is: { isActive: true } },
     },
     select: { avatarPath: true },
   });
@@ -71,7 +71,7 @@ export async function findTalentResume(userId: string) {
   return prisma.studentProfile.findFirst({
     where: {
       userId,
-      user: { is: { role: "TALENT", isActive: true } },
+      user: { is: { isActive: true } },
     },
     select: { resumePath: true },
   });

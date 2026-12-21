@@ -54,11 +54,11 @@ test("directory query parser applies defaults and rejects unsupported values", (
   }
 });
 
-async function requestDirectory(role?: "TALENT" | "ADMIN", path = "/directory") {
+async function requestDirectory(authenticated = false, path = "/directory") {
   const app = express();
-  if (role) {
+  if (authenticated) {
     app.use((req, _res, next) => {
-      req.user = { id: randomUUID(), email: "directory-test@example.test", role };
+      req.user = { id: randomUUID(), email: "directory-test@example.test" };
       next();
     });
   }
@@ -79,14 +79,11 @@ async function requestDirectory(role?: "TALENT" | "ADMIN", path = "/directory") 
   }
 }
 
-test("directory route requires a Talent and validates query parameters", async () => {
+test("directory route requires authentication and validates query parameters", async () => {
   const unauthenticated = await requestDirectory();
   assert.equal(unauthenticated.status, 401);
 
-  const admin = await requestDirectory("ADMIN");
-  assert.equal(admin.status, 403);
-
-  const invalidQuery = await requestDirectory("TALENT", "/directory?availability=unknown");
+  const invalidQuery = await requestDirectory(true, "/directory?availability=unknown");
   assert.equal(invalidQuery.status, 422);
   assert.equal(invalidQuery.headers.get("cache-control"), "private, no-store");
   const body = await invalidQuery.json() as { error?: { code?: string } };

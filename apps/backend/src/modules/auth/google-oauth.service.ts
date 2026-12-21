@@ -22,7 +22,6 @@ type GoogleOAuthTransaction = {
 type GoogleUser = {
   id: string;
   email: string;
-  role: "TALENT" | "ADMIN";
 };
 
 export class InvalidGoogleOAuthCallbackError extends Error {

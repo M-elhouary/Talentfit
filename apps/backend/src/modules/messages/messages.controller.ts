@@ -91,7 +91,6 @@ export const startConversationController: RequestHandler = async (req, res, next
         name: [participant.studentProfile?.firstName, participant.studentProfile?.lastName]
           .filter(Boolean)
           .join(" ") || "Talent",
-        role: "Talent",
       },
       preview: message?.body ?? "",
       time: message?.createdAt.toISOString() ?? conversation.updatedAt.toISOString(),

@@ -38,11 +38,11 @@ test("public profile response contains only page fields and normalizes values", 
   });
 });
 
-async function requestPublicProfile(role?: "TALENT" | "ADMIN", userId: string = randomUUID()) {
+async function requestPublicProfile(authenticated = false, userId: string = randomUUID()) {
   const app = express();
-  if (role) {
+  if (authenticated) {
     app.use((req, _res, next) => {
-      req.user = { id: randomUUID(), email: "public-profile-test@example.test", role };
+      req.user = { id: randomUUID(), email: "public-profile-test@example.test" };
       next();
     });
   }
@@ -63,14 +63,11 @@ async function requestPublicProfile(role?: "TALENT" | "ADMIN", userId: string = 
   }
 }
 
-test("public profile endpoint requires a Talent and validates profile IDs", async () => {
+test("public profile endpoint requires authentication and validates profile IDs", async () => {
   const unauthenticated = await requestPublicProfile();
   assert.equal(unauthenticated.status, 401);
 
-  const admin = await requestPublicProfile("ADMIN");
-  assert.equal(admin.status, 403);
-
-  const invalidId = await requestPublicProfile("TALENT", "not-a-uuid");
+  const invalidId = await requestPublicProfile(true, "not-a-uuid");
   assert.equal(invalidId.status, 422);
   assert.equal(invalidId.headers.get("cache-control"), "private, no-store");
   const body = await invalidId.json() as { error?: { code?: string } };

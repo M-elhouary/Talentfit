@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth, requireRole } from "../../middleware/auth.js";
+import { requireAuth } from "../../middleware/auth.js";
 import {
   deleteTalentAvatarController,
   deleteTalentResumeController,
@@ -21,26 +21,26 @@ const privateNoStore: RequestHandler = (_req, res, next) => {
   next();
 };
 
-profileRoute.all(requireRole("TALENT"), privateNoStore);
+profileRoute.all(requireAuth, privateNoStore);
 profileRoute.get(getTalentProfileController);
 profileRoute.put(updateTalentProfileController);
 
 talentProfileRouter.post(
   "/profile/avatar",
-  requireRole("TALENT"),
+  requireAuth,
   privateNoStore,
   uploadProfileFile,
   uploadTalentAvatarController,
 );
-talentProfileRouter.delete("/profile/avatar", requireRole("TALENT"), privateNoStore, deleteTalentAvatarController);
+talentProfileRouter.delete("/profile/avatar", requireAuth, privateNoStore, deleteTalentAvatarController);
 talentProfileRouter.post(
   "/profile/resume",
-  requireRole("TALENT"),
+  requireAuth,
   privateNoStore,
   uploadProfileFile,
   uploadTalentResumeController,
 );
-talentProfileRouter.delete("/profile/resume", requireRole("TALENT"), privateNoStore, deleteTalentResumeController);
+talentProfileRouter.delete("/profile/resume", requireAuth, privateNoStore, deleteTalentResumeController);
 
-talentProfileRouter.get("/profiles/:userId/avatar", requireRole("TALENT"), privateNoStore, getTalentAvatarController);
+talentProfileRouter.get("/profiles/:userId/avatar", requireAuth, privateNoStore, getTalentAvatarController);
 talentProfileRouter.get("/profiles/:userId/resume", requireAuth, privateNoStore, getTalentResumeController);

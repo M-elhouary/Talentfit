@@ -4,13 +4,12 @@ import type { MessagePagination } from "./messages.schemas.js";
 
 const participantSelect = {
   id: true,
-  role: true,
   studentProfile: { select: { firstName: true, lastName: true } },
 } as const;
 
 export async function findActiveTalent(userId: string) {
   return prisma.user.findFirst({
-    where: { id: userId, role: "TALENT", isActive: true },
+    where: { id: userId, isActive: true },
     select: { id: true },
   });
 }
@@ -124,7 +123,6 @@ export async function listConversations(
           name: [participant.studentProfile?.firstName, participant.studentProfile?.lastName]
             .filter(Boolean)
             .join(" ") || "Talent",
-          role: "Talent",
         },
         preview: lastMessage?.body ?? "",
         time: lastMessage?.createdAt.toISOString() ?? conversation.updatedAt.toISOString(),

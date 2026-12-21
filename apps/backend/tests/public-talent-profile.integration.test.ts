@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
-import type { UserRole } from "@prisma/client";
 
 const publicProfileTestDatabaseUrl = process.env.AUTH_TEST_DATABASE_URL;
 
@@ -29,7 +28,6 @@ if (!publicProfileTestDatabaseUrl) {
 
     async function createUser(
       email: string,
-      role: UserRole,
       isActive: boolean,
       profile?: {
         firstName: string;
@@ -51,7 +49,6 @@ if (!publicProfileTestDatabaseUrl) {
         data: {
           email,
           password: "unused-test-password",
-          role,
           isActive,
           ...(profile ? { studentProfile: { create: profile } } : {}),
         },
@@ -60,7 +57,7 @@ if (!publicProfileTestDatabaseUrl) {
     }
 
     try {
-      const activeTalent = await createUser(emails[0]!, "TALENT", true, {
+      const activeTalent = await createUser(emails[0]!, true, {
         firstName: "Ada",
         lastName: "Lovelace",
         professionalTitle: "Engineer",
@@ -75,13 +72,9 @@ if (!publicProfileTestDatabaseUrl) {
         avatarPath: "/private/avatar.png",
         resumePath: "/private/resume.pdf",
       });
-      const inactiveTalent = await createUser(emails[1]!, "TALENT", false, {
+      const inactiveTalent = await createUser(emails[1]!, false, {
         firstName: "Inactive",
         lastName: "Talent",
-      });
-      const admin = await createUser(emails[2]!, "ADMIN", true, {
-        firstName: "Admin",
-        lastName: "User",
       });
 
       assert.deepEqual(await getPublicTalentProfile(activeTalent.id), {
@@ -100,10 +93,6 @@ if (!publicProfileTestDatabaseUrl) {
 
       await assert.rejects(
         getPublicTalentProfile(inactiveTalent.id),
-        PublicTalentProfileNotFoundError,
-      );
-      await assert.rejects(
-        getPublicTalentProfile(admin.id),
         PublicTalentProfileNotFoundError,
       );
       await assert.rejects(
