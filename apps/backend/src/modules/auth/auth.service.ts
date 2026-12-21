@@ -10,6 +10,7 @@ import {
   deleteUserById,
   findVerifiedUserById,
   findVerifiedUserForPasswordReset,
+  findActiveSessionIds,
   findUserForSession,
   findUserForLogin,
   findUserForEmailChange,
@@ -21,6 +22,7 @@ import { EmailDeliveryConfigurationError, getEmailDeliveryConfig } from "../emai
 import { createPasswordResetEmailPayload } from "../email/password-reset-email.js";
 import { createEmailChangeEmailPayload, createVerificationEmailPayload } from "../email/verification-email.js";
 import { removeTalentProfileMediaFiles } from "../talent/profile-media.service.js";
+import { disconnectSessionConnections } from "./session-connections.js";
 import {
   createPasswordResetToken,
   getPasswordResetTokenKey,
@@ -218,6 +220,7 @@ export async function resetPassword(input: ResetPasswordInput): Promise<void> {
   if (!updated) {
     throw new InvalidPasswordResetTokenError();
   }
+  disconnectSessionConnections(updated);
 }
 
 export async function requestEmailChange(userId: string, input: RequestEmailChangeInput): Promise<void> {
@@ -294,10 +297,11 @@ export async function signIn(input: LoginInput) {
 }
 
 export async function verifyEmail(input: VerifyEmailInput): Promise<void> {
-  const consumed = await consumeEmailVerificationToken(hashToken(input.token), new Date());
-  if (!consumed) {
+  const revokedSessionIds = await consumeEmailVerificationToken(hashToken(input.token), new Date());
+  if (!revokedSessionIds) {
     throw new InvalidEmailVerificationTokenError();
   }
+  disconnectSessionConnections(revokedSessionIds);
 }
 
 export async function signOut(sessionToken: string | undefined): Promise<void> {
@@ -305,33 +309,47 @@ export async function signOut(sessionToken: string | undefined): Promise<void> {
     return;
   }
 
-  await revokeSessionByTokenHash(hashToken(sessionToken));
+  const sessionId = await revokeSessionByTokenHash(hashToken(sessionToken));
+  if (sessionId) disconnectSessionConnections([sessionId]);
 }
 
 export async function deleteAccount(userId: string): Promise<boolean> {
   const media = await deleteUserById(userId);
   if (!media) return false;
 
+  disconnectSessionConnections(media.sessionIds);
   await removeTalentProfileMediaFiles(media.avatarPath, media.resumePath);
   return true;
 }
 
 export async function deactivateAccount(userId: string): Promise<boolean> {
-  return deactivateUserById(userId);
+  const sessionIds = await deactivateUserById(userId);
+  if (!sessionIds) return false;
+
+  disconnectSessionConnections(sessionIds);
+  return true;
+}
+
+export async function getActiveWebSocketSessionIds(sessionIds: readonly string[]): Promise<string[]> {
+  return findActiveSessionIds(sessionIds, new Date());
+}
+
+export async function getAuthenticatedSession(sessionToken: string | undefined) {
+  if (!sessionToken) return null;
+
+  const session = await findUserForSession(hashToken(sessionToken), new Date());
+  if (!session || !session.user.isActive || !session.user.emailVerified) return null;
+
+  return {
+    sessionId: session.id,
+    expiresAt: session.expiresAt,
+    user: {
+      id: session.user.id,
+      email: session.user.email,
+    },
+  };
 }
 
 export async function getSessionUser(sessionToken: string | undefined) {
-  if (!sessionToken) {
-    return null;
-  }
-
-  const user = await findUserForSession(hashToken(sessionToken), new Date());
-  if (!user || !user.isActive || !user.emailVerified) {
-    return null;
-  }
-
-  return {
-    id: user.id,
-    email: user.email,
-  };
+  return (await getAuthenticatedSession(sessionToken))?.user ?? null;
 }

@@ -2,8 +2,16 @@ import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import type { Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
-import { getSessionUser } from "../auth/auth.service.js";
+import {
+  getActiveWebSocketSessionIds,
+  getAuthenticatedSession,
+} from "../auth/auth.service.js";
 import { getSessionToken } from "../auth/session-cookie.js";
+import {
+  disconnectSessionConnections,
+  getConnectedSessionIds,
+  registerSessionConnection,
+} from "../auth/session-connections.js";
 import { listFriends } from "../friends/friends.repository.js";
 
 type NewMessageEvent = {
@@ -26,19 +34,25 @@ type PresenceEvent = {
   changedAt: string;
 };
 
+type AuthenticatedSession = NonNullable<Awaited<ReturnType<typeof getAuthenticatedSession>>>;
+
 const webSocketServer = new WebSocketServer({ noServer: true });
 const userSockets = new Map<string, Set<WebSocket>>();
 const offlineTimers = new Map<string, NodeJS.Timeout>();
 const aliveSockets = new WeakSet<WebSocket>();
 const presenceGracePeriodMs = 1000;
 const heartbeatIntervalMs = 30_000;
+const invalidSessionCloseCode = 4001;
 let heartbeatTimer: NodeJS.Timeout | undefined;
 let isClosing = false;
+let isCheckingConnections = false;
 
 export function attachMessagesWebSocket(server: Server): void {
   isClosing = false;
   if (!heartbeatTimer) {
-    heartbeatTimer = setInterval(checkWebSocketConnections, heartbeatIntervalMs);
+    heartbeatTimer = setInterval(() => {
+      void checkWebSocketConnections();
+    }, heartbeatIntervalMs);
     heartbeatTimer.unref();
   }
 
@@ -57,47 +71,81 @@ async function authenticateUpgrade(
   head: Buffer,
 ): Promise<void> {
   try {
-    const user = await getSessionUser(getSessionToken(request.headers.cookie));
-    if (!user) {
+    const session = await getAuthenticatedSession(getSessionToken(request.headers.cookie));
+    if (!session) {
       rejectUpgrade(socket, 401, "Unauthorized");
       return;
     }
-    const friends = await listFriends(user.id);
+    const friends = await listFriends(session.user.id);
     const friendIds = friends.map((friend) => friend.userId);
 
     webSocketServer.handleUpgrade(request, socket, head, (webSocket) => {
-      const sockets = userSockets.get(user.id) ?? new Set<WebSocket>();
-      const wasOnline = userSockets.has(user.id);
-      const offlineTimer = offlineTimers.get(user.id);
-      if (offlineTimer) {
-        clearTimeout(offlineTimer);
-        offlineTimers.delete(user.id);
-      }
-      sockets.add(webSocket);
-      userSockets.set(user.id, sockets);
       aliveSockets.add(webSocket);
       webSocket.on("pong", () => aliveSockets.add(webSocket));
       webSocket.on("error", (error) => {
         console.error("Messaging WebSocket connection error.", error);
       });
-      sendToSocket(webSocket, {
-        type: "presence.snapshot",
-        onlineUserIds: friendIds.filter((friendId) => userSockets.has(friendId)),
+      const unregisterSession = registerSessionConnection(session.sessionId, () => {
+        if (webSocket.readyState === WebSocket.OPEN) {
+          webSocket.close(invalidSessionCloseCode, "Session is no longer valid.");
+        }
       });
-      if (!wasOnline) {
-        publishPresence(friendIds, user.id, "online");
-      }
+      const expiryTimer = setTimeout(() => {
+        disconnectSessionConnections([session.sessionId]);
+      }, Math.max(0, session.expiresAt.getTime() - Date.now()));
+      expiryTimer.unref();
+      let sockets: Set<WebSocket> | undefined;
       webSocket.on("close", () => {
+        clearTimeout(expiryTimer);
+        unregisterSession();
+        if (!sockets) return;
         sockets.delete(webSocket);
         if (sockets.size === 0 && !isClosing) {
-          scheduleOfflinePresence(user.id, sockets);
+          scheduleOfflinePresence(session.user.id, sockets);
         }
+      });
+
+      void activateAuthenticatedSocket(webSocket, session, friendIds, (activeSockets) => {
+        sockets = activeSockets;
+      }).catch((error: unknown) => {
+        console.error("Failed to validate messaging WebSocket session.", error);
+        webSocket.terminate();
       });
     });
   } catch (error) {
     console.error("Failed to authenticate messaging WebSocket connection.", error);
     rejectUpgrade(socket, 500, "Internal Server Error");
   }
+}
+
+async function activateAuthenticatedSocket(
+  webSocket: WebSocket,
+  session: AuthenticatedSession,
+  friendIds: readonly string[],
+  onActivated: (sockets: Set<WebSocket>) => void,
+): Promise<void> {
+  const activeSessionIds = await getActiveWebSocketSessionIds([session.sessionId]);
+  if (!activeSessionIds.includes(session.sessionId)) {
+    disconnectSessionConnections([session.sessionId]);
+    return;
+  }
+  if (webSocket.readyState !== WebSocket.OPEN) return;
+
+  const sockets = userSockets.get(session.user.id) ?? new Set<WebSocket>();
+  const wasOnline = userSockets.has(session.user.id);
+  const offlineTimer = offlineTimers.get(session.user.id);
+  if (offlineTimer) {
+    clearTimeout(offlineTimer);
+    offlineTimers.delete(session.user.id);
+  }
+  sockets.add(webSocket);
+  userSockets.set(session.user.id, sockets);
+  sendToSocket(webSocket, {
+    type: "presence.snapshot",
+    onlineUserIds: friendIds.filter((friendId) => userSockets.has(friendId)),
+  });
+  if (!wasOnline) publishPresence(friendIds, session.user.id, "online");
+  onActivated(sockets);
 }
 
 function rejectUpgrade(socket: Duplex, status: number, message: string): void {
@@ -164,20 +212,37 @@ function sendToSocket(socket: WebSocket, event: object | string): void {
   });
 }
 
-function checkWebSocketConnections(): void {
-  for (const socket of webSocketServer.clients) {
-    if (!aliveSockets.has(socket)) {
-      socket.terminate();
-      continue;
+async function checkWebSocketConnections(): Promise<void> {
+  if (isCheckingConnections) return;
+  isCheckingConnections = true;
+
+  try {
+    const sessionIds = getConnectedSessionIds();
+    const activeSessionIds = new Set(await getActiveWebSocketSessionIds(sessionIds));
+    for (const sessionId of sessionIds) {
+      if (!activeSessionIds.has(sessionId)) disconnectSessionConnections([sessionId]);
     }
 
-    aliveSockets.delete(socket);
-    socket.ping((error: Error | undefined) => {
-      if (error) {
-        console.error("Failed to ping messaging WebSocket client.", error);
+    for (const socket of webSocketServer.clients) {
+      if (socket.readyState !== WebSocket.OPEN) continue;
+      if (!aliveSockets.has(socket)) {
         socket.terminate();
+        continue;
       }
-    });
+
+      aliveSockets.delete(socket);
+      socket.ping((error: Error | undefined) => {
+        if (error) {
+          console.error("Failed to ping messaging WebSocket client.", error);
+          socket.terminate();
+        }
+      });
+    }
+  } catch (error) {
+    console.error("Failed to validate messaging WebSocket sessions.", error);
+    for (const socket of webSocketServer.clients) socket.terminate();
+  } finally {
+    isCheckingConnections = false;
   }
 }
 
