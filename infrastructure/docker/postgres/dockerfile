@@ -1,0 +1,2 @@
+FROM pgvector/pgvector:pg18
+RUN chown postgres:postgres /var/log/postgresql

@@ -1,58 +1,18 @@
 #!/bin/sh
-set -e
+set -eu
 
-if [ -z "${APP_DB_USER:-}" ]; then
-    echo "ERROR: APP_DB_USER is required" >&2
-    exit 1
-fi
+: "${POSTGRES_USER:?POSTGRES_USER is required}"
+: "${POSTGRES_DB:?POSTGRES_DB is required}"
+: "${APP_DB_USER:?APP_DB_USER is required}"
+: "${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}"
 
-if [ -z "${APP_DB_PASSWORD:-}" ]; then
-    echo "ERROR: APP_DB_PASSWORD is required" >&2
-    exit 1
-fi
+# Read credentials from the environment and let psql quote identifiers and literals.
+psql -X --set=ON_ERROR_STOP=1 --single-transaction \
+    --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --file=- <<'SQL'
+\getenv app_user APP_DB_USER
+\getenv app_password APP_DB_PASSWORD
 
-if [ -z "${POSTGRES_DB:-}" ]; then
-    echo "ERROR: POSTGRES_DB is required" >&2
-    exit 1
-fi
-
-if [ -z "${POSTGRES_USER:-}" ]; then
-    echo "ERROR: POSTGRES_USER is required" >&2
-    exit 1
-fi
-
-echo "Creating database role ${APP_DB_USER} if not exists..."
-
-psql -v ON_ERROR_STOP=1 \
-    --username "$POSTGRES_USER" \
-    --dbname "$POSTGRES_DB" <<EOF
-DO \$\$
-BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${APP_DB_USER}') THEN
-        ALTER USER "${APP_DB_USER}" WITH PASSWORD '${APP_DB_PASSWORD}' LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
-    ELSE
-        CREATE USER "${APP_DB_USER}" WITH PASSWORD '${APP_DB_PASSWORD}' LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
-    END IF;
-END
-\$\$;
-EOF
-
-echo "Granting permissions..."
-
-psql -v ON_ERROR_STOP=1 \
-    --username "$POSTGRES_USER" \
-    --dbname "$POSTGRES_DB" <<EOF
-GRANT CONNECT, CREATE, TEMPORARY ON DATABASE "${POSTGRES_DB}" TO "${APP_DB_USER}";
-GRANT USAGE, CREATE ON SCHEMA public TO "${APP_DB_USER}";
-
-ALTER DEFAULT PRIVILEGES FOR ROLE "${POSTGRES_USER}" IN SCHEMA public GRANT ALL ON TABLES TO "${APP_DB_USER}";
-ALTER DEFAULT PRIVILEGES FOR ROLE "${POSTGRES_USER}" IN SCHEMA public GRANT ALL ON SEQUENCES TO "${APP_DB_USER}";
-ALTER DEFAULT PRIVILEGES FOR ROLE "${POSTGRES_USER}" IN SCHEMA public GRANT ALL ON FUNCTIONS TO "${APP_DB_USER}";
-
-ALTER DEFAULT PRIVILEGES FOR ROLE "${APP_DB_USER}" IN SCHEMA public GRANT ALL ON TABLES TO "${APP_DB_USER}";
-ALTER DEFAULT PRIVILEGES FOR ROLE "${APP_DB_USER}" IN SCHEMA public GRANT ALL ON SEQUENCES TO "${APP_DB_USER}";
-ALTER DEFAULT PRIVILEGES FOR ROLE "${APP_DB_USER}" IN SCHEMA public GRANT ALL ON FUNCTIONS TO "${APP_DB_USER}";
-EOF
-
-echo "Database initialization complete!"
-
+CREATE ROLE :"app_user" LOGIN PASSWORD :'app_password';
+GRANT CONNECT ON DATABASE :"DBNAME" TO :"app_user";
+GRANT USAGE, CREATE ON SCHEMA public TO :"app_user";
+SQL
