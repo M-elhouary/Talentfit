@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import type { UserRole } from "@prisma/client";
 import { areAcceptedFriends } from "../friends/friends.repository.js";
 import {
   findTalentAvatar,
@@ -97,12 +96,10 @@ export function validateProfileFile(file: UploadedProfileFile, kind: "avatar" | 
 
 export function canDownloadTalentResume(
   profileUserId: string,
-  viewer: { id: string; role: UserRole },
+  viewer: { id: string },
   isAcceptedFriend: boolean,
 ): boolean {
-  return viewer.role === "ADMIN"
-    || viewer.id === profileUserId
-    || (viewer.role === "TALENT" && isAcceptedFriend);
+  return viewer.id === profileUserId || isAcceptedFriend;
 }
 
 async function storeMedia(buffer: Buffer, extension: string): Promise<string> {
@@ -210,10 +207,10 @@ export async function deleteTalentResume(userId: string) {
 
 export async function getTalentResume(
   profileUserId: string,
-  viewer: { id: string; role: UserRole },
+  viewer: { id: string },
 ): Promise<StoredMedia> {
-  const isOwnerOrAdmin = viewer.role === "ADMIN" || viewer.id === profileUserId;
-  const isAcceptedFriend = !isOwnerOrAdmin && viewer.role === "TALENT"
+  const isOwner = viewer.id === profileUserId;
+  const isAcceptedFriend = !isOwner
     ? await areAcceptedFriends(viewer.id, profileUserId)
     : false;
   if (!canDownloadTalentResume(profileUserId, viewer, isAcceptedFriend)) {

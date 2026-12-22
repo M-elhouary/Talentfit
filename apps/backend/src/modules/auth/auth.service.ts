@@ -287,7 +287,6 @@ export async function signIn(input: LoginInput) {
     user: {
       id: user.id,
       email: user.email,
-      role: user.role,
     },
     sessionToken,
   };
@@ -329,6 +328,5 @@ export async function getSessionUser(sessionToken: string | undefined) {
   return {
     id: user.id,
     email: user.email,
-    role: user.role,
   };
 }

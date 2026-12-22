@@ -74,8 +74,7 @@ export async function searchTalentDirectoryRecords(input: {
   const matchingSource = Prisma.sql`
     FROM student_profiles AS profile
     INNER JOIN users AS account ON account.id = profile.user_id
-    WHERE account.role = 'TALENT'
-      AND account.is_active = TRUE
+    WHERE account.is_active = TRUE
       AND profile.user_id <> ${input.currentUserId}::uuid
       ${searchClause}
       ${availabilityClause}

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
-import type { UserRole } from "@prisma/client";
 import type { TalentDirectoryQuery } from "../src/modules/talent/directory.schemas.js";
 
 const directoryTestDatabaseUrl = process.env.AUTH_TEST_DATABASE_URL;
@@ -32,7 +31,6 @@ if (!directoryTestDatabaseUrl) {
 
     async function createUser(
       email: string,
-      role: UserRole,
       isActive: boolean,
       profile: {
         firstName: string;
@@ -48,7 +46,6 @@ if (!directoryTestDatabaseUrl) {
         data: {
           email,
           password: "unused-test-password",
-          role,
           isActive,
           ...(createdAt ? { createdAt } : {}),
           studentProfile: { create: profile },
@@ -58,18 +55,18 @@ if (!directoryTestDatabaseUrl) {
     }
 
     try {
-      const currentUser = await createUser(emails[0]!, "TALENT", true, {
+      const currentUser = await createUser(emails[0]!, true, {
         firstName: "Current",
         lastName: marker,
       });
-      const nameAndSkillMatch = await createUser(emails[1]!, "TALENT", true, {
+      const nameAndSkillMatch = await createUser(emails[1]!, true, {
         firstName: "Ada",
         lastName: `Lovelace${marker}`,
         professionalTitle: "Engineer",
         availability: "open",
         skills: ["JavaScript"],
       });
-      const locationMatch = await createUser(emails[2]!, "TALENT", true, {
+      const locationMatch = await createUser(emails[2]!, true, {
         firstName: "Grace",
         lastName: "Hopper",
         availability: "interviewing",
@@ -93,19 +90,14 @@ if (!directoryTestDatabaseUrl) {
         },
       ];
       const sortCandidateUsers = await Promise.all(sortCandidates.map((candidate, index) =>
-        createUser(emails[index + 5]!, "TALENT", true, {
+        createUser(emails[index + 5]!, true, {
           firstName: candidate.firstName,
           lastName: candidate.lastName,
           availability: "open",
           location: `${sortMarker}sortonly`,
         }, candidate.createdAt)));
-      await createUser(emails[3]!, "TALENT", false, {
+      await createUser(emails[3]!, false, {
         firstName: "Inactive",
-        lastName: marker,
-        availability: "open",
-      });
-      await createUser(emails[4]!, "ADMIN", true, {
-        firstName: "Administrator",
         lastName: marker,
         availability: "open",
       });
