@@ -131,7 +131,9 @@ services:
       - backend_uploads:/app/uploads
 
   db:
-    image: pgvector/pgvector:pg18
+    build:
+      context: ./infrastructure/docker/postgres
+      dockerfile: dockerfile
     container_name: data_base
     command:
       - postgres
@@ -160,10 +162,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
       - postgres_logs:/var/log/postgresql
-      - ./infrastructure/postgres/entrypoint.sh:/entrypoint.sh:ro
-      - ./infrastructure/postgres/update-app-role.sh:/update-app-role.sh:ro
       - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
-    entrypoint: ['/entrypoint.sh']
     env_file:
       - ./apps/backend/.env
     ports:

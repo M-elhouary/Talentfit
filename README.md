@@ -4,9 +4,11 @@
 
 ## Description
 
-TalentFit helps job candidates prepare for interviews with other candidates and an AI mentor called Atlas. Choose a role, study a topic, ask follow-up questions and mark what you understand. The dashboard tracks your progress. You can also publish a profile, find peers in the talent directory, add friends and exchange private messages in real time.
+TalentFit is a community where job seekers prepare for interviews together and help each other find jobs and internships. Choose a role, explore interview topics with Atlas, the platform’s AI mentor, and ask follow-up questions as you study. Mark what you understand and track your progress on the dashboard.
 
-[Instructions](#instructions) · [Team](#team-information) · [Features](#features-list) · [Modules](#modules) · [Browser compatibility](#browser-compatibility) · [Database](#database-schema) · [Resources](#resources)
+Publish your profile to showcase your skills and browse the talent directory to see what others are working toward. Add friends and chat privately in real time to compare interview experiences, share openings or reach out to someone whose skills match a job or internship you can offer.
+
+[Instructions](#instructions) · [Team](#team-information) · [Features](#features-list) · [Modules](#modules) · [Database](#database-schema) · [Resources](#resources)
 
 ## Instructions
 
@@ -53,7 +55,7 @@ make
 
 The [Makefile](Makefile) creates Docker networks, initializes Elasticsearch and Kibana, then builds and starts the stack. The backend applies Prisma migrations before starting. The AI service indexes the [interview materials](apps/ai-service/documents/dataset/) in the background. Use `make ps` to check containers and `docker logs -f ai_service` to look for `Ingestion complete` before testing retrieval.
 
-Open [TalentFit](https://localhost). Nginx generates a self-signed development certificate on first start. To inspect and trust it locally, copy the public certificate with `docker cp frontend:/etc/nginx/certs/localhost.crt "$HOME/talentfit-local.crt"` and import it into your local test browser's trust store. Keep the private key in the container volume.
+Open [https://localhost](https://localhost). Your browser may show a warning because the local TLS certificate is self-signed.
 
 ### 4. Try the main flows
 
@@ -75,7 +77,9 @@ Use `make logs` for service output and `make down` to stop the stack while prese
 
 ## Project Management
 
-The team organized work around frontend, backend, AI and DevOps responsibilities. The Product Owner prioritized features and acceptance criteria, the Project Manager tracked progress and blockers, and the Technical Lead coordinated technical decisions and API contracts. Trello was used to organize tasks and record progress. GitHub pull requests and task updates served as communication channels for reviewing changes to routes, schemas and service configuration, and coordinating integration between developers. Feature branches were merged into `develop` through pull requests. [GitHub Actions](.github/workflows/ci.yml) runs backend and AI tests and Docker smoke checks. The [integration review](test-project/message.txt) records cross-service findings, priorities, owners and regression checks.
+- **Work organization** — We divided tasks by area. Adam handled the frontend, Salah the backend, Mohamed Dryouch the AI service and Mohamed El-Houary DevOps and the AI gateway.
+- **Project management tools** — We used Trello to assign tasks and track progress. On GitHub, we reviewed pull requests and checked [automated tests](.github/workflows/ci.yml) before merging changes into `develop`.
+- **Communication** — We shared progress updates on Trello and discussed code changes in GitHub pull requests. Discord received automated service alerts from Alertmanager.
 
 ## Technical Stack
 
@@ -89,6 +93,37 @@ The team organized work around frontend, backend, AI and DevOps responsibilities
 
 ## Database Schema
 
+Each box shows a PostgreSQL table and selected fields. Lines connect tables through foreign keys. Each user can have at most one profile and one pending email change.
+
+```mermaid
+flowchart LR
+    sessions["<b>sessions</b><br/>user_id · expires_at"] --- users
+    verify["<b>email_verification_tokens</b><br/>user_id · token_hash"] --- users
+    change["<b>email_change_requests</b><br/>user_id · new_email"] --- users
+    mail["<b>email_outbox</b><br/>user_id · status"] --- users
+    users["<b>users</b><br/>id · email"]
+    users --- profile["<b>student_profiles</b><br/>user_id · skills"]
+    users --- reviews["<b>interview_topic_reviews</b><br/>user_id · topic_id · understood"]
+    users --- friends["<b>friend_requests</b><br/>requester_id · recipient_id"]
+    users --- chats["<b>direct_conversations</b><br/>id · participant_a_id · participant_b_id"]
+    chats --- members["<b>direct_conversation_participants</b><br/>conversation_id · user_id"]
+    chats --- messages["<b>direct_messages</b><br/>conversation_id · sender_id · body"]
+    users --- members
+    users --- messages
+    chunks["<b>rag_chunks</b><br/>document_id · embedding"] --- docs["<b>rag_documents</b><br/>id · title · topic"]
+
+    classDef account fill:#e0e7ff,stroke:#6366f1,color:#1e1b4b
+    classDef social fill:#ccfbf1,stroke:#0d9488,color:#134e4a
+    classDef atlas fill:#fef3c7,stroke:#d97706,color:#78350f
+    class sessions,verify,change,mail,profile,reviews account
+    class friends,chats,members,messages social
+    class chunks,docs atlas
+    style users fill:#3730a3,stroke:#312e81,color:#ffffff
+```
+
+<details>
+<summary>View field types and relationship details</summary>
+
 The [Prisma schema](apps/backend/prisma/schema.prisma) defines the models and their [migrations](apps/backend/prisma/migrations/). The table names below are PostgreSQL names. Fields use Prisma spelling and types. User references are UUIDs, and `?` denotes a nullable value.
 
 | Tables | Key fields and relationships |
@@ -100,6 +135,8 @@ The [Prisma schema](apps/backend/prisma/schema.prisma) defines the models and th
 | `direct_conversations`, `direct_conversation_participants`, `direct_messages` | A unique participant pair identifies a conversation. The participant key is `(conversationId, userId)` with `lastReadAt DateTime?`. Each message references a conversation and sender and stores `body String` and `createdAt DateTime`. |
 | `interview_topic_reviews` | Reviews store `understood Boolean` per `(userId, topicId)`. Topic IDs are strings from the [topic catalog](apps/backend/src/modules/preparation/interview-topics.ts). |
 | `rag_documents`, `rag_chunks` | Each document has a unique title/topic pair and a `contentHash String`. Its chunks are unique by `(documentId, chunkIndex)` and store `content String`, `metadata Json` and an `embedding vector(768)`. |
+
+</details>
 
 ## Features List
 
@@ -113,11 +150,11 @@ The [Prisma schema](apps/backend/prisma/schema.prisma) defines the models and th
 | Messaging · `/talent/messages` | Start direct conversations, read earlier messages and see online status, unread conversations and read receipts. | adzahrao, shrimech, mel-houa |
 | Study plan · `/talent/dashboard`, `/talent/interview` | Check profile completion, browse role-specific topics and track which topics you understand. | adzahrao, shrimech, modryouc |
 | Atlas · `/training/:id` | Ask questions about the selected topic and get answers based on retrieved interview material. | adzahrao, shrimech, modryouc, mel-houa |
-| Deployment and operations | Start the stack, capture test email, inspect service metrics, receive alerts and search logs. | mel-houa |
+| Deployment and operations | Deploy the stack with Docker, monitor service health and performance with Prometheus and Grafana, configure alerts in Alertmanager, and centralize logs with ELK. | mel-houa |
 
 ## Modules
 
-TalentFit has **14 candidate modules** under ft_transcendence v21.2. The 8 major modules are worth 16 points and the 6 minor modules are worth 6, for **22 potential points**. The subject requires 14 validated points and allows up to 5 bonus points, so **19 points** is the maximum credited. Each module must pass a working demonstration. Browser testing is still in progress.
+TalentFit has **12 candidate modules** under ft_transcendence v21.2. The 7 major modules are worth 14 points and the 5 minor modules are worth 5, for **19 potential points**. The subject requires 14 validated points and allows up to 5 bonus points. Each module must pass a working demonstration.
 
 | Subject and module | Size | Points | Purpose and implementation | Contributors |
 |---|---|---:|---|---|
@@ -128,39 +165,16 @@ TalentFit has **14 candidate modules** under ft_transcendence v21.2. The 8 major
 | IV.4 · Retrieval-augmented generation (RAG) | Major | 2 | Atlas embeds questions with Ollama, retrieves relevant pgvector chunks and supplies them to the model through OpenRouter to ground replies in interview material. | modryouc, mel-houa, shrimech, adzahrao |
 | IV.7 · Prometheus and Grafana | Major | 2 | Exporters feed Prometheus, Grafana dashboards expose service health and Alertmanager routes alerts to Discord. | mel-houa |
 | IV.7 · ELK log management | Major | 2 | Logstash collects service logs for Elasticsearch and Kibana. A lifecycle policy waits for the daily snapshot policy before deleting indices after 30 days. | mel-houa |
-| IV.7 · Backend microservices | Major | 2 | Separate HTTP services isolate account and chat logic from AI workloads. [Express](apps/backend/) manages application data, the [gateway](apps/ai-gateway/) authenticates internal requests and applies Redis rate limits, and the [AI service](apps/ai-service/) retrieves context and generates answers. | shrimech, mel-houa, modryouc |
 | IV.1 · ORM | Minor | 1 | Prisma migrations and typed queries keep the application and PostgreSQL schema in sync. | shrimech, mel-houa |
 | IV.1 · Custom design system | Minor | 1 | Shared [theme colors and typography](apps/frontend/src/index.css), Inter, JetBrains Mono, Lucide icons and reusable React components keep public and signed-in screens consistent across light and dark themes. | adzahrao |
-| IV.2 · Additional browser support | Minor | 1 | Firefox and Edge let candidates use the same study and chat features as Chrome users. Responsive layouts adapt to screen width and the résumé viewer offers a download when inline PDF viewing is unavailable. See [browser compatibility](#browser-compatibility) for test coverage and limitations. | adzahrao |
 | IV.3 · OAuth 2.0 | Minor | 1 | Google sign-in uses a redirect, state check and callback to create or recognize an account by its verified Google identity. | shrimech, adzahrao |
 | IV.1 · File upload and management | Minor | 1 | Profile media uses client and API checks, a persistent upload volume, access controls, previews, progress and deletion. | shrimech, adzahrao, mel-houa |
 | IV.1 · Advanced search | Minor | 1 | Availability filtering, name sorting and cursor pagination help users find peers in a large directory. | shrimech, adzahrao |
+| **Total** | | **19** | | |
 
 The framework module counts React and Express together. User interaction covers the friends list, profiles and chat. The real-time module covers how WebSockets deliver updates and recover from disconnections.
 
 The [design system](apps/frontend/src/assets/components/) includes ten reusable components. Account screens share `AuthCard`, `AuthMethodDivider`, `GoogleAuthButton` and `InlineNotice`. Layouts and legal pages share `BrandLink`, `ThemeButton`, `LegalDocument` and `LegalSection`. Profiles and messaging share `TalentAvatar` and `TalentContactLink`.
-
-### Browser compatibility
-
-Headless Playwright checks used the production frontend build at commit `d438612`, a local HTTPS proxy, the Express API and an isolated PostgreSQL database. All three browsers passed registration, email verification, sign-in and theme switching. Across 12 pages, no horizontal overflow was detected at viewport widths of 390 and 1366 pixels. These checks used simulated widths on Linux.
-
-| Browser | Live chat tested in both directions with | PDF upload, preview and deletion |
-|---|---|---|
-| Google Chrome 159 | Firefox | Untested in this run |
-| Mozilla Firefox 162 | Chrome and Edge | Upload and deletion passed. Headless Firefox reported inline viewing unavailable, so the [résumé viewer](apps/frontend/src/pages/TalentProfile/ResumePreview.tsx) offered a download. |
-| Microsoft Edge 159 | Firefox | Upload and deletion passed. The preview dialog loaded an embedded PDF frame. |
-
-All three browsers returned HTTP 401 during guest session checks and HTTP 404 for accounts without a résumé. Chrome and Edge logged failed requests. Firefox logged a module-loading warning once that did not recur on the second run.
-
-Before claiming the additional browser point, repeat the full workflow in desktop Firefox and Edge alongside Chrome. Verify Google sign-in, password recovery, live Atlas answers, profile editing, directory filters, account settings and the complete upload and preview flow. Check the console and compare keyboard navigation and layout across browsers.
-
-### Evaluation checks
-
-Use the [project review](test-project/message.txt) as a baseline and repeat these checks on the submitted build.
-
-- **Web and authentication** — Test two accounts, reconnect chat after a network interruption, verify session revocation, change filters across directory pages, try invalid uploads, check file deletion and complete Google sign-in.
-- **RAG** — Wait for ingestion to finish, ask Atlas a topic-specific question and compare the answer with the source material.
-- **DevOps** — Confirm that service logs reach Kibana, test snapshot restoration, inspect Grafana queries and verify alert delivery.
 
 ## Individual Contributions
 
@@ -178,6 +192,6 @@ Use the [project review](test-project/message.txt) as a baseline and repeat thes
 
 ### How AI was used
 
-AI was used as an assistant throughout the project to clarify technical concepts, understand the architecture and review integration between the frontend, backend, AI services and infrastructure. It assisted with investigating interface and API errors, database and authentication issues, RAG retrieval behavior, Docker startup, CI/CD failures and monitoring configuration. AI also helped prepare functional, security and regression test scenarios, compare the project against the subject requirements and organize its documentation. Suggestions and findings were checked against the repository and test results.
+We used AI as an assistant to review our work and improve TalentFit from one version to the next. It helped us spot issues in how the frontend, backend and AI services worked together, investigate failed builds and suggest test cases we might have missed. We checked its suggestions against our code, test results and project requirements before deciding which changes to include in the next version.
 
 Inside TalentFit, Atlas uses AI to answer interview questions. Ollama creates embeddings locally. The AI service sends the question and retrieved context to a model through OpenRouter. Avoid including confidential information in practice questions and verify technical answers against the references above.
