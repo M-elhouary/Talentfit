@@ -4,11 +4,8 @@ from .config import settings
 from .errors import BadRequestError, UnauthorizedError
 
 
-def authenticate(
-    internal_token: str | None,
-    user_id: str | None,
-    request_id: str,
-) -> str:
+def authenticate(internal_token: str | None, user_id: str | None, request_id: str,) -> str:
+    
     if not internal_token or settings.internal_token.strip() in ("", "replace-with-strong-secret"):
         raise UnauthorizedError(request_id=request_id)
 
