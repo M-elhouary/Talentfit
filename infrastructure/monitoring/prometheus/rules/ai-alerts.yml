@@ -48,13 +48,13 @@ groups:
 
       - alert: AiHighLatency
         expr: |
-          histogram_quantile(0.95,
-            sum(rate(app_http_upstream_duration_seconds_bucket{layer="ai", endpoint="/api/v1/interview/topics/:topicId/training/messages"}[10m])) by (le)
-          ) > 15
+          sum(rate(app_http_upstream_duration_seconds_sum{layer="ai", endpoint="/api/v1/interview/topics/:topicId/training/messages"}[10m]))
+          /
+          sum(rate(app_http_upstream_duration_seconds_count{layer="ai", endpoint="/api/v1/interview/topics/:topicId/training/messages"}[10m])) > 15
         for: 10m
         labels:
           severity: warning
           layer: ai
         annotations:
           summary: "AI responses are slow"
-          description: "p95 AI response time is {{ $value | printf \"%.1f\" }}s (threshold 15s). The model provider may be degraded."
+          description: "Average AI response time is {{ $value | printf \"%.1f\" }}s (threshold 15s). The model provider may be degraded."

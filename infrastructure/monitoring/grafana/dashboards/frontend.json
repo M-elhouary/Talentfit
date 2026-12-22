@@ -362,7 +362,7 @@
     },
     {
       "id": 5,
-      "title": "Frontend response time \u00b7 p95 (Nginx delivery)",
+      "title": "Frontend response time \u00b7 average (Nginx delivery)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -407,16 +407,16 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(app_http_request_duration_seconds_bucket{layer=\"frontend\"}[5m])))",
-          "legendFormat": "Response time \u00b7 p95",
+          "expr": "sum(rate(app_http_request_duration_seconds_sum{layer=\"frontend\"}[5m])) / sum(rate(app_http_request_duration_seconds_count{layer=\"frontend\"}[5m]))",
+          "legendFormat": "Response time \u00b7 average",
           "instant": false,
           "range": true
         }
       ],
-      "description": "95% of frontend requests were fully served by Nginx within this time (total request duration, seconds). Alert FrontendHighLatency fires above 0.5s for 5m. Empty = no completed frontend requests in the last 5m yet."
+      "description": "Average time for Nginx to serve a frontend request in seconds over the last 5 minutes. Alert FrontendHighLatency fires above 0.5s for 5m. Empty = no completed frontend requests in the last 5m yet."
     }
   ],
-  "description": "Frontend delivery by Nginx: liveness, active connections, 4xx/5xx rates, request rate and p95 delivery time. Homepage-specific failures (Nginx up, page broken) are on the Overview dashboard.",
+  "description": "Frontend delivery by Nginx: liveness, active connections, 4xx/5xx rates, request rate and average delivery time. Homepage-specific failures (Nginx up, page broken) are on the Overview dashboard.",
   "editable": true,
   "links": [
     {
