@@ -7,7 +7,7 @@ import {
 import { getAuthenticatedUserId, respondError } from "../../shared/http.js";
 
 export const getPublicTalentProfileController: RequestHandler = async (req, res, next) => {
-  getAuthenticatedUserId(req, "Public talent profiles");
+  const viewerUserId = getAuthenticatedUserId(req, "Public talent profiles");
 
   const parsedUserId = parsePublicProfileUserId(req.params.userId);
   if (!parsedUserId.success) {
@@ -16,7 +16,7 @@ export const getPublicTalentProfileController: RequestHandler = async (req, res,
   }
 
   try {
-    res.json(await getPublicTalentProfile(parsedUserId.userId));
+    res.json(await getPublicTalentProfile(parsedUserId.userId, viewerUserId));
   } catch (error) {
     if (error instanceof PublicTalentProfileNotFoundError) {
       respondError(res, 404, "TALENT_PROFILE_NOT_FOUND", error.message);

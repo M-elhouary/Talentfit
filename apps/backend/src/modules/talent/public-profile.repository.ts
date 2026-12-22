@@ -24,6 +24,7 @@ export async function findPublicTalentProfile(userId: string) {
       githubUrl: true,
       linkedinUrl: true,
       avatarPath: true,
+      resumePath: true,
     },
   });
 }

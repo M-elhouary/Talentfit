@@ -5,9 +5,12 @@ import { createServer } from "node:http";
 import { test } from "node:test";
 import express from "express";
 import { publicTalentProfileRouter } from "../src/modules/talent/public-profile.routes.js";
-import { toPublicTalentProfileResponse } from "../src/modules/talent/public-profile.service.js";
+import {
+  getPublicResumeStatus,
+  toPublicTalentProfileResponse,
+} from "../src/modules/talent/public-profile.service.js";
 
-test("public profile response contains only page fields and normalizes values", () => {
+test("public profile response contains page fields and normalizes values", () => {
   const profile = {
     userId: randomUUID(),
     firstName: " Ada ",
@@ -22,9 +25,10 @@ test("public profile response contains only page fields and normalizes values", 
     githubUrl: " https://github.com/ada ",
     linkedinUrl: null,
     avatarPath: null,
+    resumePath: null,
   };
 
-  assert.deepEqual(toPublicTalentProfileResponse(profile), {
+  assert.deepEqual(toPublicTalentProfileResponse(profile, "missing"), {
     name: "Ada Lovelace",
     title: "Engineer",
     availability: "Open to Work",
@@ -35,7 +39,21 @@ test("public profile response contains only page fields and normalizes values", 
     education: "University",
     github: "https://github.com/ada",
     avatarUrl: null,
+    resumeStatus: "missing",
   });
+});
+
+test("public resume status reflects existence only for viewers allowed to download", () => {
+  const profileUserId = randomUUID();
+  const friendId = randomUUID();
+  const otherViewerId = randomUUID();
+
+  assert.equal(getPublicResumeStatus(profileUserId, profileUserId, false, false), "missing");
+  assert.equal(getPublicResumeStatus(profileUserId, profileUserId, true, false), "available");
+  assert.equal(getPublicResumeStatus(profileUserId, friendId, false, true), "missing");
+  assert.equal(getPublicResumeStatus(profileUserId, friendId, true, true), "available");
+  assert.equal(getPublicResumeStatus(profileUserId, otherViewerId, false, false), "restricted");
+  assert.equal(getPublicResumeStatus(profileUserId, otherViewerId, true, false), "restricted");
 });
 
 async function requestPublicProfile(authenticated = false, userId: string = randomUUID()) {
