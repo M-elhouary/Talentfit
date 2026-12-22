@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { privateNoStore } from "../../middleware/private-no-store.js";
 import {
   listConversationsController,
   listMessagesController,
@@ -11,10 +12,7 @@ import {
 export const messagesRouter = Router();
 
 messagesRouter.use(requireAuth);
-messagesRouter.use((_req, res, next) => {
-  res.set("Cache-Control", "private, no-store");
-  next();
-});
+messagesRouter.use(privateNoStore);
 
 messagesRouter.get("/conversations", listConversationsController);
 messagesRouter.post("/conversations", startConversationController);

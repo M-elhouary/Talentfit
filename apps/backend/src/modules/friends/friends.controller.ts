@@ -18,23 +18,7 @@ import {
   parseFriendMutationBody,
   parseSendFriendRequestBody,
 } from "./friends.schemas.js";
-
-function respondError(
-  res: Parameters<RequestHandler>[1],
-  status: number,
-  code: string,
-  message: string,
-  details?: { field: string; message: string }[],
-): void {
-  res.status(status).json({
-    error: {
-      code,
-      message,
-      requestId: res.locals.requestId,
-      ...(details ? { details } : {}),
-    },
-  });
-}
+import { getAuthenticatedUserId, respondError } from "../../shared/http.js";
 
 function respondServiceError(error: unknown, res: Parameters<RequestHandler>[1]): boolean {
   if (error instanceof FriendRequestTargetNotFoundError) {
@@ -53,14 +37,9 @@ function respondServiceError(error: unknown, res: Parameters<RequestHandler>[1])
   return true;
 }
 
-function getAuthenticatedUserId(req: Parameters<RequestHandler>[0]): string {
-  if (!req.user) throw new Error("Friend endpoints require an authenticated Talent.");
-  return req.user.id;
-}
-
 export const getFriendsController: RequestHandler = async (req, res, next) => {
   try {
-    res.json(await listFriends(getAuthenticatedUserId(req)));
+    res.json(await listFriends(getAuthenticatedUserId(req, "Friend endpoints")));
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
   }
@@ -68,7 +47,7 @@ export const getFriendsController: RequestHandler = async (req, res, next) => {
 
 export const getIncomingFriendRequestsController: RequestHandler = async (req, res, next) => {
   try {
-    res.json(await listIncomingRequests(getAuthenticatedUserId(req)));
+    res.json(await listIncomingRequests(getAuthenticatedUserId(req, "Friend endpoints")));
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
   }
@@ -76,7 +55,7 @@ export const getIncomingFriendRequestsController: RequestHandler = async (req, r
 
 export const getOutgoingFriendRequestsController: RequestHandler = async (req, res, next) => {
   try {
-    res.json(await listOutgoingRequests(getAuthenticatedUserId(req)));
+    res.json(await listOutgoingRequests(getAuthenticatedUserId(req, "Friend endpoints")));
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
   }
@@ -99,7 +78,7 @@ export const sendFriendRequestController: RequestHandler = async (req, res, next
   }
 
   try {
-    const request = await sendFriendRequest(getAuthenticatedUserId(req), parsedBody.data.recipientId);
+    const request = await sendFriendRequest(getAuthenticatedUserId(req, "Friend endpoints"), parsedBody.data.recipientId);
     res.status(201).json(request);
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
@@ -119,7 +98,7 @@ export const acceptFriendRequestController: RequestHandler = async (req, res, ne
   }
 
   try {
-    await acceptFriendRequest(getAuthenticatedUserId(req), requestId);
+    await acceptFriendRequest(getAuthenticatedUserId(req, "Friend endpoints"), requestId);
     res.status(204).end();
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
@@ -137,7 +116,7 @@ export const cancelOrDeclineFriendRequestController: RequestHandler = async (req
   if (!validateEmptyMutationBody(req, res)) return;
 
   try {
-    await cancelOrDeclineFriendRequest(getAuthenticatedUserId(req), requestId);
+    await cancelOrDeclineFriendRequest(getAuthenticatedUserId(req, "Friend endpoints"), requestId);
     res.status(204).end();
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
@@ -157,7 +136,7 @@ export const removeFriendshipController: RequestHandler = async (req, res, next)
   }
 
   try {
-    await removeFriend(getAuthenticatedUserId(req), friendId);
+    await removeFriend(getAuthenticatedUserId(req, "Friend endpoints"), friendId);
     res.status(204).end();
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);

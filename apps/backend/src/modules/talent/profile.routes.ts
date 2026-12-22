@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.js";
+import { privateNoStore } from "../../middleware/private-no-store.js";
 import {
   deleteTalentAvatarController,
   deleteTalentResumeController,
@@ -10,16 +11,10 @@ import {
 } from "./profile-media.controller.js";
 import { getTalentProfileController, updateTalentProfileController } from "./profile.controller.js";
 import { uploadProfileFile } from "./profile-media.upload.js";
-import type { RequestHandler } from "express";
 
 export const talentProfileRouter = Router();
 
 const profileRoute = talentProfileRouter.route("/profile");
-
-const privateNoStore: RequestHandler = (_req, res, next) => {
-  res.set("Cache-Control", "private, no-store");
-  next();
-};
 
 profileRoute.all(requireAuth, privateNoStore);
 profileRoute.get(getTalentProfileController);

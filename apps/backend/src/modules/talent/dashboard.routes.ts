@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../../database/client.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { privateNoStore } from "../../middleware/private-no-store.js";
 import {
   getInterviewRolesWithStats,
   getUnderstoodInterviewTopicIds,
@@ -9,10 +10,7 @@ import { missingProfileFields, profileFields } from "./profile.shared.js";
 
 export const talentDashboardRouter = Router();
 talentDashboardRouter.use(requireAuth);
-talentDashboardRouter.use((_req, res, next) => {
-  res.set("Cache-Control", "private, no-store");
-  next();
-});
+talentDashboardRouter.use(privateNoStore);
 
 talentDashboardRouter.get("/dashboard", async (req, res) => {
   const user = req.user;

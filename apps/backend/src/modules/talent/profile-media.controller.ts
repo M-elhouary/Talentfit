@@ -11,41 +11,19 @@ import {
   uploadTalentAvatar,
   uploadTalentResume,
 } from "./profile-media.service.js";
-
-function respondMediaNotFound(res: Parameters<RequestHandler>[1]): void {
-  res.status(404).json({
-    error: {
-      code: "PROFILE_MEDIA_NOT_FOUND",
-      message: "Profile media was not found.",
-      requestId: res.locals.requestId,
-    },
-  });
-}
+import { getAuthenticatedUserId, respondError } from "../../shared/http.js";
 
 function respondMediaError(error: unknown, res: Parameters<RequestHandler>[1], next: Parameters<RequestHandler>[2]): void {
   if (error instanceof ProfileMediaNotFoundError) {
-    respondMediaNotFound(res);
+    respondError(res, 404, "PROFILE_MEDIA_NOT_FOUND", "Profile media was not found.");
     return;
   }
   if (error instanceof ProfileMediaForbiddenError) {
-    res.status(403).json({
-      error: {
-        code: "FORBIDDEN",
-        message: "You are not authorized to access this resource.",
-        requestId: res.locals.requestId,
-      },
-    });
+    respondError(res, 403, "FORBIDDEN", "You are not authorized to access this resource.");
     return;
   }
   if (error instanceof ProfileMediaValidationError) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: error.message,
-        requestId: res.locals.requestId,
-        details: [{ field: "file", message: error.message }],
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", error.message, [{ field: "file", message: error.message }]);
     return;
   }
   next(error);
@@ -56,14 +34,13 @@ function getUploadedFile(
   res: Parameters<RequestHandler>[1],
 ): Express.Multer.File | null {
   if (req.file) return req.file;
-  res.status(422).json({
-    error: {
-      code: "VALIDATION_ERROR",
-      message: "A file is required in the multipart file field.",
-      requestId: res.locals.requestId,
-      details: [{ field: "file", message: "is required" }],
-    },
-  });
+  respondError(
+    res,
+    422,
+    "VALIDATION_ERROR",
+    "A file is required in the multipart file field.",
+    [{ field: "file", message: "is required" }],
+  );
   return null;
 }
 
@@ -73,40 +50,24 @@ function parseProfileId(
 ): string | null {
   const parsed = parsePublicProfileUserId(value);
   if (parsed.success) return parsed.userId;
-  res.status(422).json({
-    error: {
-      code: "VALIDATION_ERROR",
-      message: "User ID is invalid.",
-      requestId: res.locals.requestId,
-      details: parsed.details,
-    },
-  });
+  respondError(res, 422, "VALIDATION_ERROR", "User ID is invalid.", parsed.details);
   return null;
 }
 
 export const uploadTalentAvatarController: RequestHandler = async (req, res, next) => {
-  if (!req.user) {
-    next(new Error("Avatar upload requires an authenticated user."));
-    return;
-  }
   const file = getUploadedFile(req, res);
   if (!file) return;
 
   try {
-    res.json(await uploadTalentAvatar(req.user.id, file));
+    res.json(await uploadTalentAvatar(getAuthenticatedUserId(req, "Avatar upload"), file));
   } catch (error) {
     respondMediaError(error, res, next);
   }
 };
 
 export const deleteTalentAvatarController: RequestHandler = async (req, res, next) => {
-  if (!req.user) {
-    next(new Error("Avatar removal requires an authenticated user."));
-    return;
-  }
-
   try {
-    await deleteTalentAvatar(req.user.id);
+    await deleteTalentAvatar(getAuthenticatedUserId(req, "Avatar removal"));
     res.status(204).end();
   } catch (error) {
     respondMediaError(error, res, next);
@@ -129,28 +90,19 @@ export const getTalentAvatarController: RequestHandler = async (req, res, next) 
 };
 
 export const uploadTalentResumeController: RequestHandler = async (req, res, next) => {
-  if (!req.user) {
-    next(new Error("Resume upload requires an authenticated user."));
-    return;
-  }
   const file = getUploadedFile(req, res);
   if (!file) return;
 
   try {
-    res.json(await uploadTalentResume(req.user.id, file));
+    res.json(await uploadTalentResume(getAuthenticatedUserId(req, "Resume upload"), file));
   } catch (error) {
     respondMediaError(error, res, next);
   }
 };
 
 export const deleteTalentResumeController: RequestHandler = async (req, res, next) => {
-  if (!req.user) {
-    next(new Error("Resume removal requires an authenticated user."));
-    return;
-  }
-
   try {
-    await deleteTalentResume(req.user.id);
+    await deleteTalentResume(getAuthenticatedUserId(req, "Resume removal"));
     res.status(204).end();
   } catch (error) {
     respondMediaError(error, res, next);
@@ -158,16 +110,12 @@ export const deleteTalentResumeController: RequestHandler = async (req, res, nex
 };
 
 export const getTalentResumeController: RequestHandler = async (req, res, next) => {
-  if (!req.user) {
-    next(new Error("Resume download requires an authenticated user."));
-    return;
-  }
-
   const profileUserId = parseProfileId(req.params.userId, res);
   if (!profileUserId) return;
 
   try {
-    const resume = await getTalentResume(profileUserId, req.user);
+    const userId = getAuthenticatedUserId(req, "Resume download");
+    const resume = await getTalentResume(profileUserId, { id: userId });
     res.set({
       "Content-Type": resume.contentType,
       "Content-Disposition": 'attachment; filename="resume.pdf"',

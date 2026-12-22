@@ -7,7 +7,7 @@ const participantSelect = {
   studentProfile: { select: { firstName: true, lastName: true } },
 } as const;
 
-export async function findActiveTalent(userId: string) {
+export async function findActiveUser(userId: string) {
   return prisma.user.findFirst({
     where: { id: userId, isActive: true },
     select: { id: true },
