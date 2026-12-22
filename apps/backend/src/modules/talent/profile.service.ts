@@ -23,6 +23,7 @@ export type TalentProfileResponse = {
   portfolio: string | null;
   availability: string | null;
   avatarUrl: string | null;
+  resumeStatus: "available" | "missing";
 };
 
 export class TalentProfileNotFoundError extends Error {
@@ -48,6 +49,7 @@ export function toTalentProfileResponse(profile: TalentProfileRecord): TalentPro
     portfolio: profile.portfolioUrl?.trim() || null,
     availability: profile.availability ?? null,
     avatarUrl: profile.avatarPath ? talentAvatarUrl(profile.userId) : null,
+    resumeStatus: profile.resumePath ? "available" : "missing",
   };
 }
 

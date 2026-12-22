@@ -14,6 +14,7 @@ export const profileFields = {
   portfolioUrl: true,
   availability: true,
   avatarPath: true,
+  resumePath: true,
 } as const;
 
 export function talentAvatarUrl(userId: string): string {
