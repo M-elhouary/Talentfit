@@ -353,13 +353,6 @@ if (!authTestDatabaseUrl) {
             expiresAt: new Date(Date.now() + 60 * 60 * 1000),
           },
         },
-        notifications: {
-          create: {
-            type: "SYSTEM",
-            title: "Welcome",
-            message: "Welcome to Talentfit.",
-          },
-        },
       },
     });
 
@@ -367,7 +360,6 @@ if (!authTestDatabaseUrl) {
     assert.equal(await prisma.user.findUnique({ where: { id: user.id } }), null);
     assert.equal(await prisma.studentProfile.count({ where: { userId: user.id } }), 0);
     assert.equal(await prisma.session.count({ where: { userId: user.id } }), 0);
-    assert.equal(await prisma.notification.count({ where: { userId: user.id } }), 0);
   });
 
   test("account deactivation disables the user and revokes sessions without deleting account data", async (context) => {
@@ -388,13 +380,6 @@ if (!authTestDatabaseUrl) {
           create: {
             token: createHash("sha256").update(rawSessionToken).digest("hex"),
             expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-          },
-        },
-        notifications: {
-          create: {
-            type: "SYSTEM",
-            title: "Welcome",
-            message: "Welcome to Talentfit.",
           },
         },
       },
@@ -430,8 +415,6 @@ if (!authTestDatabaseUrl) {
     assert.equal(deactivatedUser.isActive, false);
     assert.equal(await prisma.studentProfile.count({ where: { userId: user.id } }), 1);
     assert.equal(await prisma.session.count({ where: { userId: user.id, revokedAt: { not: null } } }), 1);
-    assert.equal(await prisma.notification.count({ where: { userId: user.id } }), 1);
-
     const sessionResponse = await fetch(`${url}/session`, {
       headers: { Cookie: `sid=${rawSessionToken}` },
     });
@@ -928,8 +911,6 @@ if (!authTestDatabaseUrl) {
     if (!input.success) return;
 
     const registered = await registerTalent(input.data);
-    const beforeLogin = await prisma.user.findUniqueOrThrow({ where: { id: registered.user.id } });
-    assert.equal(beforeLogin.lastLoginAt, null);
 
     await assert.rejects(signIn({ email, password: "WrongPass123" }), InvalidCredentialsError);
     await assert.rejects(signIn({ email: uniqueEmail(), password: "WrongPass123" }), InvalidCredentialsError);
@@ -962,7 +943,6 @@ if (!authTestDatabaseUrl) {
       where: { id: registered.user.id },
       include: { sessions: true },
     });
-    assert.ok(afterLogin.lastLoginAt instanceof Date);
     assert.equal(afterLogin.sessions.length, 2);
     assert.equal(afterLogin.sessions.filter((session: any) => session.revokedAt === null).length, 1);
     assert.ok(afterLogin.sessions.some((session: any) =>

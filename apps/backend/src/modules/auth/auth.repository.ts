@@ -163,7 +163,6 @@ export async function createEmailChangeRequest(input: {
         newEmail: input.newEmail,
         tokenHash: input.tokenHash,
         expiresAt: input.expiresAt,
-        createdAt: new Date(),
       },
     });
     await transaction.emailOutbox.create({
@@ -301,7 +300,7 @@ export async function createLoginSession(
   return prisma.$transaction(async (transaction) => {
     const eligibleUser = await transaction.user.updateMany({
       where: { id: userId, emailVerified: true },
-      data: { isActive: true, lastLoginAt: new Date() },
+      data: { isActive: true },
     });
 
     if (eligibleUser.count !== 1) {

@@ -4,7 +4,7 @@ import {
 } from "./profile.repository.js";
 import type { TalentProfileUpdateData } from "./profile.repository.js";
 import type { TalentProfileUpdateInput } from "./profile.schemas.js";
-import { missingProfileFields, talentAvatarUrl } from "./profile.shared.js";
+import { talentAvatarUrl } from "./profile.shared.js";
 
 type TalentProfileRecord = NonNullable<Awaited<ReturnType<typeof findTalentProfileByUserId>>>;
 
@@ -65,7 +65,6 @@ export async function updateTalentProfile(userId: string, input: TalentProfileUp
     skills: input.skills,
     education: input.education || null,
     bio: input.bio || null,
-    isComplete: missingProfileFields(input).missing.length === 0,
   };
   if (input.title !== undefined) profile.professionalTitle = input.title || null;
   if (input.location !== undefined) profile.location = input.location || null;

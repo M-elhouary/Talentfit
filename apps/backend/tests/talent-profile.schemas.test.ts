@@ -107,10 +107,10 @@ test("profile update parser accepts availability removal and rejects unsupported
 });
 
 test("profile update parser rejects unknown fields and invalid types", () => {
-  const unknownField = parseTalentProfileUpdateBody({ ...validProfile, isComplete: true });
+  const unknownField = parseTalentProfileUpdateBody({ ...validProfile, unexpectedProperty: true });
   assert.equal(unknownField.success, false);
   if (!unknownField.success) {
-    assert.ok(unknownField.details.some((issue) => issue.field === "isComplete"));
+    assert.ok(unknownField.details.some((issue) => issue.field === "unexpectedProperty"));
   }
 
   const invalidTypes = parseTalentProfileUpdateBody({

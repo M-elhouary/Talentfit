@@ -101,7 +101,6 @@ async function deliverEmail(
     where: { id: email.id, status: "PROCESSING", attempts: email.attempts },
     data: {
       status: "SENT",
-      sentAt: new Date(),
       lockedAt: null,
       encryptedPayload: null,
     },
