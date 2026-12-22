@@ -1,6 +1,22 @@
-import type { CareerPath } from "@prisma/client";
+import type { CareerPath, Prisma } from "@prisma/client";
 import { prisma } from "../../database/client.js";
 import { profileFields } from "./profile.shared.js";
+
+export async function lockTalentProfileMedia(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+) {
+  await transaction.$queryRaw`
+    SELECT "id"
+    FROM "student_profiles"
+    WHERE "user_id" = ${userId}::uuid
+    FOR UPDATE
+  `;
+  return transaction.studentProfile.findUnique({
+    where: { userId },
+    select: { avatarPath: true, resumePath: true },
+  });
+}
 
 export type TalentProfileUpdateData = {
   firstName: string;
@@ -81,10 +97,7 @@ export async function replaceTalentProfileMedia(
   mediaPath: string | null,
 ): Promise<{ found: false } | { found: true; previousPath: string | null }> {
   return prisma.$transaction(async (transaction) => {
-    const profile = await transaction.studentProfile.findUnique({
-      where: { userId },
-      select: { avatarPath: true, resumePath: true },
-    });
+    const profile = await lockTalentProfileMedia(transaction, userId);
     if (!profile) return { found: false };
 
     await transaction.studentProfile.update({

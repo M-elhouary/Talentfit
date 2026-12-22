@@ -1,4 +1,5 @@
 import { prisma } from "../../database/client.js";
+import { lockTalentProfileMedia } from "../talent/profile.repository.js";
 
 export type CreateTalentAccountInput = {
   firstName: string;
@@ -331,12 +332,22 @@ export async function revokeSessionByTokenHash(sessionTokenHash: string): Promis
   });
 }
 
-export async function deleteUserById(userId: string): Promise<boolean> {
-  const result = await prisma.user.deleteMany({
-    where: { id: userId },
-  });
+export async function deleteUserById(userId: string): Promise<{
+  avatarPath: string | null;
+  resumePath: string | null;
+} | null> {
+  return prisma.$transaction(async (transaction) => {
+    const profile = await lockTalentProfileMedia(transaction, userId);
+    const result = await transaction.user.deleteMany({
+      where: { id: userId },
+    });
 
-  return result.count === 1;
+    if (result.count !== 1) return null;
+    return {
+      avatarPath: profile?.avatarPath ?? null,
+      resumePath: profile?.resumePath ?? null,
+    };
+  });
 }
 
 export async function deactivateUserById(userId: string): Promise<boolean> {
