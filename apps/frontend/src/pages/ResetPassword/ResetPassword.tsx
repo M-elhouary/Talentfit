@@ -8,12 +8,12 @@ import { recoveryStyles } from "../../layouts/recoveryStyles";
 export default function ResetPassword({ reset }: { reset: (token: string, password: string) => Promise<"updated" | "invalid"> }) {
   const [params] = useSearchParams();
   const tokens = params.getAll("token");
-  const token = tokens.length === 1 && tokens[0].trim() ? tokens[0] : "";
+  const token = tokens.length === 1 ? tokens[0].trim() : "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [status, setStatus] = useState<"form" | "saving" | "updated" | "invalid">("form");
   const [error, setError] = useState("");
-  const invalid = !token || status === "invalid";
+  const invalid = !token || token.length > 4096 || status === "invalid";
   const updated = status === "updated";
   const requirements = [
     { label: "At least 8 characters", met: password.length >= 8 },

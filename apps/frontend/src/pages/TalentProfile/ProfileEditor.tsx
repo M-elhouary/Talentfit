@@ -106,7 +106,7 @@ export default function ProfileEditor({ profile, photo, resume, pendingMedia, sa
             </select>
           </div>
           <label className={compactFormLabel + " sm:col-span-2"}>Short biography
-            <textarea name="bio" rows={3} maxLength={500} defaultValue={profile.bio ?? ""} className={profileField + " resize-y"} />
+            <textarea name="bio" rows={3} maxLength={1500} defaultValue={profile.bio ?? ""} className={profileField + " resize-y"} />
           </label>
         </div>
       </fieldset>
