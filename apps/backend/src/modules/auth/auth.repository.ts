@@ -228,7 +228,7 @@ export async function updatePasswordIfCurrentHashMatches(input: {
   userId: string;
   currentPasswordHash: string | null;
   newPasswordHash: string;
-}): Promise<boolean> {
+}): Promise<string[] | null> {
   return prisma.$transaction(async (transaction) => {
     const updatedUser = await transaction.user.updateMany({
       where: {
@@ -239,20 +239,22 @@ export async function updatePasswordIfCurrentHashMatches(input: {
       data: { password: input.newPasswordHash },
     });
 
-    if (updatedUser.count !== 1) {
-      return false;
-    }
+    if (updatedUser.count !== 1) return null;
 
+    const sessions = await transaction.session.findMany({
+      where: { userId: input.userId, revokedAt: null },
+      select: { id: true },
+    });
     await transaction.session.updateMany({
       where: { userId: input.userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
 
-    return true;
+    return sessions.map(({ id }) => id);
   });
 }
 
-export async function consumeEmailVerificationToken(tokenHash: string, now: Date): Promise<boolean> {
+export async function consumeEmailVerificationToken(tokenHash: string, now: Date): Promise<string[] | null> {
   return prisma.$transaction(async (transaction) => {
     const token = await transaction.emailVerificationToken.findFirst({
       where: {
@@ -263,9 +265,7 @@ export async function consumeEmailVerificationToken(tokenHash: string, now: Date
       select: { id: true, userId: true },
     });
 
-    if (!token) {
-      return false;
-    }
+    if (!token) return null;
 
     const consumed = await transaction.emailVerificationToken.updateMany({
       where: {
@@ -276,20 +276,22 @@ export async function consumeEmailVerificationToken(tokenHash: string, now: Date
       data: { usedAt: now },
     });
 
-    if (consumed.count !== 1) {
-      return false;
-    }
+    if (consumed.count !== 1) return null;
 
     await transaction.user.update({
       where: { id: token.userId },
       data: { emailVerified: true },
+    });
+    const sessions = await transaction.session.findMany({
+      where: { userId: token.userId, revokedAt: null },
+      select: { id: true },
     });
     await transaction.session.updateMany({
       where: { userId: token.userId, revokedAt: null },
       data: { revokedAt: now },
     });
 
-    return true;
+    return sessions.map(({ id }) => id);
   });
 }
 
@@ -320,24 +322,33 @@ export async function createLoginSession(
   });
 }
 
-export async function revokeSessionByTokenHash(sessionTokenHash: string): Promise<void> {
-  await prisma.session.updateMany({
-    where: {
-      token: sessionTokenHash,
-      revokedAt: null,
-    },
-    data: {
-      revokedAt: new Date(),
-    },
+export async function revokeSessionByTokenHash(sessionTokenHash: string): Promise<string | null> {
+  return prisma.$transaction(async (transaction) => {
+    const session = await transaction.session.findUnique({
+      where: { token: sessionTokenHash },
+      select: { id: true },
+    });
+    if (!session) return null;
+
+    await transaction.session.updateMany({
+      where: { id: session.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return session.id;
   });
 }
 
 export async function deleteUserById(userId: string): Promise<{
   avatarPath: string | null;
   resumePath: string | null;
+  sessionIds: string[];
 } | null> {
   return prisma.$transaction(async (transaction) => {
     const profile = await lockTalentProfileMedia(transaction, userId);
+    const sessions = await transaction.session.findMany({
+      where: { userId },
+      select: { id: true },
+    });
     const result = await transaction.user.deleteMany({
       where: { id: userId },
     });
@@ -346,27 +357,30 @@ export async function deleteUserById(userId: string): Promise<{
     return {
       avatarPath: profile?.avatarPath ?? null,
       resumePath: profile?.resumePath ?? null,
+      sessionIds: sessions.map(({ id }) => id),
     };
   });
 }
 
-export async function deactivateUserById(userId: string): Promise<boolean> {
+export async function deactivateUserById(userId: string): Promise<string[] | null> {
   return prisma.$transaction(async (transaction) => {
     const result = await transaction.user.updateMany({
       where: { id: userId, isActive: true },
       data: { isActive: false },
     });
 
-    if (result.count !== 1) {
-      return false;
-    }
+    if (result.count !== 1) return null;
 
+    const sessions = await transaction.session.findMany({
+      where: { userId, revokedAt: null },
+      select: { id: true },
+    });
     await transaction.session.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
     });
 
-    return true;
+    return sessions.map(({ id }) => id);
   });
 }
 
@@ -378,6 +392,8 @@ export async function findUserForSession(sessionTokenHash: string, now: Date) {
       revokedAt: null,
     },
     select: {
+      id: true,
+      expiresAt: true,
       user: {
         select: {
           id: true,
@@ -389,5 +405,20 @@ export async function findUserForSession(sessionTokenHash: string, now: Date) {
     },
   });
 
-  return session?.user ?? null;
+  return session ?? null;
+}
+
+export async function findActiveSessionIds(sessionIds: readonly string[], now: Date): Promise<string[]> {
+  if (sessionIds.length === 0) return [];
+
+  const sessions = await prisma.session.findMany({
+    where: {
+      id: { in: [...sessionIds] },
+      expiresAt: { gt: now },
+      revokedAt: null,
+      user: { is: { isActive: true, emailVerified: true } },
+    },
+    select: { id: true },
+  });
+  return sessions.map(({ id }) => id);
 }
