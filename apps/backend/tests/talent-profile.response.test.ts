@@ -21,6 +21,7 @@ test("profile response contains only frontend fields and normalizes empty values
     portfolioUrl: "  ",
     availability: "open",
     avatarPath: null,
+    resumePath: null,
   };
 
   assert.deepEqual(toTalentProfileResponse(record), {
@@ -38,5 +39,8 @@ test("profile response contains only frontend fields and normalizes empty values
     portfolio: null,
     availability: "open",
     avatarUrl: null,
+    resumeStatus: "missing",
   });
+
+  assert.equal(toTalentProfileResponse({ ...record, resumePath: "resume.pdf" }).resumeStatus, "available");
 });
