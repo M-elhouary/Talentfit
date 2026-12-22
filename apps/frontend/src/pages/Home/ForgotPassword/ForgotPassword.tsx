@@ -3,23 +3,27 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { compactFormLabel, primaryFormAction } from "../../../assets/components/ui";
 import { recoveryStyles } from "../../../layouts/recoveryStyles";
+import { isValidEmail } from "../../../services/formValidation";
 
+// Displays the form for requesting a password reset link.
 export default function ForgotPassword({ requestLink }: { requestLink: (email: string) => Promise<void> }) {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
 
+  // Clears the email and returns to the request form.
   function useDifferentEmail() {
     setEmail("");
     setSent(false);
   }
 
+  // Validates the email and requests a password reset link.
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending) return;
     const address = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+    if (!isValidEmail(address)) {
       setError("Please enter a valid email address.");
       return;
     }

@@ -1,8 +1,6 @@
 groups:
   - name: Talentfit_host_alerts
     rules:
-    #====================================node-exporter alerts =================
-      #  Host CPU usage
       - alert: HostHighCpuUsage
         expr: |
           100 - (
@@ -18,7 +16,6 @@ groups:
           summary: "High CPU usage on {{ $labels.instance }}"
           description: "Host CPU utilization exceeded 85%. Current usage: {{ $value | printf \"%.2f\" }}%."
 
-      #  Host memory usage
       - alert: HostOutOfMemory
         expr: |
           (
@@ -35,7 +32,6 @@ groups:
           summary: "High memory usage on {{ $labels.instance }}"
           description: "Host memory utilization exceeded 90%. Current usage: {{ $value | printf \"%.2f\" }}%."
 
-      #  Host disk available space
       - alert: HostLowDiskSpace
         expr: |
           (
@@ -56,23 +52,6 @@ groups:
           summary: "Low disk space on {{ $labels.instance }}"
           description: "Root filesystem has less than 15% available space. Current available space: {{ $value | printf \"%.2f\" }}%."
 
-      #  Host disk inode exhaustion
-      - alert: HostLowInodeSpace
-        expr: |
-          (
-            node_filesystem_files_free{mountpoint="/", fstype!=""}
-            /
-            node_filesystem_files{mountpoint="/", fstype!=""}
-          ) * 100 < 10
-        for: 5m
-        labels:
-          severity: warning
-          layer: host_os
-        annotations:
-          summary: "Low inode space on {{ $labels.instance }}"
-          description: "Root filesystem has less than 10% inodes available. Too many small files can prevent new file creation."
-
-      #  Host network errors
       - alert: HostNetworkErrors
         expr: |
           (

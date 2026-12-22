@@ -3,7 +3,8 @@ import { getTalentFriends } from "./friendsApi";
 import { talentMessaging } from "./messagesApi";
 import { parseSocketUpdate, type ChatEvent } from "./chatEvents";
 
-export function useChatConnection(userId: string | null, friendshipVersion: number) {
+// Manages the WebSocket connection, presence and unread conversations.
+export function useChatConnection(userId: string | null, friendshipVersion: number, onSessionRevoked: () => void) {
   const [events] = useState(() => new EventTarget());
   const [connected, setConnected] = useState(false);
   const [connectionVersion, setConnectionVersion] = useState(0);
@@ -13,6 +14,7 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
   const [friendshipRevision, setFriendshipRevision] = useState(0);
   const previousFriends = useRef<{ userId: string; ids: string } | null>(null);
 
+  // Adds or removes a conversation from the unread indicator list.
   const updateUnread = useCallback((id: string, unread: boolean) => {
     pendingUnreadUpdates.current?.set(id, unread);
     setUnreadConversations((current) => {
@@ -34,6 +36,7 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
     const updates = new Map<string, boolean>();
     pendingUnreadUpdates.current = updates;
 
+    // Loads unread conversation IDs from all available pages.
     async function loadUnreadConversations() {
       const unread = new Set<string>();
       let cursor: string | undefined;
@@ -89,6 +92,7 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
     const url = new URL("/api/chat/ws", window.location.href);
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
 
+    // Opens the chat WebSocket and handles events and reconnection.
     function connect() {
       socket = new WebSocket(url);
       socket.onopen = () => {
@@ -120,10 +124,15 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
         if (update.type === "message" && !update.message.sent) updateUnread(update.conversationId, true);
         events.dispatchEvent(new CustomEvent<ChatEvent>("chat", { detail: update }));
       };
-      socket.onclose = () => {
+      socket.onclose = (event) => {
         if (disposed) return;
         setConnected(false);
         setOnlineUsers(null);
+        // The backend uses code 4001 when the session is no longer valid.
+        if (event.code === 4001) {
+          onSessionRevoked();
+          return;
+        }
         retry = window.setTimeout(connect, 3000);
       };
     }
@@ -133,7 +142,7 @@ export function useChatConnection(userId: string | null, friendshipVersion: numb
       window.clearTimeout(retry);
       socket.close();
     };
-  }, [events, userId, friendshipRevision, updateUnread]);
+  }, [events, userId, friendshipRevision, updateUnread, onSessionRevoked]);
 
   return { events, connected, connectionVersion, onlineUsers, unreadCount: unreadConversations.size, updateUnread };
 }

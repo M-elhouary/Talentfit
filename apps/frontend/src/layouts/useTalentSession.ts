@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { requestErrorMessage } from "../services/apiClient";
 import { getSession, signOut } from "../services/authApi";
 
-type SessionState = { status: "loading" | "signed-out" } | { status: "ready"; email: string; id: string } | { status: "forbidden" } | { status: "error"; message: string };
+type SessionState = { status: "loading" | "signed-out" } | { status: "ready"; email: string; id: string } | { status: "error"; message: string };
 
+// Loads the current session and handles sign-out and retry.
 export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady: (userId: string) => void) {
   const [session, setSession] = useState<SessionState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -19,10 +20,6 @@ export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady:
         setSession({ status: "signed-out" });
         return;
       }
-      if (user.role !== "TALENT") {
-        setSession({ status: "forbidden" });
-        return;
-      }
       onSessionReady(user.id);
       setSession({ status: "ready", email: user.email, id: user.id });
     }).catch((error: unknown) => {
@@ -35,6 +32,7 @@ export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady:
     if (!userId || !refreshAccountOnFocus) return;
     let request: AbortController | undefined;
 
+    // Refreshes the displayed email from the current session.
     function refreshAccountEmail() {
       request?.abort();
       const controller = new AbortController();
@@ -58,10 +56,12 @@ export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady:
     };
   }, [refreshAccountOnFocus, userId]);
 
-  function closeSession() {
+  // Marks the client session as signed out.
+  const closeSession = useCallback(() => {
     setSession({ status: "signed-out" });
-  }
+  }, []);
 
+  // Ends the backend session and updates the client state.
   async function handleSignOut() {
     setSigningOut(true);
     setSignOutError("");
@@ -74,6 +74,7 @@ export function useTalentSession(refreshAccountOnFocus: boolean, onSessionReady:
     }
   }
 
+  // Retries loading the current session.
   function retrySession() {
     setSession({ status: "loading" });
     setAttempt((value) => value + 1);

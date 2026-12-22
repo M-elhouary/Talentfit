@@ -1,6 +1,6 @@
 import { Link, Navigate, useLocation } from "react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LegalFooter, LegalLinks } from "../assets/components/LegalLinks";
+import { LegalLinks } from "../assets/components/LegalLinks";
 import { BrandLink } from "../assets/components/BrandLink";
 import ThemeButton from "../assets/components/ThemeButton";
 import { navbarCurrent, navbarFrame, primaryButton, secondaryButton, stickyNavbar } from "../assets/components/ui";
@@ -19,6 +19,7 @@ const homeSectionLinks = [
 ];
 const footerHomeLinks = [{ href: "#top", label: "Home" }, ...homeSectionLinks];
 
+// Displays the home page footer and legal links.
 function HomeFooter() {
   return (
     <footer className={`${homeStyles.frame} ${homeStyles.theme} ${homeStyles.fadeFromAccent} ${homeStyles.shortFade} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 text-xs text-muted`}>
@@ -44,6 +45,7 @@ type PublicLayoutProps = {
   onToggleTheme: () => void;
 };
 
+// Displays public pages and redirects signed-in users to their dashboard.
 export default function PublicLayout({ children, routeAccess, isHome, onToggleTheme }: PublicLayoutProps) {
   const { hash, pathname } = useLocation();
   const [user, setUser] = useState<AuthUser | null>();
@@ -85,6 +87,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
     return () => observer.disconnect();
   }, [isHome, checkingSession]);
 
+  // Signs the user out and updates the public navigation.
   async function handleSignOut() {
     setSigningOut(true);
     setSignOutError("");
@@ -98,8 +101,7 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
     }
   }
 
-  if ((isHome || routeAccess) && user?.role === "TALENT") return <Navigate to={talentRoutes.dashboard} replace />;
-  if (routeAccess === "guest" && user) return <Navigate to="/" replace />;
+  if ((isHome || routeAccess) && user) return <Navigate to={talentRoutes.dashboard} replace />;
 
   const content = checkingSession ? (
     <main className="mx-auto w-full max-w-lg px-6 py-12">
@@ -153,9 +155,9 @@ export default function PublicLayout({ children, routeAccess, isHome, onToggleTh
 
       {content}
 
-      {isHome ? (
+      {isHome && (
         <HomeFooter />
-      ) : <LegalFooter />}
+      )}
     </div>
   );
 }

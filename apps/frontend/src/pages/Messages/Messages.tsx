@@ -3,16 +3,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { requestErrorMessage } from "../../services/apiClient";
 import { talentMessaging, type ChatMessage as Message, type Conversation } from "../../services/messagesApi";
+import { getPublicTalentProfile } from "../../services/profileApi";
 import { primaryFormAction, secondaryButton, secondaryFormAction } from "../../assets/components/ui";
 import type { ChatConnection, ChatEvent } from "../../services/useChatConnection";
 import FriendsPanel from "./FriendsPanel";
 import FriendRequests from "../TalentDirectory/FriendRequests";
 import MessageThread from "./MessageThread";
 import ConversationRow from "./ConversationRow";
-import { ParticipantAvatar, type Messaging, type Participant } from "./messageDisplay";
+import type { Participant } from "./messageDisplay";
 import { messageStyles as styles } from "./messageStyles";
-
-export type { Messaging } from "./messageDisplay";
 
 const sidebarTabs = [
   { id: "conversations", label: "Chats", Icon: MessageSquare },
@@ -20,11 +19,9 @@ const sidebarTabs = [
   { id: "requests", label: "Requests", Icon: UserPlus },
 ] as const;
 
-export default function Messages({ chat, messaging = talentMessaging, initialConversationId, friends, friendshipVersion = 0, onFriendshipChange }: {
+// Displays the inbox, friends and selected conversation.
+export default function Messages({ chat, friendshipVersion = 0, onFriendshipChange }: {
   chat: ChatConnection;
-  messaging?: Messaging;
-  initialConversationId?: string;
-  friends?: readonly Participant[];
   friendshipVersion?: number;
   onFriendshipChange?: () => void;
 }) {
@@ -45,21 +42,59 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
   const [liveMessages] = useState(() => new EventTarget());
   const knownConversations = useRef(new Set<string>());
   const [readTimes, setReadTimes] = useState<Record<string, string>>({});
+  const [participantAvatars, setParticipantAvatars] = useState<Record<string, string | null>>({});
+  const participants = (conversations ?? []).map(({ participant }) => participant);
+  const missingAvatarIds = [...new Set(participants
+    .filter(({ id, avatar }) => avatar === undefined && !(id in participantAvatars))
+    .map(({ id }) => id))].sort().join(",");
+
+  // Fills in a participant's avatar from cached profile data.
+  function participantWithAvatar(person: Participant): Participant {
+    return { ...person, avatar: person.avatar === undefined ? participantAvatars[person.id] : person.avatar };
+  }
+
+  const displayedConversations = conversations?.map((conversation) => ({
+    ...conversation,
+    participant: participantWithAvatar(conversation.participant),
+  }));
   const participantId = params.get("participant");
-  const requestedId = params.get("conversation") ?? initialConversationId;
-  const active = conversations?.find((item) => requestedId ? item.id === requestedId : item.participant.id === participantId);
+  const requestedId = params.get("conversation");
+  const active = displayedConversations?.find((item) => requestedId ? item.id === requestedId : item.participant.id === participantId);
   const search = query.trim().toLowerCase();
-  const filtered = conversations?.filter(({ participant, preview }) =>
+  const filtered = displayedConversations?.filter(({ participant, preview }) =>
     `${participant.name} ${preview}`.toLowerCase().includes(search),
   );
   const showFriends = sidebar === "friends";
   const showRequests = sidebar === "requests";
 
+  useEffect(() => {
+    if (!missingAvatarIds) return;
+    const controller = new AbortController();
+
+    // Loads missing participant avatars from public profiles.
+    async function loadAvatars() {
+      const entries = await Promise.allSettled(missingAvatarIds.split(",").map(async (id) => {
+        const profile = await getPublicTalentProfile(id, controller.signal);
+        return [id, profile.avatarUrl ?? null] as const;
+      }));
+      if (controller.signal.aborted) return;
+      const loaded = entries.flatMap((entry) => entry.status === "fulfilled" ? [entry.value] : []);
+      if (loaded.length > 0) {
+        setParticipantAvatars((current) => ({ ...current, ...Object.fromEntries(loaded) }));
+      }
+    }
+
+    void loadAvatars();
+    return () => controller.abort();
+  }, [missingAvatarIds, friendshipVersion]);
+
+  // Keeps the latest read-receipt timestamp for a conversation.
   const updateReadTime = useCallback((id: string, readAt: string | null) => {
     if (!readAt) return;
     setReadTimes((times) => readAt > (times[id] ?? "") ? { ...times, [id]: readAt } : times);
   }, []);
 
+  // Updates the conversation preview when a newer message arrives.
   const updatePreview = useCallback((id: string, message: Message) => {
     setConversations((items) => {
       const conversation = items?.find((item) => item.id === id);
@@ -72,13 +107,14 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
   useEffect(() => {
     const controller = new AbortController();
     setLoadingList(true);
+    // Loads the conversation list from the API across pages.
     async function loadConversations() {
       try {
         const items = new Map<string, Conversation>();
         let cursor: string | null = null;
         let pages = 0;
         do {
-          const result = await messaging.list(controller.signal, cursor ?? undefined);
+          const result = await talentMessaging.list(controller.signal, cursor ?? undefined);
           for (const conversation of result.conversations) items.set(conversation.id, conversation);
           cursor = result.nextCursor;
           pages += 1;
@@ -103,9 +139,10 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     }
     void loadConversations();
     return () => controller.abort();
-  }, [messaging, attempt, friendshipVersion, pagesToLoad, requestedId, connectionVersion, pollVersion]);
+  }, [attempt, friendshipVersion, pagesToLoad, requestedId, connectionVersion, pollVersion]);
 
   useEffect(() => {
+    // Handles live chat events and updates the inbox or thread.
     const receive = (event: Event) => {
       const chatEvent = (event as CustomEvent<ChatEvent>).detail;
       if (chatEvent.type === "read") {
@@ -127,27 +164,31 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     return () => window.clearInterval(interval);
   }, [connected]);
 
+  // Clears the unread indicator for a conversation.
   const markConversationRead = useCallback((id: string) => {
     setConversations((items) => items?.map((item) => item.id === id ? { ...item, unread: false } : item) ?? null);
     updateUnread(id, false);
   }, [updateUnread]);
 
+  // Retries loading the conversation list.
   function retryConversations() {
     setListError("");
     setAttempt((value) => value + 1);
   }
 
+  // Opens the selected conversation using the URL.
   function selectConversation(id: string) {
     setParams({ conversation: id });
   }
 
+  // Opens an existing conversation or creates a new one.
   async function startConversation(id: string) {
     if (starting) return;
     setStarting(true);
     setStartError("");
     try {
       const existing = conversations?.find(({ participant }) => participant.id === id);
-      const conversation = existing ?? await messaging.start(id);
+      const conversation = existing ?? await talentMessaging.start(id);
       knownConversations.current.add(conversation.id);
       setConversations((items) => items?.some((item) => item.id === conversation.id) ? items : [conversation, ...(items ?? [])]);
       setSidebar("conversations");
@@ -159,6 +200,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     }
   }
 
+  // Clears the active conversation and returns to the inbox.
   function returnToInbox() {
     setParams((current) => {
       const next = new URLSearchParams(current);
@@ -169,6 +211,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
     setSidebar("conversations");
   }
 
+  // Displays the conversation list, loading state or error state.
   function renderConversations() {
     if (listError) {
       return (
@@ -213,9 +256,7 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
         <div className="flex min-w-0 items-center gap-3">
           <span className={styles.heroIcon}><MessageSquare size={19} aria-hidden="true" /></span>
           <div className="min-w-0 space-y-0.5">
-            <p className={styles.eyebrow}>TalentFit community</p>
             <h1 className="text-title sm:text-subhead">Messages</h1>
-            <p className={`${styles.muted} hidden sm:block`}>Stay in touch with your Talent connections.</p>
           </div>
         </div>
         <span className={styles.connection}>
@@ -249,30 +290,8 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
           ) : showFriends ? (
             <>
               {startError && <p role="alert" className="px-4 py-3 text-sm text-error">{startError}</p>}
-              {friends === undefined ? (
-                <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation}
-                  messageDisabled={starting} onlineUsers={onlineUsers} />
-              ) : friends.length ? (
-                <ul aria-label="Friends" className={styles.list}>
-                  {friends.map((friend) => (
-                    <li key={friend.id}>
-                      <button type="button" aria-label={`Message ${friend.name}`} disabled={starting}
-                        onClick={() => void startConversation(friend.id)}
-                        className="flex w-full cursor-pointer items-center gap-3 p-4 text-left hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50">
-                        <ParticipantAvatar person={friend} online={onlineUsers?.has(friend.id)} />
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-medium">{friend.name}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="grid grow content-center justify-items-center gap-2 p-6 text-center">
-                  <Users size={24} className="text-muted" aria-hidden="true" />
-                  <p className="text-sm text-muted">No friends yet.</p>
-                </div>
-              )}
+              <FriendsPanel friendshipVersion={friendshipVersion} onMessage={startConversation}
+                messageDisabled={starting} onlineUsers={onlineUsers} />
             </>
           ) : (
             <>
@@ -287,12 +306,13 @@ export default function Messages({ chat, messaging = talentMessaging, initialCon
           )}
         </aside>
         <section aria-label="Conversation" className={`${styles.conversationPane} ${active ? "flex" : "hidden md:flex"}`}>
-          {active ? <MessageThread key={active.id} conversation={active} messaging={messaging} update={connectionVersion + pollVersion}
-            liveMessages={liveMessages} lastReadAt={readTimes[active.id]} online={onlineUsers?.has(active.participant.id)}
+          {active ? <MessageThread key={active.id} conversation={active} update={connectionVersion + pollVersion}
+            liveMessages={liveMessages} lastReadAt={readTimes[active.id]}
             onRead={markConversationRead}
             onPeerRead={updateReadTime}
             onSent={updatePreview}
-            onBack={returnToInbox} /> : (
+            onBack={returnToInbox} 
+            autoFocusComposer={params.get("focus") === "1"} /> : (
             <div className={styles.blankState}>
               <span className={styles.blankIcon}><MessageSquare size={20} aria-hidden="true" /></span>
               <h2 className="text-title">{requestedId && !loadingList && !listError ? "Conversation unavailable" : "Your next conversation starts here"}</h2>

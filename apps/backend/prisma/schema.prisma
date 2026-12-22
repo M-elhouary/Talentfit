@@ -9,12 +9,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// define diff roles a user can have in platform
-enum UserRole {
-  TALENT
-  ADMIN
-}
-
 enum CareerPath {
   FULLSTACK //
   BACKEND //
@@ -23,10 +17,6 @@ enum CareerPath {
   DEVOPS //
   AI // 
   // and there is a lot of additional career paths soon "" TBD "" by team  
-}
-
-enum NotificationType {
-  SYSTEM
 }
 
 enum EmailOutboxStatus {
@@ -42,50 +32,43 @@ enum FriendRequestStatus {
 }
 
 // represents a registered user account on platform 
-// stores auth infos , account status , role , timestamps
+// stores auth infos, account status, and timestamps
 // user can have multy sessions and optionally one student profile
 model User {
-  id                      String               @id @default(uuid()) @db.Uuid
-  email                   String               @unique
-  password                String               @map("password_hash")
-  role                    UserRole             @default(TALENT)
-  isActive                Boolean              @default(true) @map("is_active")
-  emailVerified           Boolean              @default(false) @map("email_verified")
-  lastLoginAt             DateTime?            @map("last_login_at")
-  createdAt               DateTime             @default(now()) @map("created_at")
-  updatedAt               DateTime             @updatedAt @map("updated_at")
+  id                          String                    @id @default(uuid()) @db.Uuid
+  email                       String                    @unique
+  password                    String?                   @map("password_hash")
+  googleSubject               String?                   @unique @map("google_subject")
+  isActive                    Boolean                   @default(true) @map("is_active")
+  emailVerified               Boolean                   @default(false) @map("email_verified")
+  createdAt                   DateTime                  @default(now()) @map("created_at")
   // Reverse relations           
   // rev relation : a user can have multy login session                                          
-  sessions                Session[]
-  emailVerificationTokens EmailVerificationToken[]
-  emailChangeRequest      EmailChangeRequest?
-  emailOutbox             EmailOutbox[]
+  sessions                    Session[]
+  emailVerificationTokens     EmailVerificationToken[]
+  emailChangeRequest          EmailChangeRequest?
+  emailOutbox                 EmailOutbox[]
   // rev relation : a user can have zero or one student profile                   
-  studentProfile          StudentProfile?
-  practiceSessions        TalentPracticeSession[]
-  // rev relation : a user can upload multy files
-  files                   File[]
-  //a user can have a project
-  projects                StudentProject[]
-  notifications            Notification[]
-  sentFriendRequests      FriendRequest[]      @relation("FriendRequestRequester")
-  receivedFriendRequests FriendRequest[]      @relation("FriendRequestRecipient")
-  conversationsAsParticipantA Conversation[]   @relation("ConversationParticipantA")
-  conversationsAsParticipantB Conversation[]   @relation("ConversationParticipantB")
-  conversationParticipants ConversationParticipant[]
-  sentMessages             Message[]
+  studentProfile              StudentProfile?
+  sentFriendRequests          FriendRequest[]           @relation("FriendRequestRequester")
+  receivedFriendRequests      FriendRequest[]           @relation("FriendRequestRecipient")
+  conversationsAsParticipantA Conversation[]            @relation("ConversationParticipantA")
+  conversationsAsParticipantB Conversation[]            @relation("ConversationParticipantB")
+  conversationParticipants    ConversationParticipant[]
+  sentMessages                Message[]
+  interviewTopicReviews       InterviewTopicReview[]
 
   // map prisma mmodel to users table exactly in posrgresQL      
   @@map("users")
 }
 
 model FriendRequest {
-  id          String             @id @default(uuid()) @db.Uuid
-  requesterId String             @map("requester_id") @db.Uuid
-  recipientId String             @map("recipient_id") @db.Uuid
+  id          String              @id @default(uuid()) @db.Uuid
+  requesterId String              @map("requester_id") @db.Uuid
+  recipientId String              @map("recipient_id") @db.Uuid
   status      FriendRequestStatus @default(PENDING)
-  createdAt   DateTime           @default(now()) @map("created_at")
-  updatedAt   DateTime           @updatedAt @map("updated_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
 
   requester User @relation("FriendRequestRequester", fields: [requesterId], references: [id], onDelete: Cascade)
   recipient User @relation("FriendRequestRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
@@ -100,7 +83,6 @@ model Conversation {
   id             String   @id @default(uuid()) @db.Uuid
   participantAId String   @map("participant_a_id") @db.Uuid
   participantBId String   @map("participant_b_id") @db.Uuid
-  createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   participantA User                      @relation("ConversationParticipantA", fields: [participantAId], references: [id], onDelete: Cascade)
@@ -130,8 +112,6 @@ model Message {
   senderId       String    @map("sender_id") @db.Uuid
   body           String    @db.Text
   createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime  @updatedAt @map("updated_at")
-  deletedAt      DateTime? @map("deleted_at")
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
@@ -149,7 +129,6 @@ model Session {
   token     String    @unique
   expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
-  createdAt DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -164,7 +143,6 @@ model EmailVerificationToken {
   tokenHash String    @unique @map("token_hash")
   expiresAt DateTime  @map("expires_at")
   usedAt    DateTime? @map("used_at")
-  createdAt DateTime  @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -177,7 +155,6 @@ model EmailChangeRequest {
   newEmail  String   @map("new_email")
   tokenHash String   @unique @map("token_hash")
   expiresAt DateTime @map("expires_at")
-  createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -195,7 +172,6 @@ model EmailOutbox {
   attempts         Int               @default(0)
   availableAt      DateTime          @default(now()) @map("available_at")
   lockedAt         DateTime?         @map("locked_at")
-  sentAt           DateTime?         @map("sent_at")
   createdAt        DateTime          @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -210,102 +186,68 @@ model EmailOutbox {
 // each user can have at most 1 student profile , and each profile belongs to exactly 1 user
 
 model StudentProfile {
-  id         String      @id @default(uuid()) @db.Uuid
-  userId     String      @unique @map("user_id") @db.Uuid
-  firstName          String      @map("first_name")
-  lastName           String      @map("last_name")
-  careerPath         CareerPath? @map("career_path")
+  id                String      @id @default(uuid()) @db.Uuid
+  userId            String      @unique @map("user_id") @db.Uuid
+  firstName         String      @map("first_name")
+  lastName          String      @map("last_name")
+  careerPath        CareerPath? @map("career_path")
   professionalTitle String?     @map("professional_title")
-  availability       String?
-  location           String?
-  skills             String[]    @default([])
-  experience         String?
-  education          String?
-  bio                String?
-  githubUrl          String?     @map("github_url")
-  linkedinUrl        String?     @map("linkedin_url")
-  portfolioUrl       String?     @map("portfolio_url")
-  avatarPath         String?     @map("avatar_path")
-  resumePath         String?     @map("resume_path")
-  isComplete         Boolean     @default(false) @map("is_complete")
-  createdAt          DateTime    @default(now()) @map("created_at")
-  updatedAt          DateTime    @updatedAt @map("updated_at")
+  availability      String?
+  location          String?
+  skills            String[]    @default([])
+  experience        String?
+  education         String?
+  bio               String?
+  githubUrl         String?     @map("github_url")
+  linkedinUrl       String?     @map("linkedin_url")
+  portfolioUrl      String?     @map("portfolio_url")
+  avatarPath        String?     @map("avatar_path")
+  resumePath        String?     @map("resume_path")
   // relation to user who owns this profile 
   // userId refrences User.id
   // deleting the user also deletes the associated student profile                                      
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // maps model to student profiles                                                                           
   @@map("student_profiles")
 }
 
-model TalentPracticeSession {
-  userId      String   @map("user_id") @db.Uuid
-  id          String   @db.Uuid
-  topicId     String   @map("topic_id")
-  score       Int
-  completedAt DateTime @default(now()) @map("completed_at")
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@id([userId, id])
-  @@map("talent_practice_sessions")
-}
-
-// relationships
-// model file  represents a file uploaded by a user and stores its metadata in the databas 
-// it keeps track of who uploaded the file  its original filename, where it is stored, its type, its size 
-//  and when it was uploaded
-
-model File {
-  id          String   @id @default(uuid()) @db.Uuid
-  uploadedBy  String   @map("uploaded_by") @db.Uuid
-  filename    String
-  storagePath String   @map("storage_path")
-  mimeType    String   @map("mime_type")
-  size        Int
-  createdAt   DateTime @default(now()) @map("created_at")
-
-  // relation to the user who uploaded the file
-  // uploadedBy references User.id
-  // deleting the user also deletes the associated files
-  uploader User @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
-
-  // index on uploadedBy to optimize queries filtering by uploader  
-  @@index([uploadedBy])
-  // maps model to files table                                                      
-  @@map("files")
-}
-
-model StudentProject {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @map("user_id") @db.Uuid
-  title       String
-  description String   @default("") @db.Text
-  url         String?
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+model InterviewTopicReview {
+  userId     String   @map("user_id") @db.Uuid
+  topicId    String   @map("topic_id")
+  understood Boolean  @default(true)
+  updatedAt  DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
-  @@map("student_projects")
+  @@id([userId, topicId])
+  @@index([topicId])
+  @@map("interview_topic_reviews")
 }
 
-// // stores notifications sent to users including their content read status
-// optional structured metadata, and creation date.
-model Notification {
-  id        String           @id @default(uuid()) @db.Uuid
-  userId    String           @map("user_id") @db.Uuid
-  type      NotificationType
-  title     String
-  message   String           @db.Text
-  isRead    Boolean          @default(false) @map("is_read")
-  data      Json?
-  createdAt DateTime         @default(now()) @map("created_at")
+model RagDocument {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title          String     @db.Text
+  topic          String     @db.Text
+  licenseNote    String?    @map("license_note") @db.Text
+  contentHash    String     @map("content_hash") @db.Text
+  embeddingModel String     @map("embedding_model") @db.Text
+  chunks         RagChunk[]
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([title, topic], map: "rag_documents_title_topic_key")
+  @@index([topic], map: "rag_documents_topic_idx")
+  @@map("rag_documents")
+}
 
-  @@index([userId, isRead])
-  @@index([createdAt])
-  @@map("notifications")
+model RagChunk {
+  id         String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId String                     @map("document_id") @db.Uuid
+  chunkIndex Int                        @map("chunk_index")
+  content    String                     @db.Text
+  embedding  Unsupported("vector(768)")
+  metadata   Json                       @default("{}") @db.JsonB
+  document   RagDocument                @relation(fields: [documentId], references: [id], onDelete: Cascade, onUpdate: Cascade, map: "rag_chunks_document_id_fkey")
+
+  @@unique([documentId, chunkIndex], map: "rag_chunks_document_id_chunk_index_key")
+  @@map("rag_chunks")
 }

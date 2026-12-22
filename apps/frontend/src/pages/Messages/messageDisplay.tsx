@@ -1,17 +1,15 @@
 import { TalentAvatar } from "../../assets/components/TalentAvatar";
-import { talentAvatarUrl } from "../../services/profileApi";
-import type { Conversation, talentMessaging, ChatMessage } from "../../services/messagesApi";
+import type { Conversation } from "../../services/messagesApi";
 
 export type Participant = Conversation["participant"];
-export type Messaging = typeof talentMessaging & {
-  attach?: (id: string, file: File) => Promise<ChatMessage>;
-};
 
+// Formats a message timestamp as a local time.
 export function displayTime(timestamp: string) {
   return new Date(timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
+// Displays a chat participant's avatar and online indicator.
 export function ParticipantAvatar({ person, online }: { person: Participant; online?: boolean }) {
-  return <TalentAvatar name={person.name} avatarUrl={person.avatar || talentAvatarUrl(person.id)} size="small" online={online} />;
+  return <TalentAvatar name={person.name} avatarUrl={person.avatar} size="small" online={online} />;
 }
 

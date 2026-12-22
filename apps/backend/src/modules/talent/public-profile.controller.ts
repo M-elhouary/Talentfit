@@ -4,37 +4,22 @@ import {
   getPublicTalentProfile,
   PublicTalentProfileNotFoundError,
 } from "./public-profile.service.js";
+import { getAuthenticatedUserId, respondError } from "../../shared/http.js";
 
 export const getPublicTalentProfileController: RequestHandler = async (req, res, next) => {
-  if (!req.user) {
-    next(new Error("Public talent profiles require an authenticated user."));
-    return;
-  }
+  const viewerUserId = getAuthenticatedUserId(req, "Public talent profiles");
 
   const parsedUserId = parsePublicProfileUserId(req.params.userId);
   if (!parsedUserId.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "User ID is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedUserId.details,
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", "User ID is invalid.", parsedUserId.details);
     return;
   }
 
   try {
-    res.json(await getPublicTalentProfile(parsedUserId.userId));
+    res.json(await getPublicTalentProfile(parsedUserId.userId, viewerUserId));
   } catch (error) {
     if (error instanceof PublicTalentProfileNotFoundError) {
-      res.status(404).json({
-        error: {
-          code: "TALENT_PROFILE_NOT_FOUND",
-          message: error.message,
-          requestId: res.locals.requestId,
-        },
-      });
+      respondError(res, 404, "TALENT_PROFILE_NOT_FOUND", error.message);
       return;
     }
     next(error);

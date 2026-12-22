@@ -1,12 +1,14 @@
-import { ArrowRight, BarChart3, Compass, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, BarChart3, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
-import { textLink } from "../../assets/components/ui";
+import { field } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import type { TalentDashboardData } from "../../services/talentApi";
 import { styles } from "./dashboardStyles";
-import { getNextTopic, getTopicState, topicStates, type Topic } from "./dashboardTopics";
+import { getPreparationPath, getPreparationStats } from "./preparationStats";
 
+// Displays the heading and icon of a dashboard card.
 function CardHeading({ icon: Icon, title, description, featured = false }: {
   icon: LucideIcon;
   title: string;
@@ -24,6 +26,7 @@ function CardHeading({ icon: Icon, title, description, featured = false }: {
   );
 }
 
+// Displays a progress bar using the supplied percentage.
 function ProgressBar({ value, label, complete = false }: { value: number; label: string; complete?: boolean }) {
   return (
     <div
@@ -39,6 +42,7 @@ function ProgressBar({ value, label, complete = false }: { value: number; label:
   );
 }
 
+// Displays a progress percentage with its label and bar.
 function CardProgress({ value, label, complete }: { value: number; label: string; complete?: boolean }) {
   return (
     <div className="space-y-1.5">
@@ -51,6 +55,7 @@ function CardProgress({ value, label, complete }: { value: number; label: string
   );
 }
 
+// Displays profile completion and missing profile information.
 export function ProfileStatus({ profile }: { profile: TalentDashboardData["profile"] }) {
   return (
     <section className={styles.featuredCard}>
@@ -77,111 +82,55 @@ export function ProfileStatus({ profile }: { profile: TalentDashboardData["profi
   );
 }
 
-export function NextStep({ topics, understoodTopics, aiMentor }: {
-  topics: Topic[];
+// Displays learning progress totals for the selected role.
+export function PreparationOverview({ roles, understoodTopics }: {
+  roles: TalentDashboardData["roles"];
   understoodTopics: string[];
-  aiMentor?: TalentDashboardData["aiMentor"];
 }) {
-  const recommended = aiMentor?.recommendedTopicId
-    ? topics.find((topic) => topic.id === aiMentor.recommendedTopicId)
-    : undefined;
-  const topic = recommended ?? getNextTopic(topics, understoodTopics);
-  const state = topic ? getTopicState(topic, understoodTopics.includes(topic.id)) : null;
-
-  return (
-    <section className={styles.featuredCard}>
-      <CardHeading icon={Compass} title="Your Next Step" description="Recommended AI Mentor study focus based on your activity." featured />
-      <div className={styles.cardBody}>
-        {topic && state ? (
-          <>
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="text-lg font-semibold tracking-tight wrap-anywhere">{topic.name}</h3>
-                <p className={styles.muted}>{topic.description}</p>
-              </div>
-              <span className={`${styles.badge} ${topicStates[state].color}`}>{topicStates[state].label}</span>
-            </div>
-            {aiMentor?.weakConcepts?.length ? (
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium">Concepts needing practice</p>
-                <ul className="flex flex-wrap gap-1.5">
-                  {aiMentor.weakConcepts.map((concept) => (
-                    <li key={concept} className="rounded-full border border-line bg-inset px-2.5 py-0.5 text-xs text-muted">{concept}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-            <p className="mt-auto text-xs leading-relaxed text-muted">
-              {topic.status === "available"
-                ? "Start by studying core concepts and practicing interview questions with the AI Mentor."
-                : `Recorded legacy check best score: ${topic.progress}%. Continue with AI Mentor for deeper interview practice.`}
-            </p>
-          </>
-        ) : <p className={styles.muted}>No topics are available yet. Open Interview Preparation to choose a role and topic.</p>}
-      </div>
-      <footer className={`${styles.cardFooter} flex flex-wrap items-center justify-between gap-3`}>
-        {topic && state ? (
-          <Link to={talentRoutes.training(topic.id)} className={styles.primaryAction}>
-            <Sparkles size={14} aria-hidden="true" /> {topicStates[state].action} <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-        ) : null}
-        <Link to={talentRoutes.interview} className={`text-sm ${textLink}`}>Browse all role topics</Link>
-      </footer>
-    </section>
-  );
-}
-
-export function PreparationOverview({ preparation, reviewedCount, reviewsSavedLocally, aiMentor }: {
-  preparation: TalentDashboardData["preparation"];
-  reviewedCount: number;
-  reviewsSavedLocally: boolean;
-  aiMentor?: TalentDashboardData["aiMentor"];
-}) {
-  const { completedSessions, averageScore } = preparation;
-  const score = averageScore === null ? "—" : `${averageScore}%`;
+  const [selectedRoleId, setSelectedRoleId] = useState("");
+  const selectedRole = roles.find(({ id }) => id === selectedRoleId);
+  const roleId = selectedRole?.id ?? "";
+  const stats = getPreparationStats(roles, understoodTopics, roleId);
 
   return (
     <section className={styles.overviewCard}>
       <CardHeading icon={BarChart3} title="Preparation Overview" description="Verified activity recorded for your account." />
       <div className={styles.cardBody}>
+        <label className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+          <span>Learning role</span>
+          <select value={roleId} onChange={(event) => setSelectedRoleId(event.target.value)}
+            className={`${field} py-1.5 sm:w-auto sm:max-w-56`}>
+            <option value="">All Roles</option>
+            {roles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
+          </select>
+        </label>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className={styles.stat}>
-            <dt className={styles.muted}>Practice checks</dt>
-            <dd className="text-2xl leading-tight font-semibold tabular-nums">{completedSessions}</dd>
+            <dt className={styles.muted}>Available topics</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{stats.availableCount}</dd>
           </div>
           <div className={styles.stat}>
-            <dt className={styles.muted}>Average check score</dt>
-            <dd className="text-2xl leading-tight font-semibold tabular-nums">{score}</dd>
+            <dt className={styles.muted}>Reviewed topics</dt>
+            <dd className="text-2xl leading-tight font-semibold tabular-nums">{stats.reviewedCount}</dd>
           </div>
           <div className={`${styles.stat} col-span-2 sm:col-span-1`}>
-            <dt className={styles.muted}>{aiMentor ? "AI Mentor sessions" : "Reviewed topics"}</dt>
+            <dt className={styles.muted}>Remaining topics</dt>
             <dd className="text-2xl leading-tight font-semibold tabular-nums">
-              {aiMentor ? aiMentor.sessionsCompleted : reviewedCount}
+              {stats.remainingCount}
             </dd>
           </div>
         </dl>
-        {aiMentor?.latestFeedback ? (
-          <div className="rounded-lg border border-line bg-inset/60 px-3 py-2 text-xs">
-            <p className="font-medium text-ink">Latest feedback · {aiMentor.latestFeedback.topicName}</p>
-            <p className="mt-0.5 text-muted">{aiMentor.latestFeedback.summary}</p>
-          </div>
+        {stats.progress !== null ? (
+          <CardProgress value={stats.progress} label="Review progress for available topics" complete={stats.progress === 100} />
         ) : (
-          <p className="mt-auto rounded-lg border border-line bg-inset/60 px-3 py-2 text-xs text-muted">
-            AI Mentor session counts, feedback summaries, and weak-concept tracking will appear here once the backend preparation API is connected.
-          </p>
+          <div className="space-y-1.5 text-sm text-muted">
+            <p className="flex items-center justify-between gap-2"><span>Review progress for available topics</span><span className={styles.progressValue}>N/A</span></p>
+            <p className="text-xs">No topics are currently available.</p>
+          </div>
         )}
-        <p className="text-xs leading-relaxed text-muted">
-          {completedSessions === 0
-            ? "No practice check attempts recorded yet."
-            : "Practice check scores come from recorded topic checks and do not measure full interview mastery."}
-          {" "}
-          {reviewsSavedLocally
-            ? "Reviewed topic marks are saved on this device until backend preparation tracking is connected."
-            : "Reviewed topic marks are synced with your account."}
-        </p>
       </div>
       <footer className={styles.cardFooter}>
-        <Link to={talentRoutes.interview} className={styles.overviewAction}>
+        <Link to={getPreparationPath(roleId)} className={styles.overviewAction}>
           Continue Preparation <ArrowRight size={14} aria-hidden="true" />
         </Link>
       </footer>

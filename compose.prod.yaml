@@ -1,29 +1,24 @@
 services:
   frontend:
     logging:
-      driver: local
+      driver: syslog
       options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: tf-prod-frontend
     build:
       context: .
       dockerfile: infrastructure/docker/frontend/dockerfile
     container_name: frontend
-    labels:
-      talentfit_service: frontend
     restart: unless-stopped
     ports:
       - "127.0.0.1:${HTTP_HOST_PORT}:${RV_PRX_HTTP_PORT}"
       - "127.0.0.1:${HTTPS_HOST_PORT}:${RV_PRX_HTTPS_PORT}"
     depends_on:
       backend:
-        condition: service_healthy    
-      ai-gateway:
         condition: service_healthy
     networks:
-      - talentfit-app-net 
-      - talentfit-front-net
+      - talentfit-app-net
     volumes:
       - logstash_nginx_logs:/var/log/nginx
       - nginx_certs:/etc/nginx/certs
@@ -31,32 +26,45 @@ services:
   ollama:
     image: ollama/ollama:latest
     container_name: ollama
+    init: true
+    env_file:
+      - ./apps/ai-service/.env
+    environment:
+      DATABASE_URL: ""
+      OPENROUTER_API_KEY: ""
+    entrypoint: ["/bin/sh", "/start-ollama.sh"]
     restart: unless-stopped
     volumes:
       - ollama_data:/root/.ollama
+      - ./infrastructure/scripts/start-ollama.sh:/start-ollama.sh:ro
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      test: ["CMD-SHELL", 'ollama show "$$OLLAMA_EMBEDDING_MODEL" >/dev/null 2>&1']
       interval: 5s
       timeout: 3s
       retries: 10
-      start_period: 10s
+      start_period: 60s
     networks:
       - talentfit-app-net
-      - talentfit-prometheus-net
 
   ai-service:
     logging:
-      driver: local
+      driver: syslog
       options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: tf-prod-ai-service
     build:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service
-    labels:
-      talentfit_service: ai-service
+    volumes:
+      - ./apps/ai-service/documents:/apps/documents:ro
+    command:
+      - sh
+      - -ec
+      - |
+        python -u -m app.rag.ingest &
+        exec python -m app.main
     env_file:
       - ./apps/ai-service/.env
     init: true
@@ -68,29 +76,30 @@ services:
         - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${AI_SERVICE_PORT}/health')"
       interval: 5s
       timeout: 3s
-      retries: 5
-      start_period: 10s
+      retries: 52
+      start_period: 60s
     restart: unless-stopped
     depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
       ollama:
         condition: service_healthy
     networks:
-      - talentfit-app-net 
-      - talentfit-prometheus-net
+      - talentfit-app-net
 
   backend:
     logging:
-      driver: local
+      driver: syslog
       options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: tf-prod-backend
     build:
       context: .
       dockerfile: infrastructure/docker/backend/dockerfile
     container_name: backend
-    labels:
-      talentfit_service: backend
     env_file:
       - ./apps/backend/.env
     init: true
@@ -118,20 +127,20 @@ services:
       - npx prisma migrate deploy --schema=apps/backend/prisma/schema.prisma && exec node apps/backend/dist/server.js
     networks:
       - talentfit-app-net
-      - talentfit-prometheus-net
     volumes:
       - backend_uploads:/app/uploads
-      - backend_logs:/var/log/talentfit
 
   db:
-    image: postgres:18-alpine
+    build:
+      context: ./infrastructure/docker/postgres
+      dockerfile: dockerfile
     container_name: data_base
     command:
       - postgres
       - -c
       - logging_collector=on
       - -c
-      - log_destination=jsonlog
+      - log_destination=stderr
       - -c
       - log_directory=/var/log/postgresql
       - -c
@@ -153,9 +162,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
       - postgres_logs:/var/log/postgresql
-      - ./infrastructure/postgres/entrypoint.sh:/entrypoint.sh:ro
       - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
-    entrypoint: ['/entrypoint.sh']
     env_file:
       - ./apps/backend/.env
     ports:
@@ -170,7 +177,7 @@ services:
       start_period: 10s
     restart: unless-stopped
     networks:
-      - talentfit-app-net 
+      - talentfit-app-net
       - talentfit-shared-net
 
   mailpit:
@@ -181,25 +188,22 @@ services:
       - "127.0.0.1:8025:8025"
     networks:
       - talentfit-app-net
-      - talentfit-front-net
 
   redis:
-    environment:
-      TALENTFIT_LOG_DIR: /var/log/talentfit/streams
-    logging:
-      driver: local
-      options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
     image: redis:7-alpine
     container_name: redis
-    labels:
-      talentfit_service: redis
-    command: ["redis-server", "--appendonly", "yes"]
+    command:
+      - sh
+      - -ec
+      - |
+        chown redis:redis /var/log/redis
+        touch /var/log/redis/redis.log
+        chown redis:1000 /var/log/redis/redis.log
+        chmod 640 /var/log/redis/redis.log
+        exec docker-entrypoint.sh redis-server --appendonly yes --logfile /var/log/redis/redis.log
     volumes:
       - redis_data:/data
-      - redis_logs:/var/log/talentfit
+      - redis_logs:/var/log/redis
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -208,29 +212,22 @@ services:
       start_period: 5s
     restart: unless-stopped
     networks:
-      - talentfit-app-net 
+      - talentfit-app-net
       - talentfit-shared-net
 
   ai-gateway:
     logging:
-      driver: local
+      driver: syslog
       options:
-        mode: non-blocking
-        max-size: "10m"
-        max-file: "3"
+        syslog-address: "udp://127.0.0.1:${TF_SYSLOG_PORT:-5514}"
+        syslog-format: rfc5424micro
+        tag: tf-prod-ai-gateway
     build:
       context: .
       dockerfile: infrastructure/docker/ai-gateway/dockerfile
     container_name: ai_gateway
-    labels:
-      talentfit_service: ai-gateway
     env_file:
       - ./apps/ai-gateway/.env
-    environment:
-      TALENTFIT_LOG_DIR: /var/log/talentfit/streams
-      LOG_FILE: /var/log/talentfit/ai-gateway/ai-gateway.log
-    volumes:
-      - ai_gateway_logs:/var/log/talentfit/ai-gateway
     init: true
     restart: unless-stopped
     depends_on:
@@ -252,34 +249,19 @@ services:
       - talentfit-app-net
 
 networks:
-  talentfit-app-net :
+  talentfit-app-net:
     name: talentfit-app-net
-    driver: bridge
     external: true
 
   talentfit-shared-net:
     name: talentfit-shared-net
-    driver: bridge
     external: true
-
-  talentfit-prometheus-net:
-    name: talentfit-prometheus-net
-    driver: bridge
-    external: true
-
-  talentfit-front-net:
-    name: talentfit-front-net
-    driver: bridge
 
 volumes:
   backend_uploads:
-  backend_logs:
   postgres_data:
-  frontend_logs:
   redis_data:
   redis_logs:
-  ai_service_logs:
-  ai_gateway_logs:
   postgres_logs:
   nginx_certs:
   logstash_nginx_logs:

@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, test } from "node:test";
 import express from "express";
 import { decryptEmailPayload } from "../src/modules/email/email-outbox-crypto.js";
 import { requestIdMiddleware } from "../src/middleware/request-id.js";
+import { getGoogleOAuthStateCookie } from "../src/modules/auth/session-cookie.js";
 import {
   parseForgotPasswordBody,
   parseLoginBody,
@@ -125,6 +129,16 @@ test("email change validator normalizes the new address and rejects invalid inpu
   }).success, false);
 });
 
+test("Google OAuth state cookie must contain exactly one valid state value", () => {
+  const state = "a".repeat(43);
+  assert.equal(getGoogleOAuthStateCookie(`sid=session; google_oauth_state=${state}`), state);
+  assert.equal(
+    getGoogleOAuthStateCookie(`google_oauth_state=${state}; google_oauth_state=${state}`),
+    undefined,
+  );
+  assert.equal(getGoogleOAuthStateCookie("google_oauth_state=invalid"), undefined);
+});
+
 test("forgot and reset password validators normalize email and reject invalid input", () => {
   assert.deepEqual(parseForgotPasswordBody({ email: " ADA@EXAMPLE.TEST " }), {
     success: true,
@@ -169,15 +183,29 @@ if (!authTestDatabaseUrl) {
   process.env.EMAIL_OUTBOX_ENCRYPTION_KEY = "a".repeat(64);
   process.env.PASSWORD_RESET_TOKEN_SECRET = "b".repeat(64);
 
-  const [{ prisma }, authRepository, authService, passwordResetTokens, authController, authMiddleware] = await Promise.all([
+  const [
+    { prisma },
+    authRepository,
+    authService,
+    googleOAuthService,
+    passwordResetTokens,
+    authController,
+    sessionController,
+    authMiddleware,
+    profileMediaService,
+  ] = await Promise.all([
     import("../src/database/client.js"),
     import("../src/modules/auth/auth.repository.js"),
     import("../src/modules/auth/auth.service.js"),
+    import("../src/modules/auth/google-oauth.service.js"),
     import("../src/modules/auth/password-reset-token.js"),
     import("../src/modules/auth/auth.controller.js"),
+    import("../src/modules/auth/session.controller.js"),
     import("../src/middleware/auth.js"),
+    import("../src/modules/talent/profile-media.service.js"),
   ]);
   const { createTalentAccount } = authRepository;
+  const { findOrCreateGoogleUser, GoogleAccountLinkRequiredError } = googleOAuthService;
   const {
     EmailAlreadyRegisteredError,
     EmailChangeUnchangedError,
@@ -199,12 +227,13 @@ if (!authTestDatabaseUrl) {
   } = authService;
   const { getPasswordResetTokenKey, verifyPasswordResetToken } = passwordResetTokens;
   const { createPasswordResetToken } = passwordResetTokens;
+  const { uploadTalentAvatar, uploadTalentResume } = profileMediaService;
   const {
     deactivateAccountController,
     forgotPasswordController,
-    getSessionController,
     resetPasswordController,
   } = authController;
+  const { getSessionController } = sessionController;
   const { requireAuth } = authMiddleware;
 
   after(async () => {
@@ -236,7 +265,6 @@ if (!authTestDatabaseUrl) {
         emailOutbox: true,
       },
     });
-    assert.equal(talent.role, "TALENT");
     assert.equal(talent.studentProfile?.firstName, "Ada");
     assert.equal(talent.studentProfile?.lastName, "Lovelace");
     assert.equal(talent.studentProfile?.careerPath, null);
@@ -257,15 +285,80 @@ if (!authTestDatabaseUrl) {
     );
     assert.ok(talent.emailVerificationTokens[0].expiresAt > new Date());
     assert.ok(talent.emailVerificationTokens[0].expiresAt.getTime() <= Date.now() + 24 * 60 * 60 * 1000);
+    assert.ok(talent.password);
     assert.match(talent.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
     assert.notEqual(talent.password, "StrongPass123");
 
   });
 
-  test("account deletion removes the user and cascading account records immediately", async (context) => {
+  test("Google identity creates a normal verified Talent user and refuses email-only account linking", async (context) => {
+    const googleEmail = uniqueEmail();
+    const googleEmailWithoutProfile = uniqueEmail();
+    const existingEmail = uniqueEmail();
+    const googleSubject = `google-subject-${randomUUID()}`;
+    context.after(async () => {
+      await prisma.user.deleteMany({
+        where: { email: { in: [googleEmail, googleEmailWithoutProfile, existingEmail] } },
+      });
+    });
+
+    const googleUser = await findOrCreateGoogleUser({
+      googleSubject,
+      email: googleEmail,
+      firstName: "Ada",
+      lastName: "Lovelace",
+    });
+    const storedGoogleUser = await prisma.user.findUniqueOrThrow({
+      where: { id: googleUser.id },
+      include: { studentProfile: true },
+    });
+    assert.equal(storedGoogleUser.emailVerified, true);
+    assert.equal(storedGoogleUser.password, null);
+    assert.equal(storedGoogleUser.googleSubject, googleSubject);
+    assert.equal(storedGoogleUser.studentProfile?.firstName, "Ada");
+    assert.equal(storedGoogleUser.studentProfile?.lastName, "Lovelace");
+
+    const returningUser = await findOrCreateGoogleUser({
+      googleSubject,
+      email: googleEmail,
+    });
+    assert.equal(returningUser.id, googleUser.id);
+
+    const googleUserWithoutProfile = await findOrCreateGoogleUser({
+      googleSubject: `google-subject-${randomUUID()}`,
+      email: googleEmailWithoutProfile,
+    });
+    const storedUserWithoutProfile = await prisma.user.findUniqueOrThrow({
+      where: { id: googleUserWithoutProfile.id },
+      include: { studentProfile: true },
+    });
+    assert.equal(storedUserWithoutProfile.studentProfile, null);
+
+    await prisma.user.create({
+      data: { email: existingEmail, password: "existing-password-hash", emailVerified: true },
+    });
+    await assert.rejects(
+      findOrCreateGoogleUser({
+        googleSubject: `google-subject-${randomUUID()}`,
+        email: existingEmail,
+      }),
+      GoogleAccountLinkRequiredError,
+    );
+  });
+
+  test("account deletion removes account records and uploaded profile media", async (context) => {
+    const mediaDirectory = await mkdtemp(join(tmpdir(), "talentfit-account-delete-"));
+    const originalMediaDirectory = process.env.MEDIA_STORAGE_DIR;
+    process.env.MEDIA_STORAGE_DIR = mediaDirectory;
     const email = uniqueEmail();
     context.after(async () => {
-      await prisma.user.deleteMany({ where: { email } });
+      try {
+        await prisma.user.deleteMany({ where: { email } });
+      } finally {
+        if (originalMediaDirectory === undefined) delete process.env.MEDIA_STORAGE_DIR;
+        else process.env.MEDIA_STORAGE_DIR = originalMediaDirectory;
+        await rm(mediaDirectory, { recursive: true, force: true });
+      }
     });
 
     const user = await prisma.user.create({
@@ -285,21 +378,72 @@ if (!authTestDatabaseUrl) {
             expiresAt: new Date(Date.now() + 60 * 60 * 1000),
           },
         },
-        notifications: {
-          create: {
-            type: "SYSTEM",
-            title: "Welcome",
-            message: "Welcome to Talentfit.",
-          },
-        },
       },
     });
+
+    await uploadTalentAvatar(user.id, {
+      buffer: Buffer.from([0xff, 0xd8, 0xff, 0x00]),
+      mimetype: "image/jpeg",
+      size: 4,
+    });
+    await uploadTalentResume(user.id, {
+      buffer: Buffer.from("%PDF-1.7\nresume"),
+      mimetype: "application/pdf",
+      size: Buffer.byteLength("%PDF-1.7\nresume"),
+    });
+    assert.equal((await readdir(mediaDirectory)).length, 2);
 
     assert.equal(await deleteAccount(user.id), true);
     assert.equal(await prisma.user.findUnique({ where: { id: user.id } }), null);
     assert.equal(await prisma.studentProfile.count({ where: { userId: user.id } }), 0);
     assert.equal(await prisma.session.count({ where: { userId: user.id } }), 0);
-    assert.equal(await prisma.notification.count({ where: { userId: user.id } }), 0);
+    assert.deepEqual(await readdir(mediaDirectory), []);
+  });
+
+  test("concurrent resume replacements remove superseded uploads", async (context) => {
+    const mediaDirectory = await mkdtemp(join(tmpdir(), "talentfit-media-replacement-"));
+    const originalMediaDirectory = process.env.MEDIA_STORAGE_DIR;
+    process.env.MEDIA_STORAGE_DIR = mediaDirectory;
+    const email = uniqueEmail();
+    context.after(async () => {
+      try {
+        await prisma.user.deleteMany({ where: { email } });
+      } finally {
+        if (originalMediaDirectory === undefined) delete process.env.MEDIA_STORAGE_DIR;
+        else process.env.MEDIA_STORAGE_DIR = originalMediaDirectory;
+        await rm(mediaDirectory, { recursive: true, force: true });
+      }
+    });
+
+    const user = await prisma.user.create({
+      data: {
+        email,
+        password: "existing-password-hash",
+        emailVerified: true,
+        studentProfile: {
+          create: {
+            firstName: "Ada",
+            lastName: "Lovelace",
+          },
+        },
+      },
+    });
+
+    await Promise.all(Array.from({ length: 16 }, (_, index) => {
+      const buffer = Buffer.from(`%PDF-1.7\nresume-${index}`);
+      return uploadTalentResume(user.id, {
+        buffer,
+        mimetype: "application/pdf",
+        size: buffer.length,
+      });
+    }));
+
+    const profile = await prisma.studentProfile.findUniqueOrThrow({
+      where: { userId: user.id },
+      select: { resumePath: true },
+    });
+    assert.ok(profile.resumePath);
+    assert.deepEqual(await readdir(mediaDirectory), [profile.resumePath]);
   });
 
   test("account deactivation disables the user and revokes sessions without deleting account data", async (context) => {
@@ -320,13 +464,6 @@ if (!authTestDatabaseUrl) {
           create: {
             token: createHash("sha256").update(rawSessionToken).digest("hex"),
             expiresAt: new Date(Date.now() + 60 * 60 * 1000),
-          },
-        },
-        notifications: {
-          create: {
-            type: "SYSTEM",
-            title: "Welcome",
-            message: "Welcome to Talentfit.",
           },
         },
       },
@@ -352,6 +489,17 @@ if (!authTestDatabaseUrl) {
     const address = server.address();
     assert.ok(address && typeof address !== "string");
     const url = `http://127.0.0.1:${address.port}/api/v1/auth`;
+    const guestSessionResponse = await fetch(`${url}/session`);
+    assert.equal(guestSessionResponse.status, 200);
+    assert.deepEqual(await guestSessionResponse.json(), { user: null });
+
+    const signedInSessionResponse = await fetch(`${url}/session`, {
+      headers: { Cookie: `sid=${rawSessionToken}` },
+    });
+    assert.equal(signedInSessionResponse.status, 200);
+    const signedInSessionBody = await signedInSessionResponse.json() as { user?: { id?: string } };
+    assert.equal(signedInSessionBody.user?.id, user.id);
+
     const deactivateResponse = await fetch(`${url}/account/deactivate`, {
       method: "PATCH",
       headers: { Cookie: `sid=${rawSessionToken}` },
@@ -362,12 +510,11 @@ if (!authTestDatabaseUrl) {
     assert.equal(deactivatedUser.isActive, false);
     assert.equal(await prisma.studentProfile.count({ where: { userId: user.id } }), 1);
     assert.equal(await prisma.session.count({ where: { userId: user.id, revokedAt: { not: null } } }), 1);
-    assert.equal(await prisma.notification.count({ where: { userId: user.id } }), 1);
-
     const sessionResponse = await fetch(`${url}/session`, {
       headers: { Cookie: `sid=${rawSessionToken}` },
     });
-    assert.equal(sessionResponse.status, 401);
+    assert.equal(sessionResponse.status, 200);
+    assert.deepEqual(await sessionResponse.json(), { user: null });
   });
 
   test("password reset queues email for verified users, including inactive users", async (context) => {
@@ -538,6 +685,7 @@ if (!authTestDatabaseUrl) {
     assert.ok(rejectedAttempt.reason instanceof InvalidPasswordResetTokenError);
 
     const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.ok(updatedUser.password);
     assert.match(updatedUser.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
     assert.notEqual(updatedUser.password, currentPasswordHash);
     assert.equal(
@@ -549,6 +697,34 @@ if (!authTestDatabaseUrl) {
       resetPassword({ token, newPassword: "ThirdNewPassword123" }),
       InvalidPasswordResetTokenError,
     );
+  });
+
+  test("password reset can add a password to a Google-only account", async (context) => {
+    const email = uniqueEmail();
+    const googleSubject = `google-subject-${randomUUID()}`;
+    const user = await prisma.user.create({
+      data: {
+        email,
+        googleSubject,
+        password: null,
+        emailVerified: true,
+      },
+    });
+    context.after(async () => {
+      await prisma.user.delete({ where: { id: user.id } });
+    });
+
+    const { token } = createPasswordResetToken(
+      user.id,
+      null,
+      getPasswordResetTokenKey(),
+    );
+    await resetPassword({ token, newPassword: "NewPassword123" });
+
+    const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.ok(updatedUser.password);
+    assert.match(updatedUser.password, /^scrypt\$[0-9a-f]+\$[0-9a-f]{128}$/i);
+    assert.equal(updatedUser.googleSubject, googleSubject);
   });
 
   test("reset-password endpoint handles success, reused tokens, and invalid input", async (context) => {
@@ -831,8 +1007,6 @@ if (!authTestDatabaseUrl) {
     if (!input.success) return;
 
     const registered = await registerTalent(input.data);
-    const beforeLogin = await prisma.user.findUniqueOrThrow({ where: { id: registered.user.id } });
-    assert.equal(beforeLogin.lastLoginAt, null);
 
     await assert.rejects(signIn({ email, password: "WrongPass123" }), InvalidCredentialsError);
     await assert.rejects(signIn({ email: uniqueEmail(), password: "WrongPass123" }), InvalidCredentialsError);
@@ -865,7 +1039,6 @@ if (!authTestDatabaseUrl) {
       where: { id: registered.user.id },
       include: { sessions: true },
     });
-    assert.ok(afterLogin.lastLoginAt instanceof Date);
     assert.equal(afterLogin.sessions.length, 2);
     assert.equal(afterLogin.sessions.filter((session: any) => session.revokedAt === null).length, 1);
     assert.ok(afterLogin.sessions.some((session: any) =>

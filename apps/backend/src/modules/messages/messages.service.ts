@@ -15,7 +15,7 @@ import {
 import {
   createMessage as createMessageRecord,
   createOrFindConversation,
-  findActiveTalent,
+  findActiveUser,
   findConversationForParticipant,
   findParticipantLastReadAt,
   listConversations as listConversationRecords,
@@ -35,7 +35,7 @@ export async function startConversation(currentUserId: string, participantId: st
     throw new MessageFriendshipRequiredError();
   }
 
-  const participant = await findActiveTalent(normalizedParticipantId);
+  const participant = await findActiveUser(normalizedParticipantId);
   if (!participant) throw new MessageParticipantNotFoundError();
 
   return createOrFindConversation(normalizedCurrentUserId, participant.id);

@@ -4,6 +4,7 @@ import { InlineNotice } from "../../assets/components/InlineNotice";
 import { compactFormLabel } from "../../assets/components/ui";
 import { requestErrorMessage } from "../../services/apiClient";
 import { requestEmailChange } from "../../services/authApi";
+import { isValidEmail } from "../../services/formValidation";
 import SettingsHeading from "./SettingsHeading";
 import { settingsStyles as styles } from "./settingsStyles";
 
@@ -12,9 +13,11 @@ type EmailChange =
   | { status: "error"; message: string }
   | { status: "sent"; email: string };
 
+// Displays the current email and the email change form.
 export default function AccountEmail({ email, signingOut }: { email: string; signingOut: boolean }) {
   const [emailChange, setEmailChange] = useState<EmailChange>({ status: "idle" });
 
+  // Requests verification of a new email address.
   async function handleEmailChange(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (emailChange.status === "sending" || signingOut) return;
@@ -23,6 +26,10 @@ export default function AccountEmail({ email, signingOut }: { email: string; sig
     const fields = new FormData(form);
     const newEmail = String(fields.get("newEmail") ?? "").trim().toLowerCase();
     const currentPassword = String(fields.get("currentPassword") ?? "");
+    if (!isValidEmail(newEmail) || newEmail.length > 254) {
+      setEmailChange({ status: "error", message: "Enter a valid email address of at most 254 characters." });
+      return;
+    }
     if (newEmail === email.toLowerCase()) {
       setEmailChange({ status: "error", message: "Enter an email address different from your current one." });
       return;

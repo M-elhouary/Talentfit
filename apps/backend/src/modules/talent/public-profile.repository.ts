@@ -6,7 +6,6 @@ export async function findPublicTalentProfile(userId: string) {
       userId,
       user: {
         is: {
-          role: "TALENT",
           isActive: true,
         },
       },
@@ -25,6 +24,7 @@ export async function findPublicTalentProfile(userId: string) {
       githubUrl: true,
       linkedinUrl: true,
       avatarPath: true,
+      resumePath: true,
     },
   });
 }

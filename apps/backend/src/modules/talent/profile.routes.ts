@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { requireAuth, requireRole } from "../../middleware/auth.js";
+import { requireAuth } from "../../middleware/auth.js";
+import { privateNoStore } from "../../middleware/private-no-store.js";
 import {
   deleteTalentAvatarController,
   deleteTalentResumeController,
@@ -10,37 +11,31 @@ import {
 } from "./profile-media.controller.js";
 import { getTalentProfileController, updateTalentProfileController } from "./profile.controller.js";
 import { uploadProfileFile } from "./profile-media.upload.js";
-import type { RequestHandler } from "express";
 
 export const talentProfileRouter = Router();
 
 const profileRoute = talentProfileRouter.route("/profile");
 
-const privateNoStore: RequestHandler = (_req, res, next) => {
-  res.set("Cache-Control", "private, no-store");
-  next();
-};
-
-profileRoute.all(requireRole("TALENT"), privateNoStore);
+profileRoute.all(requireAuth, privateNoStore);
 profileRoute.get(getTalentProfileController);
 profileRoute.put(updateTalentProfileController);
 
 talentProfileRouter.post(
   "/profile/avatar",
-  requireRole("TALENT"),
+  requireAuth,
   privateNoStore,
   uploadProfileFile,
   uploadTalentAvatarController,
 );
-talentProfileRouter.delete("/profile/avatar", requireRole("TALENT"), privateNoStore, deleteTalentAvatarController);
+talentProfileRouter.delete("/profile/avatar", requireAuth, privateNoStore, deleteTalentAvatarController);
 talentProfileRouter.post(
   "/profile/resume",
-  requireRole("TALENT"),
+  requireAuth,
   privateNoStore,
   uploadProfileFile,
   uploadTalentResumeController,
 );
-talentProfileRouter.delete("/profile/resume", requireRole("TALENT"), privateNoStore, deleteTalentResumeController);
+talentProfileRouter.delete("/profile/resume", requireAuth, privateNoStore, deleteTalentResumeController);
 
-talentProfileRouter.get("/profiles/:userId/avatar", requireRole("TALENT"), privateNoStore, getTalentAvatarController);
+talentProfileRouter.get("/profiles/:userId/avatar", requireAuth, privateNoStore, getTalentAvatarController);
 talentProfileRouter.get("/profiles/:userId/resume", requireAuth, privateNoStore, getTalentResumeController);

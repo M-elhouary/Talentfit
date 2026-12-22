@@ -7,6 +7,7 @@ import { talentRoutes } from "../../layouts/talentNavigation";
 import { requestErrorMessage } from "../../services/apiClient";
 import { confirmEmailChange, verifyEmail } from "../../services/authApi";
 
+// Removes the verification token and purpose from the browser URL.
 function clearVerificationLink(changingEmail: boolean) {
   const url = new URL(window.location.href);
   url.searchParams.delete("token");
@@ -14,16 +15,20 @@ function clearVerificationLink(changingEmail: boolean) {
   window.history.replaceState(window.history.state, "", url);
 }
 
+// Displays email verification and email change confirmation.
 export default function VerifyEmail() {
   const [params] = useState(() => new URLSearchParams(window.location.search));
-  const token = params.get("token") ?? "";
+  const tokens = params.getAll("token");
+  const token = tokens.length === 1 ? tokens[0] : "";
+  const validToken = /^[A-Za-z0-9_-]{43}$/.test(token);
   const changingEmail = params.get("purpose") === "email-change";
   const [submitting, setSubmitting] = useState(false);
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState("");
 
+  // Verifies the email token and displays the result.
   async function handleVerify() {
-    if (!token || submitting) return;
+    if (!validToken || submitting) return;
     setError("");
     setSubmitting(true);
 
@@ -55,7 +60,7 @@ export default function VerifyEmail() {
         ) : (
           <div>
             <h1 className="text-headline">{changingEmail ? "Confirm your email change" : "Verify your email address"}</h1>
-            {token ? (
+            {validToken ? (
               <>
                 <p className="mt-2 text-sm text-muted">
                   {changingEmail ? "Confirm that you want to use this email address for your TalentFit account." : "Confirm that this email address belongs to you."}
@@ -66,7 +71,7 @@ export default function VerifyEmail() {
                 </button>
               </>
             ) : (
-              <p role="alert" className="mt-2 text-sm text-muted">This link is missing a verification token. Open the full link from your email.</p>
+              <p role="alert" className="mt-2 text-sm text-muted">{tokens.length ? "This verification link is invalid." : "This link is missing a verification token."} Open the full link from your email.</p>
             )}
             <p className="mt-4 text-sm"><Link to="/sign-in" className={textLink}>Back to sign in</Link></p>
           </div>

@@ -1,9 +1,11 @@
-node.name: logstash
-path.data: /usr/share/logstash/data
+node.name: talentfit-logstash
+
+path.data: /usr/share/logstash/talentfit_data
 
 pipeline.workers: 1
 
 config.reload.automatic: true
+
 config.reload.interval: 5s
 
 log.level: info

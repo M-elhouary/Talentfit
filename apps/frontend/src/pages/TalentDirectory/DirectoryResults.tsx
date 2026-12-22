@@ -8,6 +8,7 @@ import { searchTalentDirectory, type TalentDirectoryPage, type TalentDirectorySo
 import type { ProfileAvailability } from "../../services/profileApi";
 import { directoryStyles as styles } from "./directoryStyles";
 
+// Loads and displays search results with cursor pagination.
 export default function DirectoryResults({ query, availability, sort, grid, onClearFilters, onSortingUnavailable }: {
   query: string;
   availability: ProfileAvailability | "";
@@ -31,6 +32,7 @@ export default function DirectoryResults({ query, availability, sort, grid, onCl
     const { signal } = controller;
     const firstPage = request.cursor === null;
 
+    // Fetches the first or next directory page and updates results.
     async function fetchPage() {
       try {
         const result = await searchTalentDirectory({ query, availability, sort, cursor: request.cursor }, signal);
@@ -63,6 +65,7 @@ export default function DirectoryResults({ query, availability, sort, grid, onCl
     };
   }, [query, availability, sort, request, onSortingUnavailable]);
 
+  // Starts a request for a directory page using its cursor.
   function loadPage(cursor: string | null) {
     setError("");
     setLoading(true);

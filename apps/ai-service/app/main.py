@@ -1,7 +1,9 @@
 """FastAPI entry point for the AI/RAG service."""
 
+import logging
+
 from fastapi import FastAPI, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from .config import load_settings
 from .openrouter import (
@@ -9,19 +11,22 @@ from .openrouter import (
     OpenRouterConfigurationError,
     OpenRouterResponseError,
 )
+from .request_logging import RequestLoggingMiddleware
 from .rag.embeddings import EmbeddingConfigurationError, EmbeddingResponseError
 from .rag.pipeline import RagAnswer, answer_question
 from .rag.retriever import RetrievalConfigurationError, RetrievalResponseError
+from .structured_logging import log_event
 
 settings = load_settings()
 openrouter = OpenRouterClient(settings)
 app = FastAPI(title="ft-transcendence AI service")
+app.add_middleware(RequestLoggingMiddleware)
 
 
 class AskRequest(BaseModel):
-    role: str = Field(min_length=1, max_length=100)
-    topic: str = Field(min_length=1, max_length=100)
-    question: str = Field(min_length=1, max_length=4_000)
+    role: str
+    topic: str
+    question: str
 
 
 class AskSource(BaseModel):
@@ -50,20 +55,11 @@ async def health() -> dict[str, bool | str]:
 
 @app.post("/v1/ask", response_model=AskResponse)
 async def ask(request: AskRequest) -> AskResponse:
-    role = request.role.strip()
-    topic = request.topic.strip()
-    question = request.question.strip()
-    if not role or not topic or not question:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Role, topic, and question must not be blank",
-        )
-
     try:
         result: RagAnswer = await answer_question(
-            role,
-            topic,
-            question,
+            request.role,
+            request.topic,
+            request.question,
             settings,
             openrouter,
         )
@@ -99,6 +95,7 @@ async def ask(request: AskRequest) -> AskResponse:
         ) from error
 
     if result.answer is None:
+        log_event(logging.INFO, "RAG answer has no supporting context", grounded=False)
         return AskResponse(
             answer="I could not find supporting material for that question.",
             sources=[],
@@ -118,6 +115,7 @@ async def ask(request: AskRequest) -> AskResponse:
                 )
             )
 
+    log_event(logging.INFO, "RAG answer prepared", grounded=True)
     return AskResponse(
         answer=result.answer,
         sources=sources,

@@ -19,23 +19,7 @@ import {
   sendMessage,
   startConversation,
 } from "./messages.service.js";
-
-function respondError(
-  res: Parameters<RequestHandler>[1],
-  status: number,
-  code: string,
-  message: string,
-  details?: { field: string; message: string }[],
-): void {
-  res.status(status).json({
-    error: {
-      code,
-      message,
-      requestId: res.locals.requestId,
-      ...(details ? { details } : {}),
-    },
-  });
-}
+import { getAuthenticatedUserId, respondError } from "../../shared/http.js";
 
 function respondServiceError(error: unknown, res: Parameters<RequestHandler>[1]): boolean {
   if (error instanceof MessageConversationNotFoundError) {
@@ -52,11 +36,6 @@ function respondServiceError(error: unknown, res: Parameters<RequestHandler>[1])
   return true;
 }
 
-function getAuthenticatedUserId(req: Parameters<RequestHandler>[0]): string {
-  if (!req.user) throw new Error("Message endpoints require an authenticated Talent.");
-  return req.user.id;
-}
-
 export const listConversationsController: RequestHandler = async (req, res, next) => {
   const parsedQuery = parseMessagePaginationQuery(req.query);
   if (!parsedQuery.success) {
@@ -65,7 +44,7 @@ export const listConversationsController: RequestHandler = async (req, res, next
   }
 
   try {
-    res.json(await listConversations(getAuthenticatedUserId(req), parsedQuery.data));
+    res.json(await listConversations(getAuthenticatedUserId(req, "Message endpoints"), parsedQuery.data));
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
   }
@@ -79,7 +58,7 @@ export const startConversationController: RequestHandler = async (req, res, next
   }
 
   try {
-    const conversation = await startConversation(getAuthenticatedUserId(req), parsedBody.data.participantId);
+    const conversation = await startConversation(getAuthenticatedUserId(req, "Message endpoints"), parsedBody.data.participantId);
     const participant = conversation.participantAId === req.user?.id
       ? conversation.participantB
       : conversation.participantA;
@@ -91,7 +70,6 @@ export const startConversationController: RequestHandler = async (req, res, next
         name: [participant.studentProfile?.firstName, participant.studentProfile?.lastName]
           .filter(Boolean)
           .join(" ") || "Talent",
-        role: "Talent",
       },
       preview: message?.body ?? "",
       time: message?.createdAt.toISOString() ?? conversation.updatedAt.toISOString(),
@@ -123,7 +101,7 @@ export const listMessagesController: RequestHandler = async (req, res, next) => 
   }
 
   try {
-    res.json(await listMessages(conversationId, getAuthenticatedUserId(req), parsedQuery.data));
+    res.json(await listMessages(conversationId, getAuthenticatedUserId(req, "Message endpoints"), parsedQuery.data));
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);
   }
@@ -141,7 +119,7 @@ export const sendMessageController: RequestHandler = async (req, res, next) => {
   try {
     res.status(201).json(await sendMessage(
       conversationId,
-      getAuthenticatedUserId(req),
+      getAuthenticatedUserId(req, "Message endpoints"),
       parsedBody.data.body,
     ));
   } catch (error) {
@@ -159,7 +137,7 @@ export const markConversationReadController: RequestHandler = async (req, res, n
   }
 
   try {
-    await markConversationRead(conversationId, getAuthenticatedUserId(req));
+    await markConversationRead(conversationId, getAuthenticatedUserId(req, "Message endpoints"));
     res.status(204).end();
   } catch (error) {
     if (!respondServiceError(error, res)) next(error);

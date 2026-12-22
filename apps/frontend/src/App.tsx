@@ -1,8 +1,7 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import PasswordRecoveryLayout from "./layouts/PasswordRecoveryLayout";
 import PublicLayout from "./layouts/PublicLayout";
-import TalentLayout from "./layouts/TalentLayout";
 import { isTalentPage } from "./layouts/talentNavigation";
 import Home from "./pages/Home/Home";
 import SignIn from "./pages/SignIn/SignIn";
@@ -11,6 +10,8 @@ import VerifyEmail from "./pages/VerifyEmail/VerifyEmail";
 import PrivacyPolicy from "./pages/PrivacyPolicy/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService/TermsOfService";
 import { useTheme } from "./useTheme";
+
+const TalentLayout = lazy(() => import("./layouts/TalentLayout"));
 
 const publicPages = {
   "/": Home,
@@ -21,6 +22,7 @@ const publicPages = {
   "/terms": TermsOfService,
 } as const;
 
+// Chooses the correct page and layout based on the current URL.
 export default function App() {
   const location = useLocation();
   const { theme, setTheme, toggleTheme } = useTheme();
@@ -33,7 +35,13 @@ export default function App() {
   if (location.hash === "#privacy-policy" && Object.hasOwn(publicPages, pathname)) {
     return <Navigate to="/privacy" replace />;
   }
-  if (isTalentPage(pathname)) return <TalentLayout theme={theme} onThemeChange={setTheme} />;
+  if (isTalentPage(pathname)) {
+    return (
+      <Suspense fallback={<main className="grid min-h-dvh place-items-center bg-canvas text-sm text-muted"><p role="status">Loading…</p></main>}>
+        <TalentLayout theme={theme} onThemeChange={setTheme} />
+      </Suspense>
+    );
+  }
 
   if (pathname === "/forgot-password" || pathname === "/reset-password") {
     return (

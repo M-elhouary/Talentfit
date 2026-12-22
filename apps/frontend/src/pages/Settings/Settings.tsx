@@ -1,6 +1,7 @@
-import { CircleCheck, Monitor, Moon, Settings as SettingsIcon, ShieldAlert, ShieldCheck, Sun } from "lucide-react";
+import { CircleCheck, FileText, Monitor, Moon, Settings as SettingsIcon, ShieldAlert, ShieldCheck, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { InlineNotice } from "../../assets/components/InlineNotice";
+import { LegalLinks } from "../../assets/components/LegalLinks";
 import type { Theme } from "../../assets/components/ThemeButton";
 import { requestErrorMessage } from "../../services/apiClient";
 import { deactivateAccount, deleteAccount, requestPasswordReset } from "../../services/authApi";
@@ -38,6 +39,7 @@ type Props = {
   onAccountClosed: () => void;
 };
 
+// Displays account, security, appearance and legal settings.
 export default function Settings({ email, theme, onThemeChange, onSignOut, signingOut, signOutError, onAccountClosed }: Props) {
   const [passwordReset, setPasswordReset] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [notice, setNotice] = useState("");
@@ -56,11 +58,13 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
+  // Changes the selected theme and displays a confirmation.
   function chooseTheme(nextTheme: Theme) {
     onThemeChange(nextTheme);
     setNotice("Theme updated on this device");
   }
 
+  // Requests a password reset email for the signed-in user.
   async function sendPasswordReset() {
     if (passwordReset === "sending") return;
     setPasswordReset("sending");
@@ -72,6 +76,7 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
     }
   }
 
+  // Closes the account confirmation dialog and clears errors.
   function closeAccountDialog() {
     if (updatingAccount) return;
     accountDialog.current?.close();
@@ -79,6 +84,7 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
     setAccountError("");
   }
 
+  // Submits the confirmed account deactivation or deletion.
   async function confirmAccountAction() {
     if (!accountAction || updatingAccount) return;
     setUpdatingAccount(true);
@@ -159,6 +165,11 @@ export default function Settings({ email, theme, onThemeChange, onSignOut, signi
           </section>
         </div>
       </div>
+
+      <section aria-labelledby="settings-legal" className={styles.section}>
+        <SettingsHeading id="settings-legal" title="Legal documents" Icon={FileText} />
+        <LegalLinks />
+      </section>
 
       {accountAction && (
         <dialog

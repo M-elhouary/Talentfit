@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import type { UserRole } from "@prisma/client";
 import { areAcceptedFriends } from "../friends/friends.repository.js";
 import {
   findTalentAvatar,
@@ -97,12 +96,10 @@ export function validateProfileFile(file: UploadedProfileFile, kind: "avatar" | 
 
 export function canDownloadTalentResume(
   profileUserId: string,
-  viewer: { id: string; role: UserRole },
+  viewer: { id: string },
   isAcceptedFriend: boolean,
 ): boolean {
-  return viewer.role === "ADMIN"
-    || viewer.id === profileUserId
-    || (viewer.role === "TALENT" && isAcceptedFriend);
+  return viewer.id === profileUserId || isAcceptedFriend;
 }
 
 async function storeMedia(buffer: Buffer, extension: string): Promise<string> {
@@ -124,6 +121,22 @@ async function removeStoredMedia(mediaKey: string | null): Promise<void> {
   }
 }
 
+export async function removeTalentProfileMediaFiles(
+  avatarPath: string | null,
+  resumePath: string | null,
+): Promise<void> {
+  const results = await Promise.allSettled([
+    removeStoredMedia(avatarPath),
+    removeStoredMedia(resumePath),
+  ]);
+  const failures = results.flatMap((result) =>
+    result.status === "rejected" ? [result.reason] : [],
+  );
+  if (failures.length > 0) {
+    throw new AggregateError(failures, "Failed to remove profile media after account deletion.");
+  }
+}
+
 async function readStoredMedia(mediaKey: string, contentType: string): Promise<StoredMedia> {
   try {
     return { buffer: await readFile(getMediaPath(mediaKey)), contentType };
@@ -135,13 +148,17 @@ async function readStoredMedia(mediaKey: string, contentType: string): Promise<S
   }
 }
 
-export async function uploadTalentAvatar(userId: string, file: UploadedProfileFile) {
-  const extension = validateProfileFile(file, "avatar");
+async function replaceUploadedMedia(
+  userId: string,
+  field: "avatarPath" | "resumePath",
+  file: UploadedProfileFile,
+  kind: "avatar" | "resume",
+): Promise<void> {
+  const extension = validateProfileFile(file, kind);
   const mediaKey = await storeMedia(file.buffer, extension);
-
   let replacement;
   try {
-    replacement = await replaceTalentProfileMedia(userId, "avatarPath", mediaKey);
+    replacement = await replaceTalentProfileMedia(userId, field, mediaKey);
   } catch (error) {
     await removeStoredMedia(mediaKey);
     throw error;
@@ -154,7 +171,10 @@ export async function uploadTalentAvatar(userId: string, file: UploadedProfileFi
   if (replacement.previousPath && replacement.previousPath !== mediaKey) {
     await removeStoredMedia(replacement.previousPath);
   }
+}
 
+export async function uploadTalentAvatar(userId: string, file: UploadedProfileFile) {
+  await replaceUploadedMedia(userId, "avatarPath", file, "avatar");
   return { avatarUrl: talentAvatarUrl(userId) };
 }
 
@@ -180,25 +200,7 @@ export async function getTalentAvatar(userId: string): Promise<StoredMedia> {
 }
 
 export async function uploadTalentResume(userId: string, file: UploadedProfileFile) {
-  const extension = validateProfileFile(file, "resume");
-  const mediaKey = await storeMedia(file.buffer, extension);
-
-  let replacement;
-  try {
-    replacement = await replaceTalentProfileMedia(userId, "resumePath", mediaKey);
-  } catch (error) {
-    await removeStoredMedia(mediaKey);
-    throw error;
-  }
-
-  if (!replacement.found) {
-    await removeStoredMedia(mediaKey);
-    throw new ProfileMediaNotFoundError();
-  }
-  if (replacement.previousPath && replacement.previousPath !== mediaKey) {
-    await removeStoredMedia(replacement.previousPath);
-  }
-
+  await replaceUploadedMedia(userId, "resumePath", file, "resume");
   return { filename: "resume.pdf", mimeType: "application/pdf", size: file.size };
 }
 
@@ -210,10 +212,10 @@ export async function deleteTalentResume(userId: string) {
 
 export async function getTalentResume(
   profileUserId: string,
-  viewer: { id: string; role: UserRole },
+  viewer: { id: string },
 ): Promise<StoredMedia> {
-  const isOwnerOrAdmin = viewer.role === "ADMIN" || viewer.id === profileUserId;
-  const isAcceptedFriend = !isOwnerOrAdmin && viewer.role === "TALENT"
+  const isOwner = viewer.id === profileUserId;
+  const isAcceptedFriend = !isOwner
     ? await areAcceptedFriends(viewer.id, profileUserId)
     : false;
   if (!canDownloadTalentResume(profileUserId, viewer, isAcceptedFriend)) {

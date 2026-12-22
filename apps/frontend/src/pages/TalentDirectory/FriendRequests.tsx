@@ -4,6 +4,7 @@ import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { acceptTalentFriendRequest, dismissTalentFriendRequest, getTalentFriendRequests, type TalentFriendRequest } from "../../services/friendsApi";
 import { requestErrorMessage } from "../../services/apiClient";
 
+// Displays incoming and outgoing friend requests.
 export default function FriendRequests({ onFriendshipChange }: { onFriendshipChange?: () => void }) {
   const [requests, setRequests] = useState<{ incoming: TalentFriendRequest[]; outgoing: TalentFriendRequest[] } | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -26,12 +27,14 @@ export default function FriendRequests({ onFriendshipChange }: { onFriendshipCha
     return () => controller.abort();
   }, [attempt]);
 
+  // Retries loading the incoming and outgoing request lists.
   function refresh() {
     setPending(true);
     setLoadError("");
     setAttempt((value) => value + 1);
   }
 
+  // Accepts, declines or cancels a friend request and refreshes the lists.
   async function manage(action: "accept" | "decline" | "cancel", id: string) {
     setPending(true);
     setActionError("");

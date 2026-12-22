@@ -1,13 +1,11 @@
 import { Router } from "express";
-import { requireRole } from "../../middleware/auth.js";
+import { requireAuth } from "../../middleware/auth.js";
+import { privateNoStore } from "../../middleware/private-no-store.js";
 import { getPublicTalentProfileController } from "./public-profile.controller.js";
 
 export const publicTalentProfileRouter = Router();
 
-publicTalentProfileRouter.use(requireRole("TALENT"));
-publicTalentProfileRouter.use((_req, res, next) => {
-  res.set("Cache-Control", "private, no-store");
-  next();
-});
+publicTalentProfileRouter.use(requireAuth);
+publicTalentProfileRouter.use(privateNoStore);
 
 publicTalentProfileRouter.get("/profiles/:userId", getPublicTalentProfileController);

@@ -1,20 +1,9 @@
 import { apiRequest, jsonPost, readJson } from "./apiClient";
 
-export type PracticeQuestions = { name: string; questions: { prompt: string; choices: string[] }[] };
+export type InterviewTopic = { id: string; name: string; description: string };
 
-export type PracticeResult = { score: number; review: { correct: boolean; answer: number; explanation: string }[] };
-
-export async function getPracticeQuestions(topicId: string, signal: AbortSignal) {
-  return readJson<PracticeQuestions>(await apiRequest(`/talent/practice/${encodeURIComponent(topicId)}`, { signal, cache: "no-store" }));
-}
-
-export async function submitPractice(topicId: string, attemptId: string, answers: number[]) {
-  return readJson<PracticeResult>(await apiRequest(`/talent/practice/${encodeURIComponent(topicId)}`, jsonPost({ attemptId, answers })));
-}
-
-export type InterviewTopic = { id: string; name: string; description: string; hasQuiz: boolean };
-
-export type InterviewRole = { id: string; name: string; topics: InterviewTopic[] };
+export type InterviewRoleStats = { understoodTopics: number; totalTopics: number; percentage: number };
+export type InterviewRole = { id: string; name: string; topics: InterviewTopic[]; stats?: InterviewRoleStats };
 
 export type TrainingMessage = {
   id: string;
@@ -27,14 +16,17 @@ export type TrainingMessage = {
 
 const interviewPath = "/interview/topics";
 
+// Builds the API path for a specific interview topic.
 const interviewTopicPath = (id: string) => `${interviewPath}/${encodeURIComponent(id)}`;
 
+// Loads the interview roles, topics and reviewed topic IDs.
 export async function getInterviewTopics(signal: AbortSignal) {
   return readJson<{ roles: InterviewRole[]; understoodTopics: string[] }>(
     await apiRequest(interviewPath, { signal, cache: "no-store" }),
   );
 }
 
+// Loads training information for a topic and role.
 export async function getTopicTraining(id: string, role: string | null, signal: AbortSignal) {
   const query = role ? `?${new URLSearchParams({ role })}` : "";
   return readJson<{ topic: InterviewTopic; roleId: string; roleName: string; understood: boolean; messages: TrainingMessage[] }>(
@@ -42,12 +34,14 @@ export async function getTopicTraining(id: string, role: string | null, signal: 
   );
 }
 
+// Sends a question to the Atlas training endpoint.
 export async function sendTrainingMessage(topicId: string, role: string, question: string, id: string) {
   return readJson<{ messages: TrainingMessage[] }>(
     await apiRequest(`${interviewTopicPath(topicId)}/training/messages`, jsonPost({ role, question, id })),
   );
 }
 
+// Saves whether an interview topic is marked as reviewed.
 export async function setTopicUnderstood(id: string, understood: boolean) {
   return readJson<{ understood: boolean }>(
     await apiRequest(`${interviewTopicPath(id)}/status`, { ...jsonPost({ understood }), method: "PATCH" }),

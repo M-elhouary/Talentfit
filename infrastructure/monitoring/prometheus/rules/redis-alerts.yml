@@ -1,9 +1,6 @@
 groups:
   - name: Talentfit_redis_alerts
     rules:
-
-      # 1. Redis unreachable — exporter down or redis itself is down
-      # redis_up stays at 0 when the exporter is alive but Redis is not responding.
       - alert: RedisDown
         expr: |
           up{job="redis"} == 0
@@ -17,48 +14,6 @@ groups:
           summary: "Redis is down on {{ $labels.instance }}"
           description: "The Redis exporter reports that Redis is unreachable. Cache is unavailable."
 
-      # 2. Memory pressure — approaching the maxmemory limit
-      # The guard (redis_memory_max_bytes > 0) skips hosts running without a memory limit.
-      - alert: RedisHighMemoryUsage
-        expr: |
-          (
-            redis_memory_used_bytes /
-            (redis_memory_max_bytes > 0)
-          ) * 100 > 90
-        for: 5m
-        labels:
-          severity: warning
-          layer: cache
-        annotations:
-          summary: "Redis memory usage is high on {{ $labels.instance }}"
-          description: "Redis is using {{ $value | printf \"%.1f\" }}% of its configured maxmemory limit."
-
-      # 3. Key eviction active — maxmemory hit, LRU/LFU is dropping keys
-      - alert: RedisHighEviction
-        expr: |
-          increase(redis_evicted_keys_total[5m]) > 0
-        for: 5m
-        labels:
-          severity: warning
-          layer: cache
-        annotations:
-          summary: "Redis is evicting keys on {{ $labels.instance }}"
-          description: "Redis evicted {{ $value | printf \"%.0f\" }} keys in the last 5 minutes. Memory limit is under pressure and data may be lost."
-
-      - alert: RedisLowHitRatio
-        expr: |
-          100 * increase(redis_keyspace_hits_total[15m]) /
-          (increase(redis_keyspace_hits_total[15m]) + increase(redis_keyspace_misses_total[15m])) < 80
-          and (increase(redis_keyspace_hits_total[15m]) + increase(redis_keyspace_misses_total[15m])) >= 100
-        for: 10m
-        labels:
-          severity: warning
-          layer: cache
-        annotations:
-          summary: "Redis hit ratio below 80% on {{ $labels.instance }}"
-          description: "Redis key hit ratio is below 80%. The cache is not effective for the current workload."
-
-      # 4. Blocked clients — clients waiting on blocking operations can indicate stuck connections
       - alert: RedisBlockedClients
         expr: |
           redis_blocked_clients > 5

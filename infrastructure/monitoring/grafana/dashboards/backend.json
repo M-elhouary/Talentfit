@@ -16,7 +16,7 @@
     {
       "id": 100,
       "type": "row",
-      "title": "Status \u2014 is the backend up, ready, and error-free?",
+      "title": "Status \u2014 is the backend ready and error-free?",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -27,85 +27,6 @@
       "panels": []
     },
     {
-      "id": 1,
-      "title": "Backend liveness \u2014 UP/DOWN (/health/live)",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 6,
-        "h": 4
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "decimals": 0,
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red"
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green"
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "graphMode": "none",
-        "textMode": "value",
-        "colorMode": "background",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "app_service_up{service=\"backend\"}",
-          "legendFormat": "Health",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "description": "Stack-exporter probe of the backend's /health/live endpoint (app_service_up{service=\"backend\"}). 1 = UP (green), 0 = DOWN (red). DOWN for 1m fires BackendDown (critical): the process is unreachable or crashing."
-    },
-    {
       "id": 2,
       "title": "Backend readiness \u2014 UP/DOWN (/health/ready)",
       "type": "stat",
@@ -114,9 +35,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 6,
+        "x": 0,
         "y": 1,
-        "w": 6,
+        "w": 8,
         "h": 4
       },
       "fieldConfig": {
@@ -182,7 +103,7 @@
           "range": false
         }
       ],
-      "description": "Probe of /health/ready, which also checks PostgreSQL and Redis. 1 = UP (green), 0 = DOWN (red). Liveness UP but readiness DOWN = process alive, a dependency is down (BackendNotReady)."
+      "description": "The /health/ready probe checks the backend, PostgreSQL and Redis. 1 = UP (green), 0 = DOWN (red). If DOWN, check the backend and both dependencies."
     },
     {
       "id": 3,
@@ -193,9 +114,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
+        "x": 8,
         "y": 1,
-        "w": 6,
+        "w": 8,
         "h": 4
       },
       "fieldConfig": {
@@ -261,9 +182,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 18,
+        "x": 16,
         "y": 1,
-        "w": 6,
+        "w": 8,
         "h": 4
       },
       "fieldConfig": {
@@ -386,7 +307,7 @@
           "range": true
         }
       ],
-      "description": "Total backend request rate (all status codes, 5m rate) in req/s. A sudden drop to 0 with liveness DOWN confirms an outage; a drop with liveness UP usually means no traffic."
+      "description": "Total backend request rate (all status codes, 5m rate) in req/s."
     },
     {
       "id": 5,

@@ -4,7 +4,7 @@ import {
 } from "./profile.repository.js";
 import type { TalentProfileUpdateData } from "./profile.repository.js";
 import type { TalentProfileUpdateInput } from "./profile.schemas.js";
-import { missingProfileFields, talentAvatarUrl } from "./profile.shared.js";
+import { talentAvatarUrl } from "./profile.shared.js";
 
 type TalentProfileRecord = NonNullable<Awaited<ReturnType<typeof findTalentProfileByUserId>>>;
 
@@ -23,6 +23,7 @@ export type TalentProfileResponse = {
   portfolio: string | null;
   availability: string | null;
   avatarUrl: string | null;
+  resumeStatus: "available" | "missing";
 };
 
 export class TalentProfileNotFoundError extends Error {
@@ -48,6 +49,7 @@ export function toTalentProfileResponse(profile: TalentProfileRecord): TalentPro
     portfolio: profile.portfolioUrl?.trim() || null,
     availability: profile.availability ?? null,
     avatarUrl: profile.avatarPath ? talentAvatarUrl(profile.userId) : null,
+    resumeStatus: profile.resumePath ? "available" : "missing",
   };
 }
 
@@ -65,7 +67,6 @@ export async function updateTalentProfile(userId: string, input: TalentProfileUp
     skills: input.skills,
     education: input.education || null,
     bio: input.bio || null,
-    isComplete: missingProfileFields(input).missing.length === 0,
   };
   if (input.title !== undefined) profile.professionalTitle = input.title || null;
   if (input.location !== undefined) profile.location = input.location || null;

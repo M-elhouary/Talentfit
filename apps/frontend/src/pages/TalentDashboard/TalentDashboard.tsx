@@ -1,12 +1,12 @@
-import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { talentFrame } from "../../layouts/talentNavigation";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { getTalentDashboard, type TalentDashboardData } from "../../services/talentApi";
-import { NextStep, PreparationOverview, ProfileStatus } from "./DashboardSections";
-import TopicProgress from "./TopicProgress";
+import { PreparationOverview, ProfileStatus } from "./DashboardSections";
+import RoleProgress from "./RoleProgress";
 import { styles } from "./dashboardStyles";
+import { getInterviewCatalog } from "../InterviewPreparation/interviewTopics";
 
 type DashboardState =
   | { status: "loading" }
@@ -14,6 +14,7 @@ type DashboardState =
   | { status: "forbidden" }
   | { status: "error"; message: string };
 
+// Displays placeholder cards while the dashboard loads.
 function DashboardLoading() {
   return (
     <div role="status" className="space-y-4">
@@ -30,12 +31,12 @@ function DashboardLoading() {
   );
 }
 
-function DashboardContent({ data, understoodTopics, reviewsSavedLocally }: {
+// Displays the dashboard using the received profile and progress data.
+function DashboardContent({ data }: {
   data: TalentDashboardData;
-  understoodTopics: string[];
-  reviewsSavedLocally: boolean;
 }) {
-  const { profile, preparation, topics } = data;
+  const { profile } = data;
+  const roles = getInterviewCatalog(data.roles);
   const profileComplete = profile.completion === 100;
 
   return (
@@ -43,32 +44,23 @@ function DashboardContent({ data, understoodTopics, reviewsSavedLocally }: {
       <header className={`${styles.welcome} flex flex-wrap items-end justify-between gap-3`}>
         <div className="min-w-0 space-y-1">
           <h1 className="text-headline">Dashboard</h1>
-          <p className={styles.muted}>Track your progress and continue learning with your AI Mentor.</p>
+          <p className={styles.muted}>Track your progress and continue learning with Atlas.</p>
         </div>
-        {profileComplete && (
-          <span className={`${styles.badge} ${styles.success}`}>
-            <Check size={13} aria-hidden="true" /> Profile 100% complete
-          </span>
-        )}
       </header>
-      <div className={styles.grid}>
-        {profileComplete ? <NextStep topics={topics} understoodTopics={understoodTopics} aiMentor={data.aiMentor} /> : <ProfileStatus profile={profile} />}
+      <div className={profileComplete ? "grid" : styles.grid}>
+        {!profileComplete && <ProfileStatus profile={profile} />}
         <PreparationOverview
-          preparation={preparation}
-          reviewedCount={understoodTopics.length}
-          reviewsSavedLocally={reviewsSavedLocally}
-          aiMentor={data.aiMentor}
+          roles={roles}
+          understoodTopics={data.understoodTopics}
         />
       </div>
-      <TopicProgress topics={topics} understoodTopics={understoodTopics} reviewsSavedLocally={reviewsSavedLocally} />
+      <RoleProgress roles={roles} understoodTopics={data.understoodTopics} />
     </>
   );
 }
 
-export default function TalentDashboard({ understoodTopics = [], reviewsSavedLocally = true }: {
-  understoodTopics?: string[];
-  reviewsSavedLocally?: boolean;
-}) {
+// Loads dashboard data and displays loading, error or success states.
+export default function TalentDashboard() {
   const navigate = useNavigate();
   const [state, setState] = useState<DashboardState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -95,6 +87,7 @@ export default function TalentDashboard({ understoodTopics = [], reviewsSavedLoc
     return () => controller.abort();
   }, [attempt, navigate]);
 
+  // Retries loading dashboard data after an error.
   function retry() {
     setState({ status: "loading" });
     setAttempt((value) => value + 1);
@@ -105,8 +98,8 @@ export default function TalentDashboard({ understoodTopics = [], reviewsSavedLoc
       {state.status === "loading" && <DashboardLoading />}
       {state.status === "forbidden" && (
         <section className={styles.card}>
-          <h1 className="text-headline">Talent access required</h1>
-          <p className={styles.muted}>The dashboard is available to Talent accounts.</p>
+          <h1 className="text-headline">Access required</h1>
+          <p className={styles.muted}>Your account cannot access this dashboard.</p>
           <Link to="/" className={styles.secondaryAction}>Back to TalentFit</Link>
         </section>
       )}
@@ -118,7 +111,7 @@ export default function TalentDashboard({ understoodTopics = [], reviewsSavedLoc
         </section>
       )}
       {state.status === "ready" && (
-        <DashboardContent data={state.data} understoodTopics={understoodTopics} reviewsSavedLocally={reviewsSavedLocally} />
+        <DashboardContent data={state.data} />
       )}
     </main>
   );

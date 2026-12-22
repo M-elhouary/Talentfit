@@ -11,15 +11,15 @@ import {
 } from "../src/modules/friends/friends.schemas.js";
 
 async function requestFriendEndpoint(
-  role?: "TALENT" | "ADMIN",
+  authenticated = false,
   options?: RequestInit,
   path = "/friends/requests",
 ) {
   const app = express();
   app.use(express.json());
-  if (role) {
+  if (authenticated) {
     app.use((req, _res, next) => {
-      req.user = { id: randomUUID(), email: "route-test@example.test", role };
+      req.user = { id: randomUUID(), email: "route-test@example.test" };
       next();
     });
   }
@@ -50,7 +50,6 @@ test("friend mutation body parser permits empty bodies and rejects all fields", 
     {},
     { recipientId: "not-a-uuid" },
     { recipientId, requesterId: randomUUID() },
-    { recipientId, role: "ADMIN" },
     { recipientId, status: "PENDING" },
     null,
   ]) {
@@ -62,7 +61,6 @@ test("friend mutation body parser permits empty bodies and rejects all fields", 
   for (const body of [
     { requesterId: randomUUID() },
     { recipientId: randomUUID() },
-    { role: "ADMIN" },
     { status: "ACCEPTED" },
     null,
   ]) {
@@ -70,14 +68,11 @@ test("friend mutation body parser permits empty bodies and rejects all fields", 
   }
 });
 
-test("friend request endpoint requires a Talent and rejects caller IDs in the body", async () => {
+test("friend request endpoint requires authentication and rejects caller IDs in the body", async () => {
   const unauthenticated = await requestFriendEndpoint();
   assert.equal(unauthenticated.status, 401);
 
-  const admin = await requestFriendEndpoint("ADMIN");
-  assert.equal(admin.status, 403);
-
-  const response = await requestFriendEndpoint("TALENT", {
+  const response = await requestFriendEndpoint(true, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ recipientId: randomUUID(), requesterId: randomUUID() }),
@@ -86,7 +81,7 @@ test("friend request endpoint requires a Talent and rejects caller IDs in the bo
   const body = await response.json() as { error?: { code?: string } };
   assert.equal(body.error?.code, "VALIDATION_ERROR");
 
-  const missingRecipient = await requestFriendEndpoint("TALENT", {
+  const missingRecipient = await requestFriendEndpoint(true, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{}",
@@ -95,7 +90,7 @@ test("friend request endpoint requires a Talent and rejects caller IDs in the bo
   const missingBody = await missingRecipient.json() as { error?: { code?: string } };
   assert.equal(missingBody.error?.code, "VALIDATION_ERROR");
 
-  const invalidRecipient = await requestFriendEndpoint("TALENT", {
+  const invalidRecipient = await requestFriendEndpoint(true, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ recipientId: "not-a-uuid" }),
@@ -106,7 +101,7 @@ test("friend request endpoint requires a Talent and rejects caller IDs in the bo
 
   for (const action of ["accept", "cancel"]) {
     const responseWithInvalidId = await requestFriendEndpoint(
-      "TALENT",
+      true,
       { method: action === "accept" ? "PATCH" : "DELETE" },
       `/friends/requests/not-a-uuid${action === "accept" ? "/accept" : ""}`,
     );
@@ -115,7 +110,7 @@ test("friend request endpoint requires a Talent and rejects caller IDs in the bo
     assert.equal(invalidRequestIdBody.error?.code, "VALIDATION_ERROR");
 
     const responseWithStatus = await requestFriendEndpoint(
-      "TALENT",
+      true,
       {
         method: action === "accept" ? "PATCH" : "DELETE",
         headers: { "Content-Type": "application/json" },

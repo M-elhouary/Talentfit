@@ -7,6 +7,7 @@ const avatarSizes = {
   large: { style: "size-16 text-lg", icon: 28 },
 };
 
+// Displays a profile image or initials with an optional online indicator.
 export function TalentAvatar({ name, avatarUrl, size = "medium", online = false }: {
   name: string;
   avatarUrl?: string | null;

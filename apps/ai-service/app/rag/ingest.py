@@ -4,12 +4,14 @@ import ast
 import asyncio
 from dataclasses import dataclass
 import hashlib
+import logging
 from pathlib import Path
 from typing import Any
 
 from ..config import Settings, load_settings
 from .chunking import chunk_markdown
 from .embeddings import EMBEDDING_DIMENSIONS, embed
+from ..structured_logging import log_event
 
 
 class IngestionConfigurationError(RuntimeError):
@@ -136,7 +138,7 @@ async def ingest_documents(
         raise IngestionConfigurationError("OLLAMA_EMBEDDING_MODEL is not configured")
 
     if documents_dir is None:
-        documents_dir = Path(__file__).resolve().parents[2] / "documents" / "devops"
+        documents_dir = Path(__file__).resolve().parents[2] / "documents" / "dataset"
     files = _document_files(documents_dir)
     if not files:
         raise IngestionError(f"No Markdown source documents found in {documents_dir}")
@@ -244,8 +246,26 @@ async def ingest_documents(
                 stats["indexed"] += 1
                 stats["chunks"] += len(chunks)
     except psycopg.Error as error:
+        log_event(
+            logging.ERROR,
+            "RAG document ingestion database operation failed",
+            provider="postgresql",
+            error_type=type(error).__name__,
+            documents=stats["documents"],
+            indexed=stats["indexed"],
+            skipped=stats["skipped"],
+            chunks=stats["chunks"],
+        )
         raise IngestionError("PostgreSQL document ingestion failed") from error
 
+    log_event(
+        logging.INFO,
+        "RAG document ingestion completed",
+        documents=stats["documents"],
+        indexed=stats["indexed"],
+        skipped=stats["skipped"],
+        chunks=stats["chunks"],
+    )
     return stats
 
 

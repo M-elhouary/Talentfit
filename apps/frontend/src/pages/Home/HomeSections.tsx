@@ -12,18 +12,17 @@ import { homeStyles as styles } from "./homeStyles";
 const features = [
   {
     title: "Technical Interview Preparation",
-    description: "Practice questions on JavaScript, React, SQL, and other technical topics with quizzes and answer explanations.",
+    description: "Study technical concepts and practice interview questions across Frontend, Backend, and DevOps topics.",
     icon: BookOpen,
   },
   {
     title: "AI-Assisted Learning",
-    description: "Ask technical questions and get explanations grounded in learning materials when AI Mentor becomes available.",
+    description: "Ask Atlas technical questions and explore explanations backed by learning materials on supported topics.",
     icon: MessageSquare,
-    planned: true,
   },
   {
     title: "Track Your Progress",
-    description: "See your scores and completed sessions so you can decide what to practice next.",
+    description: "Keep track of the topics you have reviewed and see what to study next.",
     icon: ChartNoAxesColumnIncreasing,
   },
 ];
@@ -31,7 +30,7 @@ const features = [
 const availableTalentSteps = [
   { title: "Create your account", description: "Join TalentFit as a developer." },
   { title: "Build your profile", description: "Showcase your skills, experience, and resume." },
-  { title: "Prepare for interviews", description: "Practice technical topics, take quizzes, and track your progress." },
+  { title: "Prepare for interviews", description: "Study technical topics with Atlas and track your progress." },
 ];
 
 const plannedTalentSteps = [
@@ -61,6 +60,7 @@ const workflowBadge = "rounded-md border px-2 py-0.5 font-mono text-[11px]";
 const workflowList = `${styles.supportingText} list-decimal space-y-2.5 pl-6 marker:font-mono marker:text-xs marker:text-muted`;
 const headlineWords = "Prepare for Interviews Prove Your Skills".split(" ");
 
+// Displays the ordered steps of a workflow.
 function WorkflowSteps({ steps, start }: { steps: { title: string; description: string }[]; start?: number }) {
   return (
     <ol className={workflowList} start={start}>
@@ -71,6 +71,7 @@ function WorkflowSteps({ steps, start }: { steps: { title: string; description: 
   );
 }
 
+// Displays the main introduction and actions on the home page.
 export function Hero() {
   return (
     <section aria-labelledby="home-title" className={`${styles.frame} ${styles.accentSurface} ${styles.fadeFromCanvas} ${styles.fadeToCanvas} grid items-center gap-8 py-10 [--home-fade-length:2.5rem] [--home-fade-start:var(--panel)] sm:gap-10 sm:py-14 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:py-20`}>
@@ -86,7 +87,7 @@ export function Hero() {
           ))}
         </h1>
         <p className="max-w-xl text-sm leading-6 text-muted sm:text-base sm:leading-7 motion-safe:animate-home-reveal motion-safe:[animation-delay:420ms]">
-          Prepare for technical interviews with topic-based practice, quiz explanations, and a dashboard that shows how you’re progressing.
+          Prepare for technical interviews with topic-based practice, Atlas explanations, and a dashboard that shows how you’re progressing.
         </p>
 
         <div className="flex flex-col gap-3 sm:flex-row motion-safe:animate-home-reveal motion-safe:[animation-delay:520ms] focus-within:animate-none!">
@@ -99,12 +100,13 @@ export function Hero() {
   );
 }
 
+// Displays the platform's main features.
 export function Features() {
   return (
     <section id="features" tabIndex={-1} aria-labelledby="features-title" className={`${styles.section} bg-canvas ${styles.fadeFromAccent} ${styles.fadeToAlternate} ${styles.anchor}`}>
       <h2 id="features-title" data-home-reveal="pending" className={`${styles.title} ${styles.scrollReveal}`}>What You Can Do</h2>
       <ul className="mt-6 grid gap-7 md:grid-cols-3 lg:gap-10">
-        {features.map(({ title, description, icon: Icon, planned }, index) => (
+        {features.map(({ title, description, icon: Icon }, index) => (
           <li key={title} data-home-reveal="pending" className={`${styles.scrollReveal} grid content-start gap-2.5`}
             style={{ animationDelay: `${(index + 1) * 90}ms` }}>
             <span className="grid size-8 place-items-center rounded-md border border-line bg-primary-tint text-on-primary-tint dark:bg-blue-400/15 dark:text-blue-300">
@@ -112,7 +114,6 @@ export function Features() {
             </span>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h3 className="font-semibold">{title}</h3>
-              {planned && <span className="rounded-sm border border-line bg-inset px-2 py-0.5 text-xs text-muted">Planned</span>}
             </div>
             <p className={styles.muted}>{description}</p>
           </li>
@@ -122,6 +123,7 @@ export function Features() {
   );
 }
 
+// Displays the Talent and Company workflows.
 export function HowItWorks() {
   return (
     <section id="how-it-works" tabIndex={-1} aria-labelledby="workflow-title" className={`${styles.section} ${styles.alternateSurface} ${styles.fadeFromCanvas} ${styles.fadeToCanvas} ${styles.anchor}`}>
@@ -153,6 +155,7 @@ export function HowItWorks() {
   );
 }
 
+// Displays the team members, photos and responsibilities.
 export function MeetTheTeam() {
   return (
     <section aria-labelledby="team-title" className={`${styles.section} ${styles.alternateSurface} ${styles.fadeFromCanvas} ${styles.fadeToAccent}`}>
@@ -174,12 +177,13 @@ export function MeetTheTeam() {
   );
 }
 
+// Displays the final invitation to create an account.
 export function FinalCallToAction() {
   return (
     <section aria-labelledby="cta-title" className={`${styles.section} ${styles.accentSurface} ${styles.fadeFromAlternate} ${styles.fadeToCanvas} flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between`}>
       <div data-home-reveal="pending" className={`${styles.scrollReveal} space-y-1.5`}>
         <h2 id="cta-title" className={styles.title}>Ready to take the next step?</h2>
-        <p className={styles.muted}>Create a free Talent account and start preparing for your next interview.</p>
+        <p className={styles.muted}>Create a free account and start preparing for your next interview.</p>
       </div>
       <Link to="/sign-up" data-home-reveal="pending" className={`${styles.action} ${styles.scrollReveal}`} style={{ animationDelay: "90ms" }}>
         Get Started <ArrowRight size={16} aria-hidden="true" />

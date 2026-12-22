@@ -4,13 +4,12 @@ import type { MessagePagination } from "./messages.schemas.js";
 
 const participantSelect = {
   id: true,
-  role: true,
   studentProfile: { select: { firstName: true, lastName: true } },
 } as const;
 
-export async function findActiveTalent(userId: string) {
+export async function findActiveUser(userId: string) {
   return prisma.user.findFirst({
-    where: { id: userId, role: "TALENT", isActive: true },
+    where: { id: userId, isActive: true },
     select: { id: true },
   });
 }
@@ -22,7 +21,6 @@ export async function createOrFindConversation(firstUserId: string, secondUserId
     participantA: { select: participantSelect },
     participantB: { select: participantSelect },
     messages: {
-      where: { deletedAt: null },
       orderBy: { createdAt: "desc" as const },
       take: 1,
       select: { body: true, createdAt: true },
@@ -94,7 +92,6 @@ export async function listConversations(
         select: { lastReadAt: true },
       },
       messages: {
-        where: { deletedAt: null },
         orderBy: { createdAt: "desc" },
         take: 1,
         select: { body: true, createdAt: true },
@@ -108,7 +105,6 @@ export async function listConversations(
       where: {
         conversationId: conversation.id,
         senderId: { not: userId },
-        deletedAt: null,
         ...(lastReadAt ? { createdAt: { gt: lastReadAt } } : {}),
       },
     });
@@ -124,7 +120,6 @@ export async function listConversations(
           name: [participant.studentProfile?.firstName, participant.studentProfile?.lastName]
             .filter(Boolean)
             .join(" ") || "Talent",
-          role: "Talent",
         },
         preview: lastMessage?.body ?? "",
         time: lastMessage?.createdAt.toISOString() ?? conversation.updatedAt.toISOString(),
@@ -148,7 +143,6 @@ export async function findConversationForParticipant(conversationId: string, use
 export async function listMessages(conversationId: string, pagination: MessagePagination) {
   const where: Prisma.MessageWhereInput = {
     conversationId,
-    deletedAt: null,
     ...(pagination.cursor ? {
       OR: [
         { createdAt: { lt: pagination.cursor.timestamp } },

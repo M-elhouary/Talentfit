@@ -1,16 +1,20 @@
-import { MessageSquare, UserRoundPlus, UserRoundX } from "lucide-react";
+import { UserRoundPlus, UserRoundX } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { primaryButton, secondaryButton } from "../../assets/components/ui";
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { acceptTalentFriendRequest, dismissTalentFriendRequest, getTalentFriendRequests, getTalentFriends, removeTalentFriend, sendTalentFriendRequest } from "../../services/friendsApi";
 import { requestErrorMessage } from "../../services/apiClient";
+import { useNavigate } from "react-router";
+import { talentMessaging } from "../../services/messagesApi";
 
 type FriendState =
   | { status: "loading" | "available" | "friends" }
   | { status: "error"; message: string }
   | { status: "incoming" | "outgoing"; requestId: string };
 
+
+
+// Displays friendship actions and the message button for a profile.
 export default function ProfileFriendAction({ talentId, friendshipVersion, onFriendshipChange }: {
   talentId: string;
   friendshipVersion: number;
@@ -44,11 +48,13 @@ export default function ProfileFriendAction({ talentId, friendshipVersion, onFri
     return () => controller.abort();
   }, [talentId, attempt, friendshipVersion, submitting]);
 
+  // Retries checking the friendship status.
   function reload() {
     setConnection({ status: "loading" });
     setAttempt((value) => value + 1);
   }
 
+  // Sends, accepts, declines, cancels or removes a friendship.
   async function updateRequest(response?: "accept" | "decline") {
     if (submitting) return;
     setActionError("");
@@ -93,6 +99,26 @@ export default function ProfileFriendAction({ talentId, friendshipVersion, onFri
   const Icon = connection.status === "outgoing" || connection.status === "friends" ? UserRoundX : UserRoundPlus;
   const error = connection.status === "error" ? connection.message : actionError;
 
+  const navigate = useNavigate();
+  const [openingChat, setOpeningChat] = useState(false);
+
+  // Starts a conversation with the viewed user and opens the inbox.
+  async function openConversation() {
+    if(openingChat) return;
+
+    setOpeningChat(true);
+    setActionError("");
+
+    try{
+      const conversation = await talentMessaging.start(talentId);
+
+      navigate(`${talentRoutes.messages}?conversation=${conversation.id}&focus=1`);
+    }
+    catch (error){
+      setActionError(requestErrorMessage(error));
+    }
+  }
+
   return (
     <div className="space-y-1" aria-busy={submitting || connection.status === "loading"}>
       {connection.status === "incoming" ? (
@@ -109,9 +135,13 @@ export default function ProfileFriendAction({ talentId, friendshipVersion, onFri
             {label}
           </button>
           {connection.status === "friends" && !submitting && (
-            <Link to={`${talentRoutes.messages}?${new URLSearchParams({ participant: talentId })}`} className={primaryButton}>
-              <MessageSquare size={16} aria-hidden="true" /> Message
-            </Link>
+            <button 
+              type="button" 
+              className={primaryButton} 
+              onClick={openConversation} 
+              disabled={openingChat}>
+                {openingChat ? "Opening..." : "Message"}
+            </button>
           )}
         </div>
       )}

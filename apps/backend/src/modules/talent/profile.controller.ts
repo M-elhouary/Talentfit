@@ -5,28 +5,14 @@ import {
   TalentProfileNotFoundError,
   updateTalentProfile,
 } from "./profile.service.js";
-
-function respondProfileNotFound(res: Parameters<RequestHandler>[1]): void {
-  res.status(404).json({
-    error: {
-      code: "PROFILE_NOT_FOUND",
-      message: "Talent profile was not found.",
-      requestId: res.locals.requestId,
-    },
-  });
-}
+import { getAuthenticatedUserId, respondError } from "../../shared/http.js";
 
 export const getTalentProfileController: RequestHandler = async (req, res, next) => {
-  if (!req.user) {
-    next(new Error("Talent profile requires an authenticated user."));
-    return;
-  }
-
   try {
-    res.json(await getTalentProfile(req.user.id));
+    res.json(await getTalentProfile(getAuthenticatedUserId(req, "Talent profile")));
   } catch (error) {
     if (error instanceof TalentProfileNotFoundError) {
-      respondProfileNotFound(res);
+      respondError(res, 404, "PROFILE_NOT_FOUND", "Talent profile was not found.");
       return;
     }
     next(error);
@@ -34,29 +20,17 @@ export const getTalentProfileController: RequestHandler = async (req, res, next)
 };
 
 export const updateTalentProfileController: RequestHandler = async (req, res, next) => {
-  if (!req.user) {
-    next(new Error("Talent profile requires an authenticated user."));
-    return;
-  }
-
   const parsedBody = parseTalentProfileUpdateBody(req.body);
   if (!parsedBody.success) {
-    res.status(422).json({
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Request body is invalid.",
-        requestId: res.locals.requestId,
-        details: parsedBody.details,
-      },
-    });
+    respondError(res, 422, "VALIDATION_ERROR", "Request body is invalid.", parsedBody.details);
     return;
   }
 
   try {
-    res.json(await updateTalentProfile(req.user.id, parsedBody.data));
+    res.json(await updateTalentProfile(getAuthenticatedUserId(req, "Talent profile"), parsedBody.data));
   } catch (error) {
     if (error instanceof TalentProfileNotFoundError) {
-      respondProfileNotFound(res);
+      respondError(res, 404, "PROFILE_NOT_FOUND", "Talent profile was not found.");
       return;
     }
     next(error);

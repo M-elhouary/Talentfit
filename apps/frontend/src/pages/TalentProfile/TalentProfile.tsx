@@ -5,7 +5,7 @@ import { InlineNotice } from "../../assets/components/InlineNotice";
 import { formAction } from "../../assets/components/ui";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { deleteTalentProfileMedia, getTalentProfile, hasTalentResume, saveTalentProfile, talentResumeUrl, uploadTalentProfileMedia, type ProfileMediaKind, type TalentProfileData } from "../../services/profileApi";
-import { mediaFormats, readProfileForm, validateMedia, type PendingMedia, type ResumeStatus } from "./profileFields";
+import { mediaFormats, readProfileForm, validateMedia, validateProfileDetails, type PendingMedia, type ResumeStatus } from "./profileFields";
 import ProfileEditor from "./ProfileEditor";
 import ProfileOverview from "./ProfileOverview";
 import ResumePreview from "./ResumePreview";
@@ -15,6 +15,7 @@ type MediaAction = { kind: ProfileMediaKind } & (
   { status: "uploading"; percent: number | null } | { status: "confirming" | "deleting" }
 );
 
+// Loads, edits and saves the signed-in user's profile and media.
 export default function TalentProfile({ userId, initialProfile, display, onAvatarChange }: {
   userId: string;
   initialProfile?: TalentProfileData;
@@ -37,6 +38,8 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
   const [avatarVersion, setAvatarVersion] = useState(0);
   const avatarUrl = profile?.avatarUrl === undefined ? display?.photo : profile.avatarUrl;
   const photo = avatarUrl && avatarVersion ? `${avatarUrl}?v=${avatarVersion}` : avatarUrl;
+  const profileLoaded = profile !== null;
+  const resumeStatus = profile?.resumeStatus;
 
   useEffect(() => () => {
     const request = saveRequest.current;
@@ -58,6 +61,11 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
   }, [attempt, initialProfile, navigate]);
 
   useEffect(() => {
+    if (!profileLoaded) return;
+    if (resumeStatus !== undefined) {
+      setResume(resumeStatus === "available" ? "present" : "missing");
+      return;
+    }
     const controller = new AbortController();
     hasTalentResume(userId, controller.signal).then((present) => {
       if (!controller.signal.aborted) setResume(present ? "present" : "missing");
@@ -65,8 +73,9 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
       if (!controller.signal.aborted) setResume("error");
     });
     return () => controller.abort();
-  }, [userId]);
+  }, [userId, profileLoaded, resumeStatus, attempt]);
 
+  // Enters or leaves profile editing and clears pending changes.
   function setEditMode(next: boolean) {
     setSaveError("");
     setSaveNotice("");
@@ -74,12 +83,14 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     setEditing(next);
   }
 
+  // Validates and saves profile details followed by pending media changes.
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!profile || !editing || saveRequest.current) return;
     const details = readProfileForm(event.currentTarget);
-    if (details.skills.length > 20 || details.skills.some((skill) => skill.length > 60)) {
-      setSaveError("Enter up to 20 skills, with at most 60 characters per skill.");
+    const validationError = validateProfileDetails(details);
+    if (validationError) {
+      setSaveError(validationError);
       return;
     }
     const controller = new AbortController();
@@ -91,7 +102,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     try {
       const savedProfile = await saveTalentProfile(details, signal);
       if (signal.aborted) return;
-      setProfile(savedProfile);
+      setProfile((current) => ({ ...savedProfile, resumeStatus: savedProfile.resumeStatus ?? current?.resumeStatus }));
       detailsSaved = true;
 
       for (const kind of ["avatar", "resume"] as const) {
@@ -129,6 +140,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     }
   }
 
+  // Validates a selected file or schedules its removal for the next save.
   function stageMedia(kind: ProfileMediaKind, file: File | null | undefined) {
     if (saveRequest.current) return;
     const label = mediaFormats[kind].label;
@@ -139,6 +151,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     if (!validationError) setPendingMedia((current) => ({ ...current, [kind]: file }));
   }
 
+  // Uploads or removes a file and updates the displayed profile state.
   async function saveMedia(kind: ProfileMediaKind, file: File | null, signal: AbortSignal) {
     signal.throwIfAborted();
     let avatarUrl: string | null = null;
@@ -146,6 +159,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
       setMediaAction({ kind, status: "uploading", percent: null });
       avatarUrl = await uploadTalentProfileMedia(kind, file, {
         signal,
+        // Updates the upload progress or server confirmation state.
         onProgress: (progress) => setMediaAction(progress === "confirming"
           ? { kind, status: "confirming" }
           : { kind, status: "uploading", percent: progress }),
@@ -163,11 +177,15 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
       onAvatarChange?.(avatarUrl ? `${avatarUrl}?v=${version}` : null);
     } else {
       setResume(file ? "present" : "missing");
+      setProfile((current) => current && current.resumeStatus !== undefined
+        ? { ...current, resumeStatus: file ? "available" : "missing" }
+        : current);
     }
     setPendingMedia((current) => ({ ...current, [kind]: undefined }));
     setMediaAction(null);
   }
 
+  // Retries loading the signed-in user's profile.
   function retryProfile() {
     setLoadError("");
     setAttempt((value) => value + 1);
@@ -182,6 +200,7 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     </a>
   </>;
 
+  // Displays the profile editor, overview or loading and error states.
   function renderProfileBody() {
     if (loadError) {
       return (
