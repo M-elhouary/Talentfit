@@ -29,16 +29,16 @@ groups:
 
       - alert: BackendHighLatency
         expr: |
-          histogram_quantile(0.95,
-            sum(rate(app_http_upstream_duration_seconds_bucket{layer="backend"}[5m])) by (le)
-          ) > 1.0
+          sum(rate(app_http_upstream_duration_seconds_sum{layer="backend"}[5m]))
+          /
+          sum(rate(app_http_upstream_duration_seconds_count{layer="backend"}[5m])) > 1.0
         for: 5m
         labels:
           severity: warning
           layer: backend
         annotations:
           summary: "High backend latency"
-          description: "p95 backend upstream response time is {{ $value | printf \"%.2f\" }}s (threshold 1.0s). Check database query times and Redis latency."
+          description: "Average backend upstream response time is {{ $value | printf \"%.2f\" }}s (threshold 1.0s). Check database query times and Redis latency."
 
       - alert: BackendHighClientErrorRate
         expr: |

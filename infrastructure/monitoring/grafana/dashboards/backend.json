@@ -311,7 +311,7 @@
     },
     {
       "id": 5,
-      "title": "Backend response time \u00b7 p95 (upstream)",
+      "title": "Backend response time \u00b7 average (upstream)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -356,16 +356,16 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(app_http_upstream_duration_seconds_bucket{layer=\"backend\"}[5m])))",
-          "legendFormat": "Backend response time p95 (upstream)",
+          "expr": "sum(rate(app_http_upstream_duration_seconds_sum{layer=\"backend\"}[5m])) / sum(rate(app_http_upstream_duration_seconds_count{layer=\"backend\"}[5m]))",
+          "legendFormat": "Backend response time average (upstream)",
           "instant": false,
           "range": true
         }
       ],
-      "description": "95% of backend requests took less than this long waiting for the backend itself (upstream duration, excluding Nginx overhead), in seconds. Alert BackendHighLatency fires above 1.0s for 5m \u2014 check PostgreSQL/Redis latency first. Empty = no completed backend requests in the last 5m yet."
+      "description": "Average backend upstream response time, excluding Nginx overhead in seconds over the last 5 minutes. Alert BackendHighLatency fires above 1.0s for 5m \u2014 check PostgreSQL/Redis latency first. Empty = no completed backend requests in the last 5m yet."
     }
   ],
-  "description": "Backend (Node.js/Express) health, readiness, request and error rates, and p95 upstream latency. Start here for API problems: if readiness is DOWN check PostgreSQL and Redis; if 5xx is rising, use Top routes on the Overview.",
+  "description": "Backend (Node.js/Express) health, readiness, request and error rates, and average upstream latency. Start here for API problems: if readiness is DOWN check PostgreSQL and Redis; if 5xx is rising, use Top routes on the Overview.",
   "editable": true,
   "links": [
     {

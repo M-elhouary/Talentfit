@@ -35,13 +35,13 @@ groups:
 
       - alert: FrontendHighLatency
         expr: |
-          histogram_quantile(0.95,
-            sum(rate(app_http_request_duration_seconds_bucket{layer="frontend"}[5m])) by (le)
-          ) > 0.5
+          sum(rate(app_http_request_duration_seconds_sum{layer="frontend"}[5m]))
+          /
+          sum(rate(app_http_request_duration_seconds_count{layer="frontend"}[5m])) > 0.5
         for: 5m
         labels:
           severity: warning
           layer: frontend
         annotations:
           summary: "Frontend responses are slow"
-          description: "p95 frontend request time is {{ $value | printf \"%.2f\" }}s (threshold 0.5s)."
+          description: "Average frontend request time is {{ $value | printf \"%.2f\" }}s (threshold 0.5s)."

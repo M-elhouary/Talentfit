@@ -372,7 +372,7 @@
     },
     {
       "id": 6,
-      "title": "AI upstream response time \u00b7 p95 by endpoint",
+      "title": "AI upstream response time \u00b7 average by endpoint",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -412,7 +412,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(app_http_upstream_duration_seconds_bucket{layer=\"ai\"}[5m])))",
+          "expr": "sum by (endpoint)(rate(app_http_upstream_duration_seconds_sum{layer=\"ai\"}[5m])) / sum by (endpoint)(rate(app_http_upstream_duration_seconds_count{layer=\"ai\"}[5m]))",
           "refId": "A",
           "legendFormat": "{{endpoint}}",
           "datasource": {
@@ -421,10 +421,10 @@
           }
         }
       ],
-      "description": "95% of AI requests to each endpoint finished within this upstream time (seconds, 5m rate). Slow is normal for LLM inference; alert AiHighLatency fires above 15s (10m window). No line = no completed requests in the window."
+      "description": "Average upstream response time by endpoint in seconds over the last 5 minutes. AiHighLatency fires when the 10-minute average for training messages exceeds 15 seconds for 10 minutes. No line = no completed requests in the window."
     }
   ],
-  "description": "AI service, gateway, and Ollama health, request and error rates by endpoint, and upstream p95 latency.",
+  "description": "AI service, gateway, and Ollama health, request and error rates by endpoint, and upstream average latency.",
   "editable": true,
   "links": [
     {
