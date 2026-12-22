@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import { parseForgotPasswordBody, parseLoginBody, parseRequestEmailChangeBody, parseResetPasswordBody, parseTalentRegistrationBody, parseVerifyEmailBody } from "./auth.schemas.js";
-import { confirmEmailChange, deactivateAccount, deleteAccount, EmailAlreadyRegisteredError, EmailChangeUnchangedError, EmailNotVerifiedError, getSessionUser, InvalidCredentialsError, InvalidCurrentPasswordError, InvalidEmailChangeTokenError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestEmailChange, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
+import { confirmEmailChange, deactivateAccount, deleteAccount, EmailAlreadyRegisteredError, EmailChangeUnchangedError, EmailNotVerifiedError, InvalidCredentialsError, InvalidCurrentPasswordError, InvalidEmailChangeTokenError, InvalidEmailVerificationTokenError, InvalidPasswordResetTokenError, registerTalent, requestEmailChange, requestPasswordReset, resetPassword, signIn, signOut, verifyEmail } from "./auth.service.js";
 import { EmailDeliveryConfigurationError } from "../email/email-config.js";
 import {
   clearGoogleOAuthStateCookie,
@@ -292,20 +292,6 @@ export const deactivateAccountController: RequestHandler = async (req, res, next
     await deactivateAccount(req.user.id);
     clearSessionCookie(res);
     res.status(204).end();
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const getSessionController: RequestHandler = async (req, res, next) => {
-  try {
-    const user = await getSessionUser(getSessionToken(req.get("cookie")));
-    if (!user) {
-      respondUnauthenticated(res);
-      return;
-    }
-
-    res.status(200).json({ user });
   } catch (error) {
     next(error);
   }

@@ -190,6 +190,7 @@ if (!authTestDatabaseUrl) {
     googleOAuthService,
     passwordResetTokens,
     authController,
+    sessionController,
     authMiddleware,
     profileMediaService,
   ] = await Promise.all([
@@ -199,6 +200,7 @@ if (!authTestDatabaseUrl) {
     import("../src/modules/auth/google-oauth.service.js"),
     import("../src/modules/auth/password-reset-token.js"),
     import("../src/modules/auth/auth.controller.js"),
+    import("../src/modules/auth/session.controller.js"),
     import("../src/middleware/auth.js"),
     import("../src/modules/talent/profile-media.service.js"),
   ]);
@@ -229,9 +231,9 @@ if (!authTestDatabaseUrl) {
   const {
     deactivateAccountController,
     forgotPasswordController,
-    getSessionController,
     resetPasswordController,
   } = authController;
+  const { getSessionController } = sessionController;
   const { requireAuth } = authMiddleware;
 
   after(async () => {
@@ -487,6 +489,17 @@ if (!authTestDatabaseUrl) {
     const address = server.address();
     assert.ok(address && typeof address !== "string");
     const url = `http://127.0.0.1:${address.port}/api/v1/auth`;
+    const guestSessionResponse = await fetch(`${url}/session`);
+    assert.equal(guestSessionResponse.status, 200);
+    assert.deepEqual(await guestSessionResponse.json(), { user: null });
+
+    const signedInSessionResponse = await fetch(`${url}/session`, {
+      headers: { Cookie: `sid=${rawSessionToken}` },
+    });
+    assert.equal(signedInSessionResponse.status, 200);
+    const signedInSessionBody = await signedInSessionResponse.json() as { user?: { id?: string } };
+    assert.equal(signedInSessionBody.user?.id, user.id);
+
     const deactivateResponse = await fetch(`${url}/account/deactivate`, {
       method: "PATCH",
       headers: { Cookie: `sid=${rawSessionToken}` },
@@ -500,7 +513,8 @@ if (!authTestDatabaseUrl) {
     const sessionResponse = await fetch(`${url}/session`, {
       headers: { Cookie: `sid=${rawSessionToken}` },
     });
-    assert.equal(sessionResponse.status, 401);
+    assert.equal(sessionResponse.status, 200);
+    assert.deepEqual(await sessionResponse.json(), { user: null });
   });
 
   test("password reset queues email for verified users, including inactive users", async (context) => {

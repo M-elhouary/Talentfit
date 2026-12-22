@@ -8,7 +8,6 @@ import {
   forgotPasswordController,
   googleOAuthCallbackController,
   googleOAuthStartController,
-  getSessionController,
   loginController,
   logoutController,
   requestEmailChangeController,
@@ -16,6 +15,7 @@ import {
   resetPasswordController,
   verifyEmailController,
 } from "./auth.controller.js";
+import { getSessionController } from "./session.controller.js";
 
 const authRouter = Router();
 
