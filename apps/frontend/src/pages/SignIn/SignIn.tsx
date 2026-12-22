@@ -8,6 +8,7 @@ import { authFieldLabel, authPageFrame, field, primaryButton, textLink } from ".
 import { talentRoutes } from "../../layouts/talentNavigation";
 import { requestErrorMessage } from "../../services/apiClient";
 import { signIn } from "../../services/authApi";
+import { isValidEmail } from "../../services/formValidation";
 import SignUpTerms from "../SignUp/SignUpTerms";
 
 // Converts a Google callback error code into readable text.
@@ -29,13 +30,19 @@ export default function SignIn() {
   // Submits the sign-in form and opens the dashboard on success.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     const values = new FormData(event.currentTarget);
+    const email = String(values.get("email") ?? "").trim();
+    if (!isValidEmail(email)) {
+      setError("Enter a valid email address.");
+      return;
+    }
     setError("");
     setSubmitting(true);
 
     try {
       await signIn({
-        email: String(values.get("email")).trim(),
+        email,
         password: String(values.get("password")),
       });
       navigate(talentRoutes.dashboard, { replace: true });

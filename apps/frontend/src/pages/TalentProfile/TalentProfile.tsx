@@ -5,7 +5,7 @@ import { InlineNotice } from "../../assets/components/InlineNotice";
 import { formAction } from "../../assets/components/ui";
 import { ApiRequestError, requestErrorMessage } from "../../services/apiClient";
 import { deleteTalentProfileMedia, getTalentProfile, hasTalentResume, saveTalentProfile, talentResumeUrl, uploadTalentProfileMedia, type ProfileMediaKind, type TalentProfileData } from "../../services/profileApi";
-import { mediaFormats, readProfileForm, validateMedia, type PendingMedia, type ResumeStatus } from "./profileFields";
+import { mediaFormats, readProfileForm, validateMedia, validateProfileDetails, type PendingMedia, type ResumeStatus } from "./profileFields";
 import ProfileEditor from "./ProfileEditor";
 import ProfileOverview from "./ProfileOverview";
 import ResumePreview from "./ResumePreview";
@@ -88,8 +88,9 @@ export default function TalentProfile({ userId, initialProfile, display, onAvata
     event.preventDefault();
     if (!profile || !editing || saveRequest.current) return;
     const details = readProfileForm(event.currentTarget);
-    if (details.skills.length > 20 || details.skills.some((skill) => skill.length > 60)) {
-      setSaveError("Enter up to 20 skills, with at most 60 characters per skill.");
+    const validationError = validateProfileDetails(details);
+    if (validationError) {
+      setSaveError(validationError);
       return;
     }
     const controller = new AbortController();

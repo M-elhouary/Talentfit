@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { compactFormLabel, primaryFormAction } from "../../../assets/components/ui";
 import { recoveryStyles } from "../../../layouts/recoveryStyles";
+import { isValidEmail } from "../../../services/formValidation";
 
 // Displays the form for requesting a password reset link.
 export default function ForgotPassword({ requestLink }: { requestLink: (email: string) => Promise<void> }) {
@@ -22,7 +23,7 @@ export default function ForgotPassword({ requestLink }: { requestLink: (email: s
     event.preventDefault();
     if (sending) return;
     const address = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+    if (!isValidEmail(address)) {
       setError("Please enter a valid email address.");
       return;
     }

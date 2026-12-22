@@ -1,4 +1,5 @@
 import type { ProfileMediaKind } from "../../services/profileApi";
+import { isValidName } from "../../services/formValidation";
 
 import { parseAvailability } from "./availability";
 
@@ -63,4 +64,27 @@ export function readProfileForm(form: HTMLFormElement) {
     portfolio: text("portfolio") || null,
     availability: parseAvailability(text("availability")) || null,
   };
+}
+
+// Checks profile names, skills and links before saving them to the API.
+export function validateProfileDetails(details: ReturnType<typeof readProfileForm>) {
+  if (!isValidName(details.firstName) || !isValidName(details.lastName)) {
+    return "Enter a valid first and last name.";
+  }
+  if (details.skills.length > 20 || details.skills.some((skill) => skill.length > 60)) {
+    return "Enter up to 20 skills, with at most 60 characters per skill.";
+  }
+  for (const [name, label] of profileLinks) {
+    const value = details[name];
+    if (!value) continue;
+    try {
+      const url = new URL(value);
+      if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password || value.length > 2048) {
+        return `${label} must be an HTTP or HTTPS URL without credentials.`;
+      }
+    } catch {
+      return `${label} must be an absolute HTTP or HTTPS URL.`;
+    }
+  }
+  return "";
 }
