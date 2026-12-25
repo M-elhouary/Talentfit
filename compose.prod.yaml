@@ -46,6 +46,33 @@ services:
     networks:
       - talentfit-app-net
 
+  
+  ai-ingestion:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/ai-service/dockerfile
+    container_name: ai_ingestion
+    command:
+      - python
+      - -u
+      - -m
+      - app.rag.ingest
+    env_file:
+      - ./apps/ai-service/.env
+    volumes:
+      - ./apps/ai-service/documents:/apps/documents:ro
+    init: true
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    networks:
+      - talentfit-app-net
+
   ai-service:
     logging:
       driver: syslog
@@ -57,17 +84,16 @@ services:
       context: .
       dockerfile: infrastructure/docker/ai-service/dockerfile
     container_name: ai_service
-    volumes:
-      - ./apps/ai-service/documents:/apps/documents:ro
     command:
-      - sh
-      - -ec
-      - |
-        python -u -m app.rag.ingest &
-        exec python -m app.main
+      - python
+      - -m
+      - app.main
     env_file:
       - ./apps/ai-service/.env
     init: true
+    depends_on:
+      ai-ingestion:
+        condition: service_completed_successfully
     healthcheck:
       test:
         - CMD
@@ -79,15 +105,9 @@ services:
       retries: 52
       start_period: 60s
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-      backend:
-        condition: service_healthy
-      ollama:
-        condition: service_healthy
     networks:
       - talentfit-app-net
+
 
   backend:
     logging:
